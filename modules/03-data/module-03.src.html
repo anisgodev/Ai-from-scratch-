@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 3 · Data</title>
+<link rel="stylesheet" href="../../assets/course.css">
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 3<br>Data: The Fuel<br>of AI</h1>
+  <p class="sub">Where data comes from, how to clean it, how to turn it into good features, and how to split it so that you can trust your results.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    <g fill="#ffffff" fill-opacity="0.18">
+      <rect x="30" y="20" width="60" height="16" rx="3"/><rect x="96" y="20" width="60" height="16" rx="3"/><rect x="162" y="20" width="60" height="16" rx="3"/>
+      <rect x="30" y="42" width="60" height="16" rx="3"/><rect x="96" y="42" width="60" height="16" rx="3"/><rect x="162" y="42" width="60" height="16" rx="3" fill="#fb923c" fill-opacity="0.9"/>
+      <rect x="30" y="64" width="60" height="16" rx="3"/><rect x="96" y="64" width="60" height="16" rx="3" fill="#fb923c" fill-opacity="0.9"/><rect x="162" y="64" width="60" height="16" rx="3"/>
+      <rect x="30" y="86" width="60" height="16" rx="3"/><rect x="96" y="86" width="60" height="16" rx="3"/><rect x="162" y="86" width="60" height="16" rx="3"/>
+      <rect x="30" y="108" width="60" height="16" rx="3" fill="#fb923c" fill-opacity="0.9"/><rect x="96" y="108" width="60" height="16" rx="3"/><rect x="162" y="108" width="60" height="16" rx="3"/>
+    </g>
+    <path d="M232,72 L280,72" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/><path d="M270,62 L282,72 L270,82" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#ffffff">
+      <rect x="296" y="20" width="80" height="16" rx="3"/><rect x="296" y="42" width="80" height="16" rx="3"/><rect x="296" y="64" width="80" height="16" rx="3"/><rect x="296" y="86" width="80" height="16" rx="3"/><rect x="296" y="108" width="80" height="16" rx="3"/>
+    </g>
+    <g>
+      <rect x="30" y="170" width="240" height="22" rx="4" fill="#ffffff"/>
+      <rect x="276" y="170" width="50" height="22" rx="4" fill="#b9c8f5"/>
+      <rect x="332" y="170" width="50" height="22" rx="4" fill="#fb923c"/>
+    </g>
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 4 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>In Module 2, every calculation began with a clean vector like [1.5, 0.2]. Real data never arrives like that. It arrives in spreadsheets with empty cells, in different units, with spelling mistakes, duplicates and hidden biases. A brilliant algorithm trained on bad data gives bad answers. A simple algorithm trained on good data often beats it.</p>
+
+  <div class="box key">
+    <div class="label">Key idea</div>
+    <p><strong>Garbage in, garbage out.</strong> A model can only learn what is in its data. Preparing data well is not the boring part before the "real" AI: in practice it is a large share of the work, and often the part that decides whether a project succeeds.</p>
+  </div>
+
+  <h3>Contents of Module 3</h3>
+  <ul class="toc">
+    <li><span class="n">3.1</span><span>The life of a dataset</span></li>
+    <li><span class="n">3.2</span><span>Anatomy of a dataset: examples, features and labels</span></li>
+    <li><span class="n">3.3</span><span>Collecting and labelling data, and the bias trap</span></li>
+    <li><span class="n">3.4</span><span>Cleaning data</span></li>
+    <li><span class="n">3.5</span><span>Turning everything into numbers: encoding</span></li>
+    <li><span class="n">3.6</span><span>Feature scaling: making features comparable</span></li>
+    <li><span class="n">3.7</span><span>Training, validation and test sets</span></li>
+    <li><span class="n">3.8</span><span>Worked example: preparing the fruit dataset</span></li>
+    <li><span class="n">✓</span><span>Summary, checklist, glossary, quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 3.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 3.1</div>
+  <h1>The life of a dataset</h1>
+  <div class="time">About 15 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Name the stages data goes through before and after a model is trained.</li>
+    <li>Explain why these stages form a loop, not a straight line.</li>
+  </ul>
+</div>
+
+<p>A <strong>dataset</strong> is a collection of examples that we use to train and test a model. Before any learning can happen, data passes through a series of steps. Each one can introduce problems that the model will faithfully learn, so each one deserves care.</p>
+
+<figure>
+  <svg viewBox="0 0 660 230" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b2333"/></marker>
+    <marker id="p1o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker></defs>
+    <g font-size="12" font-weight="700" text-anchor="middle">
+      <rect x="10" y="40" width="88" height="56" rx="10" fill="#e3f5f2" stroke="#0f766e"/><text x="54" y="66">1. Collect</text><text x="54" y="83" font-size="10" font-weight="400" fill="#5b6577">gather examples</text>
+      <rect x="118" y="40" width="88" height="56" rx="10" fill="#e3f5f2" stroke="#0f766e"/><text x="162" y="66">2. Label</text><text x="162" y="83" font-size="10" font-weight="400" fill="#5b6577">add right answers</text>
+      <rect x="226" y="40" width="88" height="56" rx="10" fill="#e3f5f2" stroke="#0f766e"/><text x="270" y="66">3. Clean</text><text x="270" y="83" font-size="10" font-weight="400" fill="#5b6577">fix the mess</text>
+      <rect x="334" y="40" width="88" height="56" rx="10" fill="#e3f5f2" stroke="#0f766e"/><text x="378" y="66">4. Features</text><text x="378" y="83" font-size="10" font-weight="400" fill="#5b6577">encode, scale</text>
+      <rect x="442" y="40" width="88" height="56" rx="10" fill="#e3f5f2" stroke="#0f766e"/><text x="486" y="66">5. Split</text><text x="486" y="83" font-size="10" font-weight="400" fill="#5b6577">train / val / test</text>
+      <rect x="550" y="40" width="100" height="56" rx="10" fill="#1e3a8a"/><text x="600" y="66" fill="#fff">6. Train</text><text x="600" y="83" font-size="10" font-weight="400" fill="#c7d5fb">and evaluate</text>
+    </g>
+    <g stroke="#1b2333" stroke-width="2"><line x1="99" y1="68" x2="115" y2="68" marker-end="url(#p1)"/><line x1="207" y1="68" x2="223" y2="68" marker-end="url(#p1)"/><line x1="315" y1="68" x2="331" y2="68" marker-end="url(#p1)"/><line x1="423" y1="68" x2="439" y2="68" marker-end="url(#p1)"/><line x1="531" y1="68" x2="547" y2="68" marker-end="url(#p1)"/></g>
+    <path d="M600,98 L600,150 L54,150 L54,102" fill="none" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#p1o)"/>
+    <text x="327" y="170" text-anchor="middle" font-size="12" font-weight="700" fill="#ea580c">Results disappointing? Usually the fix is better data, not a fancier model.</text>
+    <rect x="10" y="190" width="420" height="26" rx="6" fill="#fff1e6"/>
+    <text x="220" y="208" text-anchor="middle" font-size="11" fill="#1b2333">Steps 1 to 5 are this module. They often take most of a project's time.</text>
+    <rect x="442" y="190" width="208" height="26" rx="6" fill="#e8eefc"/>
+    <text x="546" y="208" text-anchor="middle" font-size="11" fill="#1b2333">Step 6: Modules 4 to 6.</text>
+  </svg>
+  <figcaption><b>Figure 3.1</b> · The data pipeline. It is a loop: what we learn while training sends us back to collect, label or clean better data.</figcaption>
+</figure>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>A chef spends far more time choosing, washing, peeling and cutting ingredients than actually cooking. If the vegetables are rotten, no recipe can save the dish. Data preparation is the kitchen work of AI.</p>
+</div>
+
+<!-- ================= 3.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 3.2</div>
+  <h1>Anatomy of a dataset</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Identify examples, features and labels in a table.</li>
+    <li>Tell numerical, categorical, text, image and sound data apart.</li>
+  </ul>
+</div>
+
+<p>Most datasets can be pictured as a table. Learning the names of its parts will let you read any AI paper or tutorial.</p>
+
+<figure>
+  <svg viewBox="0 0 660 300" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <rect x="110" y="40" width="440" height="32" fill="#1e3a8a"/>
+    <g font-size="12" font-weight="700" fill="#fff" text-anchor="middle"><text x="155" y="61">id</text><text x="245" y="61">weight (g)</text><text x="345" y="61">colour</text><text x="435" y="61">origin</text><text x="510" y="61">label</text></g>
+    <g font-size="12" text-anchor="middle" fill="#1b2333">
+      <rect x="110" y="72" width="440" height="30" fill="#e8eefc" stroke="#1e3a8a" stroke-width="2"/>
+      <text x="155" y="92">1</text><text x="245" y="92">150</text><text x="345" y="92">0.20</text><text x="435" y="92">Spain</text><text x="510" y="92" font-weight="700">apple</text>
+      <text x="155" y="122">2</text><text x="245" y="122">200</text><text x="345" y="122">0.90</text><text x="435" y="122">Spain</text><text x="510" y="122" font-weight="700">orange</text>
+      <rect x="110" y="132" width="440" height="30" fill="#f6f8fb"/>
+      <text x="155" y="152">3</text><text x="245" y="152">172</text><text x="345" y="152">0.31</text><text x="435" y="152">Italy</text><text x="510" y="152" font-weight="700">apple</text>
+      <text x="155" y="182">4</text><text x="245" y="182">205</text><text x="345" y="182">0.88</text><text x="435" y="182">Morocco</text><text x="510" y="182" font-weight="700">orange</text>
+      <text x="155" y="212">…</text><text x="245" y="212">…</text><text x="345" y="212">…</text><text x="435" y="212">…</text><text x="510" y="212">…</text>
+    </g>
+    <rect x="200" y="40" width="280" height="182" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-dasharray="6 3"/>
+    <rect x="474" y="40" width="74" height="182" fill="none" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="6 3"/>
+    <text x="340" y="244" text-anchor="middle" font-size="12" font-weight="800" fill="#0f766e">FEATURES (columns): the inputs x</text>
+    <text x="545" y="244" text-anchor="middle" font-size="12" font-weight="800" fill="#ea580c">LABEL: the answer y</text>
+    <text x="100" y="91" text-anchor="end" font-size="12" font-weight="800" fill="#1e3a8a">one EXAMPLE →</text>
+    <text x="100" y="106" text-anchor="end" font-size="10" fill="#5b6577">(a row, a sample)</text>
+    <text x="155" y="30" text-anchor="middle" font-size="10" fill="#5b6577">identifier, not a feature</text>
+    <text x="330" y="284" text-anchor="middle" font-size="11" fill="#1b2333">Each row becomes one vector x (Module 2) plus its label y.</text>
+  </svg>
+  <figcaption><b>Figure 3.2</b> · A dataset as a table. Rows are examples, feature columns are the model's inputs, and the label column is what we want to predict.</figcaption>
+</figure>
+
+<ul>
+  <li>An <strong>example</strong> (also called a sample, record or row) is one thing we observed: one fruit, one e-mail, one patient.</li>
+  <li>A <strong>feature</strong> is one measured property of every example. Together, an example's features form its vector <var>x</var>.</li>
+  <li>The <strong>label</strong> (or target) is the answer we want to predict, written <var>y</var>. Unsupervised datasets have no label column.</li>
+  <li>An <strong>identifier</strong> like "id" names the row. It must <em>not</em> be used as a feature: the model would learn that "fruit number 3 is an apple", which means nothing for new fruit.</li>
+</ul>
+
+<h3>Kinds of data</h3>
+<table>
+  <tr><th style="width:22%">Kind</th><th>What it looks like</th><th style="width:34%">Example</th></tr>
+  <tr><td><b>Numerical</b></td><td>A quantity you can do arithmetic with.</td><td>Weight 150 g, price €3.20, age 42</td></tr>
+  <tr><td><b>Categorical</b></td><td>One choice from a fixed list. No natural arithmetic.</td><td>Origin: Spain / Italy / Morocco</td></tr>
+  <tr><td><b>Ordinal</b></td><td>Categories with a natural order.</td><td>Ripeness: unripe &lt; ripe &lt; overripe</td></tr>
+  <tr><td><b>Text</b></td><td>Words and sentences of any length.</td><td>A customer review, an e-mail</td></tr>
+  <tr><td><b>Images, sound, video</b></td><td>Grids or streams of numbers (pixels, sound samples).</td><td>A photo of the fruit</td></tr>
+</table>
+
+<p>Tables of numerical and categorical columns are called <strong>structured data</strong>. Text, images and sound are <strong>unstructured data</strong>: they have no ready-made columns. Classic machine learning (Modules 4 to 6) shines on structured data; deep learning (Modules 7 to 10) is what made unstructured data usable.</p>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>A hospital table has columns: patient number, age, blood type (A, B, AB, O), pain level (none / mild / severe), doctor's free-text notes, and "readmitted within 30 days" (yes / no). For each column, say whether it is an identifier, a feature or the label, and which kind of data it is.</p>
+</div>
+
+<!-- ================= 3.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 3.3</div>
+  <h1>Collecting and labelling data, and the bias trap</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>List common sources of data and ways of labelling it.</li>
+    <li>Recognise sampling bias and label noise, and explain their effect on a model.</li>
+  </ul>
+</div>
+
+<h3>Where data comes from</h3>
+<ul>
+  <li><strong>Existing records:</strong> sales, sensor logs, medical files, website clicks.</li>
+  <li><strong>Public datasets:</strong> collections shared by universities and companies for research.</li>
+  <li><strong>New measurements:</strong> photographing and weighing fruit at the factory.</li>
+  <li><strong>The web:</strong> text and images. Large language models are trained mostly this way, which raises questions of copyright, privacy and quality (Module 12).</li>
+</ul>
+
+<h3>Where labels come from</h3>
+<p>Labels are often the most expensive part. They may come from <strong>people</strong> (experts or paid annotators who mark each example), from <strong>natural outcomes</strong> (did the customer cancel? was the e-mail reported as spam?), or from <strong>the data itself</strong> (for language models, the "label" of a sentence's beginning is simply the next word, so no human labelling is needed; Module 10).</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall: label noise</div>
+  <p>People make mistakes and disagree. If 5% of the fruit is labelled wrongly, the model learns from those mistakes too. Good practice: write clear labelling instructions, have two people label a sample of the same examples, and measure how often they agree.</p>
+</div>
+
+<h3>Sampling bias: when the data is not the world</h3>
+<p>A dataset is a <strong>sample</strong>: a small part of the much larger reality we care about (the <strong>population</strong>). If the sample is not representative, the model learns a distorted picture of the world. This is called <strong>sampling bias</strong>, and it is one of the most common and most harmful errors in AI.</p>
+
+<figure>
+  <svg viewBox="0 0 660 260" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <text x="165" y="20" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">The real world (population)</text>
+    <rect x="20" y="30" width="290" height="190" rx="12" fill="#f6f8fb" stroke="#d7dce5"/>
+    {{POP}}
+    <rect x="27" y="40" width="83" height="170" rx="10" fill="none" stroke="#c62828" stroke-width="2.5" stroke-dasharray="6 3"/>
+    <text x="68" y="236" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c62828">data from one supplier</text>
+    <text x="165" y="252" text-anchor="middle" font-size="10.5" fill="#5b6577">Red apples, green apples and oranges, mixed</text>
+
+    <path d="M330,125 L380,125" stroke="#1b2333" stroke-width="2"/><path d="M372,117 L382,125 L372,133" fill="none" stroke="#1b2333" stroke-width="2"/>
+
+    <text x="515" y="20" text-anchor="middle" font-size="13" font-weight="800" fill="#c62828">What the model sees (biased sample)</text>
+    <rect x="400" y="30" width="230" height="120" rx="12" fill="#fdecec" stroke="#c62828"/>
+    {{SAMPLE}}
+    <text x="515" y="172" text-anchor="middle" font-size="11" fill="#1b2333">Almost no green apples in the training data.</text>
+    <text x="515" y="190" text-anchor="middle" font-size="11" fill="#1b2333">The model may learn "apples are red",</text>
+    <text x="515" y="208" text-anchor="middle" font-size="11" fill="#1b2333">and fail on the green apples it meets later.</text>
+  </svg>
+  <figcaption><b>Figure 3.3</b> · Sampling bias. Data collected from one supplier misses part of reality. The model can only be as fair and complete as its sample.</figcaption>
+</figure>
+
+<p>Real cases are less innocent than fruit. Face-recognition systems trained mostly on light-skinned faces worked worse on dark-skinned faces. A hiring model trained on a company's past decisions can learn that company's past prejudices. Speech recognition trained mostly on one accent understands other accents less well. The algorithm is not "racist" or "sexist" by design: it accurately learned an unbalanced or unfair sample.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Always ask: <strong>who or what is missing from this data?</strong> Check that every group the model will serve is present in the training data, in sufficient numbers, and later check the model's errors group by group, not only on average.</p>
+</div>
+
+<!-- ================= 3.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 3.4</div>
+  <h1>Cleaning data</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Detect the five most common data problems.</li>
+    <li>Choose a reasonable fix for each, and explain its risks.</li>
+  </ul>
+</div>
+
+<p>Cleaning means finding and fixing problems in the data <em>before</em> the model sees them. The golden rule: <strong>look at your data</strong>. Print rows, count values, draw histograms. Most problems are obvious once you look, and invisible if you don't.</p>
+
+<table>
+  <tr><th style="width:19%">Problem</th><th style="width:27%">How it looks</th><th style="width:27%">Usual fixes</th><th>Watch out</th></tr>
+  <tr><td><b>Missing values</b></td><td>Empty cells, "N/A", "?", or a fake value like −1 or 0</td><td>Remove the row; or fill in (<em>impute</em>) with the column's median or most common value; or re-measure</td><td>Filling in invents data. Removing many rows can create bias if values are missing more for one group.</td></tr>
+  <tr><td><b>Duplicates</b></td><td>The same example appears twice</td><td>Keep one copy</td><td>A duplicate in both training and test sets makes results look better than they are (Lesson 3.7).</td></tr>
+  <tr><td><b>Inconsistent formats</b></td><td>"0.2 kg" and "200 g"; "Morocco" and "morocco"; dates as 03/04 vs 4 March</td><td>Convert to one unit, one spelling, one format</td><td>Is 03/04 March 4th or April 3rd? Find out, don't guess.</td></tr>
+  <tr><td><b>Errors and outliers</b></td><td>A 1,600 g orange; an age of 212</td><td>Check the source; correct obvious typos; otherwise remove</td><td>Some extreme values are real and important (a fraud, a rare disease). Don't delete without understanding.</td></tr>
+  <tr><td><b>Wrong labels</b></td><td>"aple"; an orange labelled apple</td><td>Fix spelling; re-label suspicious examples</td><td>Examples the model gets "wrong" with high confidence are good candidates for label errors.</td></tr>
+</table>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>A detective doesn't throw away a strange clue just because it doesn't fit. An outlier might be a typo, or it might be the most interesting fact in the case. Cleaning data requires the same judgement: every fix is a decision about what is real.</p>
+</div>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Filling every missing value with the column average "because the code needs a number". If colour is missing for an apple and you fill it with the average colour of <em>all</em> fruit (about half apples, half oranges), you may turn an apple into something that looks like an orange. You will see exactly this in Lesson 3.8.</p>
+</div>
+
+<!-- ================= 3.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 3.5</div>
+  <h1>Turning everything into numbers: encoding</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Encode categorical data with one-hot encoding, and ordinal data with ordered numbers.</li>
+    <li>Explain why "Spain = 1, Italy = 2, Morocco = 3" is a mistake.</li>
+  </ul>
+</div>
+
+<p>Models compute weighted sums (Module 2), so every feature must be a number. Numerical columns are ready. Everything else must be <strong>encoded</strong>.</p>
+
+<h3>The tempting mistake</h3>
+<p>Why not just number the countries: Spain = 1, Italy = 2, Morocco = 3? Because the model would treat these as quantities. It would "believe" that Morocco is three times Spain, and that Italy is exactly halfway between them. A weight on this column would say "the bigger the country number, the more orange", which is meaningless.</p>
+
+<h3>One-hot encoding</h3>
+<p>Instead, we create <strong>one new column per category</strong>, and put a 1 in the column that matches and 0 everywhere else. Exactly one column is "hot" (equal to 1) in each row, hence the name.</p>
+
+<figure>
+  <svg viewBox="0 0 640 220" width="590" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <rect x="20" y="30" width="130" height="30" fill="#1e3a8a"/><text x="85" y="50" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">origin</text>
+    <g font-size="12" text-anchor="middle"><text x="85" y="82">Spain</text><text x="85" y="112">Italy</text><text x="85" y="142">Morocco</text><text x="85" y="172">Spain</text></g>
+    <g stroke="#d7dce5"><line x1="20" y1="90" x2="150" y2="90"/><line x1="20" y1="120" x2="150" y2="120"/><line x1="20" y1="150" x2="150" y2="150"/><line x1="20" y1="180" x2="150" y2="180"/></g>
+    <path d="M175,105 L245,105" stroke="#1b2333" stroke-width="2.5"/><path d="M236,96 L247,105 L236,114" fill="none" stroke="#1b2333" stroke-width="2.5"/>
+    <text x="210" y="92" text-anchor="middle" font-size="10.5" fill="#5b6577">one-hot</text>
+    <rect x="270" y="30" width="350" height="30" fill="#1e3a8a"/>
+    <g font-size="12" font-weight="700" fill="#fff" text-anchor="middle"><text x="328" y="50">is_Spain</text><text x="445" y="50">is_Italy</text><text x="562" y="50">is_Morocco</text></g>
+    <g font-size="14" text-anchor="middle" font-weight="700">
+      <rect x="290" y="64" width="76" height="24" rx="5" fill="#fff1e6"/><text x="328" y="82" fill="#ea580c">1</text><text x="445" y="82" fill="#9aa3b2">0</text><text x="562" y="82" fill="#9aa3b2">0</text>
+      <rect x="407" y="94" width="76" height="24" rx="5" fill="#fff1e6"/><text x="328" y="112" fill="#9aa3b2">0</text><text x="445" y="112" fill="#ea580c">1</text><text x="562" y="112" fill="#9aa3b2">0</text>
+      <rect x="524" y="124" width="76" height="24" rx="5" fill="#fff1e6"/><text x="328" y="142" fill="#9aa3b2">0</text><text x="445" y="142" fill="#9aa3b2">0</text><text x="562" y="142" fill="#ea580c">1</text>
+      <rect x="290" y="154" width="76" height="24" rx="5" fill="#fff1e6"/><text x="328" y="172" fill="#ea580c">1</text><text x="445" y="172" fill="#9aa3b2">0</text><text x="562" y="172" fill="#9aa3b2">0</text>
+    </g>
+    <g stroke="#d7dce5"><line x1="270" y1="90" x2="620" y2="90"/><line x1="270" y1="120" x2="620" y2="120"/><line x1="270" y1="150" x2="620" y2="150"/><line x1="270" y1="180" x2="620" y2="180"/></g>
+    <text x="320" y="208" text-anchor="middle" font-size="11" fill="#1b2333">Each country gets its own column, and so its own weight. No fake order, no fake distances.</text>
+  </svg>
+  <figcaption><b>Figure 3.4</b> · One-hot encoding turns one categorical column into several 0/1 columns, one per category.</figcaption>
+</figure>
+
+<p>Now the model can learn a separate weight for each country, for example "fruit from Morocco is a little more likely to be an orange", without any invented order.</p>
+
+<h3>Ordinal data: keep the order</h3>
+<p>When categories <em>do</em> have an order, numbering them is fine and useful: unripe = 0, ripe = 1, overripe = 2. The order carries real meaning that the model can use.</p>
+
+<h3>Text, images and dates</h3>
+<ul>
+  <li><strong>Images</strong> are already numbers: each pixel's brightness for red, green and blue (Module 8).</li>
+  <li><strong>Text</strong> needs more work. A simple approach counts words ("free" appears 2 times). Modern AI turns words into learned vectors called <strong>embeddings</strong>, where similar words are close together (Module 9).</li>
+  <li><strong>Dates</strong> are usually split into useful features: day of the week, month, "is it a holiday?", "days since last purchase".</li>
+</ul>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Creating good features from raw data is called <strong>feature engineering</strong>. A well-chosen feature (like "days since last purchase" rather than a raw date) can help a model more than any change of algorithm.</p>
+</div>
+
+<!-- ================= 3.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 3.6</div>
+  <h1>Feature scaling: making features comparable</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain why features on different scales cause problems.</li>
+    <li>Apply min-max scaling and standardisation by hand.</li>
+  </ul>
+</div>
+
+<p>In our fruit data, weight goes from about 100 to 250 (grams), while colour goes from 0 to 1. To a computer, these are just numbers, so a difference of 20 grams looks 20 times bigger than the <em>entire</em> range of colour. Any method that measures distances (Module 2, Lesson 2.1) will be dominated by weight and nearly blind to colour, even though colour is the better clue.</p>
+
+<h3>An example where it goes wrong</h3>
+<p>Take three fruits: <b>A</b> = apple (150 g, colour 0.20), <b>B</b> = orange (155 g, colour 0.90) and <b>C</b> = apple (175 g, colour 0.25). Which fruit is most similar to A? Obviously C, the other apple. Let's see what distance says.</p>
+
+<div class="calc">Raw data:
+distance(A, B) = √( (155 − 150)² + (0.90 − 0.20)² ) = √(25 + 0.49)    ≈ 5.05
+distance(A, C) = √( (175 − 150)² + (0.25 − 0.20)² ) = √(625 + 0.0025) ≈ 25.0
+→ A looks closest to B, the ORANGE. Wrong!</div>
+
+<h3>Fix 1: min-max scaling</h3>
+<p>Rescale each feature so that its smallest value becomes 0 and its largest becomes 1:</p>
+<div class="formula"><var>x</var><sub>scaled</sub> = (<var>x</var> − min) ÷ (max − min)<span class="note">min and max are computed on the training data</span></div>
+<p>With weights from 100 g to 250 g, the range is 150: A's weight 150 becomes (150 − 100) ÷ 150 ≈ 0.33. Colour is already between 0 and 1, so it stays as it is.</p>
+
+<div class="calc">Scaled data:  A = [0.33, 0.20]   B = [0.37, 0.90]   C = [0.50, 0.25]
+distance(A, B) = √( 0.03² + 0.70² ) ≈ 0.70
+distance(A, C) = √( 0.17² + 0.05² ) ≈ 0.17
+→ A is now closest to C, the other apple. Correct.</div>
+
+<figure>
+  <svg viewBox="0 0 640 220" width="580" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <text x="160" y="20" text-anchor="middle" font-size="13" font-weight="800" fill="#c62828">Before scaling</text>
+    <text x="480" y="20" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">After min-max scaling</text>
+    <g font-size="11" fill="#1b2333">
+      <text x="20" y="62">A to B (orange)</text><rect x="120" y="48" width="40" height="20" rx="3" fill="#f59e0b"/><text x="166" y="62" font-weight="700">5.05</text>
+      <text x="20" y="102">A to C (apple)</text><rect x="120" y="88" width="180" height="20" rx="3" fill="#c62828"/><text x="230" y="125" font-weight="700" text-anchor="middle">25.0</text>
+      <text x="20" y="150" font-weight="700" fill="#c62828">Closest: B ✗</text>
+      <text x="20" y="170" fill="#5b6577">weight swamps colour</text>
+
+      <text x="340" y="62">A to B (orange)</text><rect x="440" y="48" width="180" height="20" rx="3" fill="#f59e0b"/><text x="530" y="85" font-weight="700" text-anchor="middle">0.70</text>
+      <text x="340" y="112">A to C (apple)</text><rect x="440" y="98" width="44" height="20" rx="3" fill="#c62828"/><text x="490" y="112" font-weight="700">0.17</text>
+      <text x="340" y="150" font-weight="700" fill="#0f766e">Closest: C ✓</text>
+      <text x="340" y="170" fill="#5b6577">both features count</text>
+    </g>
+    <line x1="320" y1="30" x2="320" y2="190" stroke="#d7dce5"/>
+    <text x="320" y="212" text-anchor="middle" font-size="10.5" fill="#5b6577">Bars show distance (each panel on its own scale). Shorter bar = more similar.</text>
+  </svg>
+  <figcaption><b>Figure 3.5</b> · The effect of scaling on "which fruit is most similar to A?". Without scaling, a 25 g weight difference outweighs the whole difference between apple and orange colour.</figcaption>
+</figure>
+
+<h3>Fix 2: standardisation (z-scores)</h3>
+<p>Another common choice uses the mean and standard deviation from Module 2. For each value, subtract the column's mean and divide by its standard deviation:</p>
+<div class="formula"><var>z</var> = (<var>x</var> − mean) ÷ standard deviation<span class="note">after this, each feature has mean 0 and standard deviation 1</span></div>
+<p>With our five apples from Module 2 (mean 160 g, standard deviation 14.1 g), the 180 g apple becomes (180 − 160) ÷ 14.1 ≈ <strong>1.42</strong>: "1.42 standard deviations heavier than average". The value now says how unusual the fruit is, whatever the original unit.</p>
+
+<p>Remember from Module 2 that we measured weight in hundreds of grams (150 g became 1.5). That was a simple form of scaling, chosen so that weight and colour were roughly the same size.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Computing the min, max, mean or standard deviation on <em>all</em> the data, including the test set. The test set must stay completely unseen. Compute these numbers on the training set only, then apply the same numbers to the validation and test sets (Lesson 3.7).</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Ages in a training set range from 18 to 68, with mean 40 and standard deviation 12. For a 52-year-old, compute (a) the min-max scaled value and (b) the z-score.</p>
+</div>
+
+<!-- ================= 3.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 3.7</div>
+  <h1>Training, validation and test sets</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain why we split data into three sets, and what each one is for.</li>
+    <li>Recognise underfitting, overfitting and data leakage.</li>
+  </ul>
+</div>
+
+<p>In Module 1 you met <strong>overfitting</strong>: a model can memorise its training examples and fail on new ones. The only way to know how a model will behave on new data is to test it on data it has never seen. So, before training, we split the dataset into three parts.</p>
+
+<figure>
+  <svg viewBox="0 0 640 170" width="590" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <rect x="20" y="30" width="420" height="50" rx="8" fill="#1e3a8a"/><text x="230" y="60" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">Training set · 70%</text>
+    <rect x="446" y="30" width="84" height="50" rx="8" fill="#0f766e"/><text x="488" y="54" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">Validation</text><text x="488" y="70" text-anchor="middle" font-size="11" fill="#d5f0eb">15%</text>
+    <rect x="536" y="30" width="84" height="50" rx="8" fill="#ea580c"/><text x="578" y="54" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">Test</text><text x="578" y="70" text-anchor="middle" font-size="11" fill="#ffe3cc">15%</text>
+    <g font-size="11" fill="#1b2333">
+      <text x="230" y="104" text-anchor="middle" font-weight="700">The model learns from it</text>
+      <text x="230" y="120" text-anchor="middle" fill="#5b6577">used thousands of times</text>
+      <text x="488" y="104" text-anchor="middle" font-weight="700">We tune choices</text>
+      <text x="488" y="120" text-anchor="middle" fill="#5b6577">used often</text>
+      <text x="578" y="104" text-anchor="middle" font-weight="700">Final exam</text>
+      <text x="578" y="120" text-anchor="middle" fill="#5b6577">used ONCE, at the end</text>
+    </g>
+    <text x="320" y="156" text-anchor="middle" font-size="11" fill="#5b6577">Shuffle the examples randomly before splitting, so that each part looks like the whole.</text>
+  </svg>
+  <figcaption><b>Figure 3.6</b> · A typical split. The proportions vary, but the roles never do.</figcaption>
+</figure>
+
+<ul>
+  <li>The <strong>training set</strong> is what the model learns from: gradient descent adjusts the weights on these examples.</li>
+  <li>The <strong>validation set</strong> is used to make choices about the model: which features to use, how complex the model should be, what learning rate to use. These choices are called <strong>hyperparameters</strong>: settings chosen by us, not learned by gradient descent.</li>
+  <li>The <strong>test set</strong> is locked away until the very end and used <strong>once</strong>, to report how good the final model is.</li>
+</ul>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>The training set is the textbook exercises. The validation set is the practice exams you use to decide how to study. The test set is the real exam. If you had seen the real exam questions in advance, your grade would say nothing about what you actually learned.</p>
+</div>
+
+<h3>Underfitting and overfitting</h3>
+
+<figure>
+  <svg viewBox="0 0 660 230" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{FIT}}
+  </svg>
+  <figcaption><b>Figure 3.7</b> · Three models fitted to the same training points. Too simple misses the pattern; too complex memorises the noise. We want the middle one.</figcaption>
+</figure>
+
+<table>
+  <tr><th style="width:20%"></th><th>Training error</th><th>Validation error</th><th style="width:34%">What to do</th></tr>
+  <tr><td><b>Underfitting</b></td><td>High</td><td>High</td><td>Use a more flexible model or better features.</td></tr>
+  <tr><td><b>Good fit</b></td><td>Low</td><td>Low (close to training)</td><td>Check once on the test set, then use it.</td></tr>
+  <tr><td><b>Overfitting</b></td><td>Very low</td><td>High</td><td>Get more data, use a simpler model, or regularise (Module 6).</td></tr>
+</table>
+
+<p>This table is why the validation set exists: you can't see overfitting with training data alone. The <strong>gap</strong> between training and validation error is the warning sign.</p>
+
+<h3>Data leakage: the silent killer</h3>
+<p><strong>Data leakage</strong> happens when information from the validation or test set, or from the future, sneaks into training. The model then looks excellent in testing and fails in real use. Classic causes:</p>
+<ul>
+  <li><strong>Duplicates</strong> split across training and test: the model has literally seen the test question.</li>
+  <li><strong>Scaling or filling in</strong> computed on all the data, including the test set (Lesson 3.6).</li>
+  <li><strong>Features that contain the answer:</strong> predicting whether a patient has a disease from a column "prescribed treatment for that disease".</li>
+  <li><strong>Time travel:</strong> predicting tomorrow's sales using a random split, so the model trains on next week and is tested on yesterday. For time-based data, train on the past and test on the future.</li>
+</ul>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>If your results look too good to be true, suspect leakage first. A test score is only meaningful if the test data was truly unseen and looks like the data the model will meet in the real world.</p>
+</div>
+
+<!-- ================= 3.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 3.8</div>
+  <h1>Worked example: preparing the fruit dataset</h1>
+  <div class="time">About 35 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Take a messy real-looking table through every cleaning and preparation step.</li>
+    <li>Justify each decision you make about the data.</li>
+  </ul>
+</div>
+
+<p>The fruit factory sends us its first data export. Here it is, exactly as received. Before reading on, try to spot every problem yourself.</p>
+
+<table>
+  <tr><th>id</th><th>weight</th><th>colour</th><th>origin</th><th>label</th></tr>
+  <tr><td>1</td><td>150 g</td><td>0.20</td><td>Spain</td><td>apple</td></tr>
+  <tr><td>2</td><td>0.2 kg</td><td>0.90</td><td>Spain</td><td>Orange</td></tr>
+  <tr><td>3</td><td>172</td><td><i>(empty)</i></td><td>Italy</td><td>apple</td></tr>
+  <tr><td>4</td><td>150 g</td><td>0.20</td><td>Spain</td><td>apple</td></tr>
+  <tr><td>5</td><td>1600</td><td>0.85</td><td>Morocco</td><td>orange</td></tr>
+  <tr><td>6</td><td>205</td><td>0.88</td><td>morocco</td><td>orange</td></tr>
+  <tr><td>7</td><td>138</td><td>0.31</td><td>Italy</td><td>aple</td></tr>
+  <tr><td>8</td><td>190</td><td>0.47</td><td>Spain</td><td>apple</td></tr>
+</table>
+
+<h3>Step 1 · Fix formats and spelling</h3>
+<p>Weights mix "150 g", "0.2 kg" and plain numbers. We convert everything to grams: row 2 becomes 200. Labels: "Orange" → "orange", "aple" → "apple". Origin: "morocco" → "Morocco". Three small fixes, but without them the model would see five label values instead of two.</p>
+
+<h3>Step 2 · Remove duplicates</h3>
+<p>Row 4 is identical to row 1 in every column except the id. We ask the factory, and learn that the same fruit was scanned twice. We keep only row 1. (Had we kept both, one copy could end up in training and the other in testing: leakage.)</p>
+
+<h3>Step 3 · Investigate the outlier</h3>
+<p>Row 5 says an orange weighs 1,600 g. Oranges weigh roughly 120 to 250 g, so this is almost certainly a typing error for 160 g. The factory's paper log confirms 160 g. We correct it. If we couldn't confirm it, the safest choice would be to remove the row rather than guess.</p>
+
+<h3>Step 4 · Decide about the missing value</h3>
+<p>Row 3 has no colour. Let's see what "fill with the median" would do. The known colours are 0.20, 0.90, 0.85, 0.88, 0.31 and 0.47. Sorted: 0.20, 0.31, 0.47, <b>0.85</b>, 0.88, 0.90. The median is (0.47 + 0.85) ÷ 2 = <b>0.66</b>.</p>
+<div class="calc">Fruit 3 with colour 0.66, using the Module 2 model:
+z = (−1 × 1.72) + (10 × 0.66) − 3.5 = −1.72 + 6.6 − 3.5 = 1.38   → "orange"
+But fruit 3 is labelled apple! Filling in would teach the model nonsense.</div>
+<p>Colour is our most important feature, and the dataset is tiny, so inventing it is risky. We ask the factory to re-scan fruit 3; until then, we <strong>remove the row</strong>. (With thousands of rows and a less important feature, filling in with the median of the <em>training set</em> is often acceptable.)</p>
+
+<h3>Step 5 · Encode the origin</h3>
+<p>Origin is categorical, so we one-hot encode it into is_Spain, is_Italy and is_Morocco (Lesson 3.5).</p>
+
+<h3>Step 6 · The clean table</h3>
+<table>
+  <tr><th>id</th><th>weight (g)</th><th>colour</th><th>is_Spain</th><th>is_Italy</th><th>is_Morocco</th><th>label</th></tr>
+  <tr><td>1</td><td>150</td><td>0.20</td><td>1</td><td>0</td><td>0</td><td>apple</td></tr>
+  <tr><td>2</td><td>200</td><td>0.90</td><td>1</td><td>0</td><td>0</td><td>orange</td></tr>
+  <tr><td>5</td><td>160</td><td>0.85</td><td>0</td><td>0</td><td>1</td><td>orange</td></tr>
+  <tr><td>6</td><td>205</td><td>0.88</td><td>0</td><td>0</td><td>1</td><td>orange</td></tr>
+  <tr><td>7</td><td>138</td><td>0.31</td><td>0</td><td>1</td><td>0</td><td>apple</td></tr>
+  <tr><td>8</td><td>190</td><td>0.47</td><td>1</td><td>0</td><td>0</td><td>apple</td></tr>
+</table>
+
+<h3>Step 7 · Split, then scale</h3>
+<p>With a real dataset of thousands of fruits, we would now shuffle and split 70/15/15. Then we compute the scaling numbers <em>on the training set only</em>. Suppose the training weights run from 138 g to 205 g. Min-max scaling gives, for fruit 1: (150 − 138) ÷ (205 − 138) = 12 ÷ 67 ≈ <b>0.18</b>. Any test fruit is scaled with the same 138 and 205, even if it is lighter or heavier (its scaled value may then fall a little below 0 or above 1, which is fine).</p>
+
+<div class="box key">
+  <div class="label">What we did, and why</div>
+  <p>Eight raw rows became six clean ones. Every change was a <strong>documented decision</strong>: we converted units, fixed spelling, removed a duplicate, corrected a confirmed typo, removed a row rather than invent its most important value, encoded a category, and prepared to scale using training data only. Write these decisions down: anyone using your model needs to know them.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>A ninth row arrives: id 9, weight "0.18kg", colour 0.92, origin "SPAIN", label "oranges". List the fixes it needs, and write its final row in the clean table format.</p>
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 3</div>
+  <h1>Summary and data checklist</h1>
+</header>
+
+<ul>
+  <li>Data passes through a <strong>pipeline</strong>: collect, label, clean, build features, split, train. It is a loop, and better data is often the best fix.</li>
+  <li>A dataset has <strong>examples</strong> (rows), <strong>features</strong> (input columns) and a <strong>label</strong> (the answer). Identifiers are not features.</li>
+  <li>Labels can be <strong>noisy</strong>, and samples can be <strong>biased</strong>. A model is only as fair and complete as its data.</li>
+  <li><strong>Cleaning</strong> handles missing values, duplicates, inconsistent formats, outliers and wrong labels. Every fix is a judgement.</li>
+  <li>Categories are <strong>one-hot encoded</strong>; ordered categories can be numbered.</li>
+  <li><strong>Scaling</strong> (min-max or standardisation) makes features comparable. Compute it on training data only.</li>
+  <li>Split into <strong>training</strong>, <strong>validation</strong> and <strong>test</strong> sets. Watch the training/validation gap for <strong>overfitting</strong>, and guard against <strong>leakage</strong>.</li>
+</ul>
+
+<h3>Your data checklist</h3>
+<table>
+  <tr><th style="width:6%">✓</th><th>Question to ask before training</th></tr>
+  <tr><td>☐</td><td>Does the data represent every group and situation the model will meet?</td></tr>
+  <tr><td>☐</td><td>How were the labels made, and how reliable are they?</td></tr>
+  <tr><td>☐</td><td>Have I looked at the raw rows, counts and histograms?</td></tr>
+  <tr><td>☐</td><td>Are units, spellings and formats consistent?</td></tr>
+  <tr><td>☐</td><td>Are duplicates removed and outliers understood?</td></tr>
+  <tr><td>☐</td><td>Is every missing-value decision justified and written down?</td></tr>
+  <tr><td>☐</td><td>Are categories one-hot encoded and features scaled?</td></tr>
+  <tr><td>☐</td><td>Were scaling and filling-in computed on the training set only?</td></tr>
+  <tr><td>☐</td><td>Is the test set untouched, and does it look like real future data?</td></tr>
+  <tr><td>☐</td><td>Could any feature contain the answer, or information from the future?</td></tr>
+</table>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Data leakage</dt><dd>When information from the test set or the future sneaks into training, making results look better than they really are.</dd>
+  <dt>Dataset</dt><dd>A collection of examples used to train and test models.</dd>
+  <dt>Duplicate</dt><dd>The same example recorded more than once.</dd>
+  <dt>Example (sample, row)</dt><dd>One observed item in a dataset.</dd>
+  <dt>Feature engineering</dt><dd>Creating useful input features from raw data.</dd>
+  <dt>Hyperparameter</dt><dd>A setting chosen by people (not learned by gradient descent), tuned with the validation set.</dd>
+  <dt>Imputation</dt><dd>Filling in missing values with an estimate, such as the median.</dd>
+  <dt>Label noise</dt><dd>Wrong or inconsistent labels in the training data.</dd>
+  <dt>Min-max scaling</dt><dd>Rescaling a feature so its minimum is 0 and maximum is 1.</dd>
+  <dt>One-hot encoding</dt><dd>Turning a category into several 0/1 columns, one per possible value.</dd>
+  <dt>Outlier</dt><dd>A value far from the others: an error, or a rare but real case.</dd>
+  <dt>Population</dt><dd>The whole reality we care about; a dataset is a sample of it.</dd>
+  <dt>Sampling bias</dt><dd>When a sample does not represent the population fairly.</dd>
+  <dt>Standardisation (z-score)</dt><dd>Rescaling a feature to mean 0 and standard deviation 1.</dd>
+  <dt>Structured / unstructured data</dt><dd>Tables of columns / text, images and sound without ready-made columns.</dd>
+  <dt>Test set</dt><dd>Data kept aside and used once, to measure the final model.</dd>
+  <dt>Training set</dt><dd>Data the model learns from.</dd>
+  <dt>Underfitting</dt><dd>When a model is too simple to capture the pattern; errors are high everywhere.</dd>
+  <dt>Validation set</dt><dd>Data used to compare models and choose hyperparameters.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 3</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>In a table of houses, which is the label if we want to predict price: the address, the number of rooms, or the sale price?</li>
+  <li>Why should a customer ID number not be used as a feature?</li>
+  <li>A voice assistant is trained only on recordings from one city. Name the problem and one likely consequence.</li>
+  <li>A "colour" column contains red, green and yellow. How do you encode it, and how many columns do you get?</li>
+  <li>Why is "small = 1, medium = 2, large = 3" acceptable for T-shirt sizes but not "red = 1, green = 2, yellow = 3" for colours?</li>
+  <li>Heights in the training set range from 150 cm to 200 cm. What is the min-max scaled value of 170 cm?</li>
+  <li>A feature has mean 50 and standard deviation 10. What is the z-score of 35?</li>
+  <li>A model has 2% training error and 30% validation error. What is happening, and name one fix.</li>
+  <li>Why must the test set be used only once, at the very end?</li>
+  <li>A model predicting next month's sales scores 99% on a randomly split test set but fails in real use. Suggest a likely cause.</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li>The <b>sale price</b>. The number of rooms is a feature; the address is mostly an identifier (though features like "neighbourhood" can be built from it).</li>
+  <li>It is an arbitrary <b>identifier</b>. The model could memorise "customer 1042 cancelled", which says nothing about new customers, and the number's size has no meaning.</li>
+  <li><b>Sampling bias.</b> It will likely understand people with other accents less well.</li>
+  <li><b>One-hot encoding</b>, giving <b>3 columns</b>: is_red, is_green, is_yellow.</li>
+  <li>Sizes have a <b>natural order</b> (ordinal), so the numbers carry real meaning. Colours have no order, so numbers would invent fake ones.</li>
+  <li>(170 − 150) ÷ (200 − 150) = 20 ÷ 50 = <b>0.4</b>.</li>
+  <li>(35 − 50) ÷ 10 = <b>−1.5</b>.</li>
+  <li><b>Overfitting</b> (big gap between training and validation error). Fixes: more data, a simpler model, regularisation, or fewer features.</li>
+  <li>If we use it to make choices, it stops being unseen, and the final score becomes <b>too optimistic</b>.</li>
+  <li><b>Data leakage through time:</b> a random split let the model train on later data and test on earlier data. Train on the past, test on the future. (Duplicates or a feature that contains the answer are also possible.)</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 3.2:</b> patient number: identifier. Age: numerical feature. Blood type: categorical feature. Pain level: ordinal feature. Doctor's notes: text feature (unstructured). Readmitted: the label (categorical: yes/no).</p>
+<p><b>Lesson 3.6:</b> (a) (52 − 18) ÷ (68 − 18) = 34 ÷ 50 = <b>0.68</b>. (b) (52 − 40) ÷ 12 = <b>1.0</b>.</p>
+<p><b>Lesson 3.8:</b> convert "0.18kg" to 180 g; "SPAIN" to "Spain"; "oranges" to "orange". Check it isn't a duplicate. Final row: <b>9 · 180 · 0.92 · 1 · 0 · 0 · orange</b>. Before training, its weight would be scaled with the training set's min and max: (180 − 138) ÷ 67 ≈ 0.63.</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 4</div>
+  <p>You now have clean, scaled, well-split data and the maths to use it. In Module 4 you will build your first two real models from scratch: <strong>linear regression</strong> to predict numbers and <strong>logistic regression</strong> to predict categories, including the cross-entropy loss promised in Module 2, and you will train them step by step.</p>
+</div>
+</section>
+
+</body>
+</html>

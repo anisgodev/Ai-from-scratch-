@@ -8,6 +8,7 @@ A university-level course that explains artificial intelligence from the ground 
 |---|--------|-----|
 | 1 | What Is Artificial Intelligence? | [dist/Module-01-What-is-AI.pdf](dist/Module-01-What-is-AI.pdf) |
 | 2 | The Maths You Really Need | [dist/Module-02-The-Maths-You-Need.pdf](dist/Module-02-The-Maths-You-Need.pdf) |
+| 3 | Data: The Fuel of AI | [dist/Module-03-Data.pdf](dist/Module-03-Data.pdf) |
 
 The full 12-module roadmap is on page 2 of Module 1.
 
@@ -22,7 +23,7 @@ The full 12-module roadmap is on page 2 of Module 1.
 
 Requires Node.js, Playwright with Chromium, the Inter font, and `pdfunite` (poppler-utils).
 
-Module 2 has plotted figures (curves, grids) computed by a script, so its HTML is generated from `module-02.src.html` first:
+Modules 2 and 3 have plotted figures computed by a script (`build/gen-module-0N-figures.py`), so their HTML is generated from `module-0N.src.html` first. For example:
 
 ```sh
 python3 build/gen-module-02-figures.py modules/02-maths/module-02.src.html modules/02-maths/module-02.html
