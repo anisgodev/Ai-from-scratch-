@@ -1,0 +1,101 @@
+/* Shared print stylesheet for every module of "AI from Scratch". */
+@page { size: A4; margin: 20mm 18mm 22mm 18mm; }
+@page :first { margin: 0; }
+
+:root {
+  --ink: #1b2333;
+  --muted: #5b6577;
+  --blue: #1e3a8a;
+  --blue-soft: #e8eefc;
+  --orange: #ea580c;
+  --orange-soft: #fff1e6;
+  --teal: #0f766e;
+  --teal-soft: #e3f5f2;
+  --purple: #6d28d9;
+  --purple-soft: #f1ebfd;
+  --line: #d7dce5;
+}
+
+* { box-sizing: border-box; }
+html { font-family: "Inter", "DejaVu Sans", sans-serif; color: var(--ink); font-size: 10.6pt; line-height: 1.55; }
+body { margin: 0; }
+p { margin: 0 0 0.7em; text-align: left; }
+strong { color: #0f172a; }
+em { color: #26324a; }
+
+h1, h2, h3 { font-family: "Inter Display", "Inter", sans-serif; line-height: 1.2; color: var(--blue); }
+h1 { font-size: 24pt; margin: 0 0 0.35em; letter-spacing: -0.01em; }
+h2 { font-size: 15pt; margin: 1.4em 0 0.5em; }
+h3 { font-size: 12pt; margin: 1.1em 0 0.4em; color: #24345e; }
+h2, h3 { break-after: avoid; }
+
+ul, ol { margin: 0 0 0.8em; padding-left: 1.3em; }
+li { margin-bottom: 0.25em; }
+
+/* ---------- Cover ---------- */
+.cover {
+  height: 297mm; width: 210mm; position: relative; overflow: hidden;
+  background: linear-gradient(160deg, #0b1b4d 0%, #1e3a8a 55%, #2b59c3 100%);
+  color: white; padding: 34mm 22mm; break-after: page;
+}
+.cover .kicker { text-transform: uppercase; letter-spacing: 0.22em; font-size: 9.5pt; color: #b9c8f5; font-weight: 600; }
+.cover h1 { color: white; font-size: 40pt; margin: 6mm 0 4mm; line-height: 1.05; }
+.cover .sub { font-size: 14pt; color: #dbe4ff; max-width: 140mm; }
+.cover .meta { position: absolute; bottom: 26mm; left: 22mm; right: 22mm; font-size: 9.5pt; color: #b9c8f5; border-top: 1px solid rgba(255,255,255,0.25); padding-top: 5mm; display: flex; justify-content: space-between; }
+.cover svg.art { position: absolute; right: -10mm; top: 118mm; width: 190mm; opacity: 0.95; }
+
+/* ---------- Page-level blocks ---------- */
+.page-break { break-before: page; }
+.lesson-head { break-before: page; border-bottom: 3px solid var(--blue); padding-bottom: 3mm; margin-bottom: 5mm; }
+.lesson-head .num { font-size: 9.5pt; font-weight: 700; color: var(--orange); letter-spacing: 0.16em; text-transform: uppercase; }
+.lesson-head h1 { margin-top: 1mm; margin-bottom: 1mm; }
+.lesson-head .time { color: var(--muted); font-size: 9.5pt; }
+
+.objectives { background: var(--blue-soft); border-radius: 6px; padding: 3.5mm 5mm; margin: 0 0 5mm; break-inside: avoid; }
+.objectives .label { font-weight: 700; color: var(--blue); font-size: 9.5pt; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1.5mm; }
+.objectives ul { margin: 0; }
+
+.box { border-radius: 6px; padding: 3.5mm 5mm; margin: 4mm 0; break-inside: avoid; border-left: 5px solid; }
+.box .label { font-weight: 700; font-size: 9pt; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1.2mm; }
+.box p:last-child, .box ul:last-child { margin-bottom: 0; }
+.key { background: var(--orange-soft); border-color: var(--orange); }
+.key .label { color: var(--orange); }
+.analogy { background: var(--teal-soft); border-color: var(--teal); }
+.analogy .label { color: var(--teal); }
+.pitfall { background: #fdecec; border-color: #c62828; }
+.pitfall .label { color: #c62828; }
+.try { background: var(--purple-soft); border-color: var(--purple); }
+.try .label { color: var(--purple); }
+
+figure { margin: 5mm 0; break-inside: avoid; text-align: center; }
+figure svg { max-width: 100%; height: auto; }
+figcaption { font-size: 9pt; color: var(--muted); margin-top: 2mm; text-align: center; }
+figcaption b { color: var(--ink); }
+
+table { border-collapse: collapse; width: 100%; margin: 3mm 0 5mm; font-size: 9.6pt; break-inside: avoid; }
+th { background: var(--blue); color: white; text-align: left; padding: 2mm 3mm; font-weight: 600; }
+td { padding: 2mm 3mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:nth-child(even) td { background: #f6f8fb; }
+
+.toc { list-style: none; padding: 0; }
+.toc li { display: flex; gap: 4mm; padding: 2.2mm 0; border-bottom: 1px dotted var(--line); }
+.toc .n { font-weight: 700; color: var(--orange); width: 12mm; flex: none; }
+
+.roadmap { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 4mm 0; }
+.roadmap .m { border: 1px solid var(--line); border-radius: 6px; padding: 2.5mm 3.5mm; break-inside: avoid; }
+.roadmap .m.now { border: 2px solid var(--orange); background: var(--orange-soft); }
+.roadmap .m .t { font-weight: 700; color: var(--blue); }
+.roadmap .m .s { font-size: 9pt; color: var(--muted); }
+.stage { font-size: 8.5pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal); grid-column: 1 / -1; margin-top: 2mm; }
+
+.quiz ol > li { margin-bottom: 3mm; break-inside: avoid; }
+.quiz .opts { list-style: upper-alpha; margin-top: 1mm; }
+.answers li { margin-bottom: 2mm; }
+
+dl.glossary dt { font-weight: 700; color: var(--blue); margin-top: 2.2mm; break-after: avoid; }
+dl.glossary dd { margin: 0.5mm 0 0 0; }
+
+.summary { columns: 1; }
+.small { font-size: 9pt; color: var(--muted); }
+.center { text-align: center; }
+.quiz > ol, ol.answers { padding-left: 2em; }

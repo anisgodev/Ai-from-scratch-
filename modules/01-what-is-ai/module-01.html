@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 1 · What Is Artificial Intelligence?</title>
+<link rel="stylesheet" href="../../assets/course.css">
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 1<br>What Is Artificial Intelligence?</h1>
+  <p class="sub">What AI really is, how it differs from ordinary programs, how machines learn, and how we got here. No maths or code needed.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#9fb6f7" stroke-opacity="0.45" stroke-width="1.2">
+      <!-- layer links -->
+      <line x1="60" y1="50" x2="170" y2="30"/><line x1="60" y1="50" x2="170" y2="100"/><line x1="60" y1="50" x2="170" y2="170"/><line x1="60" y1="50" x2="170" y2="240"/>
+      <line x1="60" y1="130" x2="170" y2="30"/><line x1="60" y1="130" x2="170" y2="100"/><line x1="60" y1="130" x2="170" y2="170"/><line x1="60" y1="130" x2="170" y2="240"/>
+      <line x1="60" y1="210" x2="170" y2="30"/><line x1="60" y1="210" x2="170" y2="100"/><line x1="60" y1="210" x2="170" y2="170"/><line x1="60" y1="210" x2="170" y2="240"/>
+      <line x1="170" y1="30" x2="280" y2="60"/><line x1="170" y1="30" x2="280" y2="130"/><line x1="170" y1="30" x2="280" y2="200"/>
+      <line x1="170" y1="100" x2="280" y2="60"/><line x1="170" y1="100" x2="280" y2="130"/><line x1="170" y1="100" x2="280" y2="200"/>
+      <line x1="170" y1="170" x2="280" y2="60"/><line x1="170" y1="170" x2="280" y2="130"/><line x1="170" y1="170" x2="280" y2="200"/>
+      <line x1="170" y1="240" x2="280" y2="60"/><line x1="170" y1="240" x2="280" y2="130"/><line x1="170" y1="240" x2="280" y2="200"/>
+      <line x1="280" y1="60" x2="370" y2="130"/><line x1="280" y1="130" x2="370" y2="130"/><line x1="280" y1="200" x2="370" y2="130"/>
+    </g>
+    <g fill="#ffffff">
+      <circle cx="60" cy="50" r="11"/><circle cx="60" cy="130" r="11"/><circle cx="60" cy="210" r="11"/>
+      <circle cx="170" cy="30" r="11"/><circle cx="170" cy="100" r="11"/><circle cx="170" cy="170" r="11"/><circle cx="170" cy="240" r="11"/>
+      <circle cx="280" cy="60" r="11"/><circle cx="280" cy="130" r="11"/><circle cx="280" cy="200" r="11"/>
+    </g>
+    <circle cx="370" cy="130" r="15" fill="#fb923c"/>
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 3 to 4 hours</span></div>
+</section>
+
+<!-- ================= WELCOME + ROADMAP ================= -->
+<section>
+  <h1>Welcome to the course</h1>
+  <p>This course takes you from <strong>zero</strong> (you have heard the word "AI" but don't know what is inside) to <strong>hero</strong> (you can explain, build and judge modern AI systems, including the large language models behind chatbots). Every module follows the same promise: <em>no step is skipped</em>. When we need a new idea, we stop, explain it in plain words, draw it, and then use it.</p>
+
+  <h3>How each lesson is built</h3>
+  <table>
+    <tr><th style="width:32%">Box</th><th>What it gives you</th></tr>
+    <tr><td><b style="color:var(--blue)">Learning objectives</b></td><td>What you will be able to do at the end of the lesson.</td></tr>
+    <tr><td><b style="color:var(--orange)">Key idea</b></td><td>The one sentence to remember if you forget everything else.</td></tr>
+    <tr><td><b style="color:var(--teal)">Analogy</b></td><td>An everyday picture that makes an abstract idea concrete.</td></tr>
+    <tr><td><b style="color:#c62828">Common pitfall</b></td><td>A misunderstanding that many students (and journalists) have.</td></tr>
+    <tr><td><b style="color:var(--purple)">Try it yourself</b></td><td>A short exercise with pen and paper. Do it: this is where learning happens.</td></tr>
+  </table>
+
+  <h3>The road from zero to hero</h3>
+  <div class="roadmap">
+    <div class="stage">Stage 1 · Foundations</div>
+    <div class="m now"><div class="t">1 · What is AI?</div><div class="s">You are here. Big picture, vocabulary, history.</div></div>
+    <div class="m"><div class="t">2 · The maths you really need</div><div class="s">Vectors, functions, slopes and probability, gently.</div></div>
+    <div class="m"><div class="t">3 · Data</div><div class="s">Features, labels, cleaning, train and test sets.</div></div>
+    <div class="m"><div class="t">4 · Your first models</div><div class="s">Linear and logistic regression, step by step.</div></div>
+    <div class="stage">Stage 2 · Machine learning</div>
+    <div class="m"><div class="t">5 · How machines learn</div><div class="s">Loss functions and gradient descent.</div></div>
+    <div class="m"><div class="t">6 · Classic ML toolbox</div><div class="s">Trees, forests, k-NN, clustering, evaluation.</div></div>
+    <div class="stage">Stage 3 · Deep learning</div>
+    <div class="m"><div class="t">7 · Neural networks</div><div class="s">Neurons, layers, backpropagation.</div></div>
+    <div class="m"><div class="t">8 · Seeing and hearing</div><div class="s">Convolutional networks for images and sound.</div></div>
+    <div class="m"><div class="t">9 · Language and sequences</div><div class="s">Embeddings, attention, the Transformer.</div></div>
+    <div class="stage">Stage 4 · Hero</div>
+    <div class="m"><div class="t">10 · Large language models</div><div class="s">Pre-training, fine-tuning, prompting, RAG.</div></div>
+    <div class="m"><div class="t">11 · Agents and reinforcement learning</div><div class="s">Learning from rewards; AI that acts.</div></div>
+    <div class="m"><div class="t">12 · Responsible AI and your project</div><div class="s">Bias, safety, law, and a capstone build.</div></div>
+  </div>
+
+  <h3>Contents of Module 1</h3>
+  <ul class="toc">
+    <li><span class="n">1.1</span><span>What do we mean by "intelligence"?</span></li>
+    <li><span class="n">1.2</span><span>Narrow AI and general AI</span></li>
+    <li><span class="n">1.3</span><span>Rules versus learning: the big shift</span></li>
+    <li><span class="n">1.4</span><span>The AI family tree: AI, ML, deep learning, generative AI</span></li>
+    <li><span class="n">1.5</span><span>Three ways a machine can learn</span></li>
+    <li><span class="n">1.6</span><span>Worked example: train a model by hand</span></li>
+    <li><span class="n">1.7</span><span>A short history of AI</span></li>
+    <li><span class="n">1.8</span><span>What AI cannot do (yet), and why it matters</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, self-check quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 1.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 1.1</div>
+  <h1>What do we mean by "intelligence"?</h1>
+  <div class="time">About 20 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Give a working definition of artificial intelligence in one sentence.</li>
+    <li>Describe any AI system as an <em>agent</em> that perceives, decides and acts.</li>
+  </ul>
+</div>
+
+<p>Before we can build an "artificial" intelligence, we need to agree on what intelligence is. Philosophers have argued about this for centuries, and they still disagree. Engineers take a more practical route: instead of asking what intelligence <em>is</em>, they ask what an intelligent system <em>does</em>.</p>
+
+<p>Think about what you did this morning. You <strong>perceived</strong> the world (you saw it was raining), you <strong>decided</strong> something (take an umbrella), and you <strong>acted</strong> (you picked it up). Tomorrow, if it rains again, you will remember and decide faster: you <strong>learned</strong>. Perceiving, deciding, acting and learning, in order to reach a goal, is the practical meaning of intelligence that AI researchers use.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p><strong>Artificial intelligence</strong> is the field that builds computer systems able to perform tasks that normally require human intelligence: recognising things, understanding language, making decisions, and improving with experience.</p>
+</div>
+
+<h2>The agent: one picture for every AI system</h2>
+<p>Researchers describe every AI system, from a spam filter to a self-driving car, with the same simple picture, called an <strong>agent</strong>. An agent lives in an <strong>environment</strong>. It receives <strong>observations</strong> from the environment through its sensors, uses them to choose an <strong>action</strong>, and its actions change the environment. Then the loop starts again.</p>
+
+<figure>
+  <svg viewBox="0 0 640 290" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e3a8a"/></marker>
+      <marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
+    </defs>
+    <!-- agent -->
+    <rect x="70" y="14" width="500" height="132" rx="14" fill="#e8eefc" stroke="#1e3a8a" stroke-width="2"/>
+    <text x="320" y="38" text-anchor="middle" font-size="15" font-weight="700" fill="#1e3a8a">THE AGENT (the AI system)</text>
+    <rect x="95" y="56" width="130" height="70" rx="10" fill="#fff" stroke="#1e3a8a"/>
+    <text x="160" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="#1b2333">1. Perceive</text>
+    <text x="160" y="104" text-anchor="middle" font-size="11" fill="#5b6577">sensors: camera,</text>
+    <text x="160" y="118" text-anchor="middle" font-size="11" fill="#5b6577">microphone, text…</text>
+    <rect x="255" y="56" width="130" height="70" rx="10" fill="#fff" stroke="#1e3a8a"/>
+    <text x="320" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="#1b2333">2. Decide</text>
+    <text x="320" y="104" text-anchor="middle" font-size="11" fill="#5b6577">the "brain":</text>
+    <text x="320" y="118" text-anchor="middle" font-size="11" fill="#5b6577">a model</text>
+    <rect x="415" y="56" width="130" height="70" rx="10" fill="#fff" stroke="#1e3a8a"/>
+    <text x="480" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="#1b2333">3. Act</text>
+    <text x="480" y="104" text-anchor="middle" font-size="11" fill="#5b6577">actuators: screen,</text>
+    <text x="480" y="118" text-anchor="middle" font-size="11" fill="#5b6577">motor, message…</text>
+    <line x1="227" y1="91" x2="252" y2="91" stroke="#1e3a8a" stroke-width="2" marker-end="url(#arr)"/>
+    <line x1="387" y1="91" x2="412" y2="91" stroke="#1e3a8a" stroke-width="2" marker-end="url(#arr)"/>
+    <!-- environment -->
+    <rect x="20" y="206" width="600" height="68" rx="14" fill="#e3f5f2" stroke="#0f766e" stroke-width="2"/>
+    <text x="320" y="236" text-anchor="middle" font-size="15" font-weight="700" fill="#0f766e">THE ENVIRONMENT</text>
+    <text x="320" y="258" text-anchor="middle" font-size="12" fill="#1b2333">the road, the chess board, your inbox, a conversation…</text>
+    <!-- loop arrows -->
+    <path d="M110,206 L110,160 L130,160 L130,130" fill="none" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arrO)"/>
+    <text x="40" y="186" font-size="12" font-weight="700" fill="#ea580c">observations</text>
+    <path d="M510,130 L510,160 L530,160 L530,203" fill="none" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arrO)"/>
+    <text x="545" y="186" font-size="12" font-weight="700" fill="#ea580c">actions</text>
+    <text x="320" y="186" text-anchor="middle" font-size="11" font-style="italic" fill="#5b6577">4. Learn: use the results to decide better next time</text>
+  </svg>
+  <figcaption><b>Figure 1.1</b> · The agent loop. Every AI system perceives its environment, decides, and acts. Learning systems also improve their "decide" step over time.</figcaption>
+</figure>
+
+<table>
+  <tr><th>Agent</th><th>Observes</th><th>Decides</th><th>Acts</th></tr>
+  <tr><td>Spam filter</td><td>The text of a new e-mail</td><td>Is it spam?</td><td>Moves it to Inbox or Spam</td></tr>
+  <tr><td>Self-driving car</td><td>Camera and radar images</td><td>Brake, steer or accelerate?</td><td>Moves the wheels and pedals</td></tr>
+  <tr><td>Chatbot</td><td>Your typed question</td><td>Which words answer it best?</td><td>Writes a reply</td></tr>
+  <tr><td>Music app</td><td>Songs you skipped or replayed</td><td>Which song will you like?</td><td>Plays the next song</td></tr>
+</table>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>A thermostat is the simplest possible agent: it observes the temperature, decides "too cold?", and acts by switching the heating on. It is not <em>intelligent</em>, because its rule never changes. Keep this in mind: the agent picture describes the <em>shape</em> of a system; intelligence is about how good and how flexible its "decide" step is.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Pick two apps on your phone that you think use AI (for example, a map app and a photo app). For each one, write one line for <em>observes</em>, <em>decides</em> and <em>acts</em>.</p>
+</div>
+
+<!-- ================= 1.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 1.2</div>
+  <h1>Narrow AI and general AI</h1>
+  <div class="time">About 15 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain the difference between narrow AI and artificial general intelligence (AGI).</li>
+    <li>Place real systems on the narrow-to-general scale.</li>
+  </ul>
+</div>
+
+<p>A chess program that beats every human champion cannot tell you if a photo shows a cat. A photo app that finds every cat in your gallery cannot play chess. Each of these is an example of <strong>narrow AI</strong>: a system that is excellent at one task, or one family of tasks, and useless outside it.</p>
+
+<p><strong>Artificial general intelligence (AGI)</strong> is the idea of a system that can learn and perform <em>any</em> intellectual task a human can, moving easily from cooking advice to physics to poetry, and learning new skills from a few examples. Today's large language models are much broader than older systems: the same model can translate, summarise and write code. Whether they are on the road to AGI is one of the most debated questions in the field, and we will return to it in Module 10.</p>
+
+<figure>
+  <svg viewBox="0 0 640 170" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs>
+      <linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="0.6" stop-color="#1e3a8a"/><stop offset="1" stop-color="#6d28d9"/></linearGradient>
+    </defs>
+    <rect x="40" y="70" width="560" height="16" rx="8" fill="url(#g1)"/>
+    <text x="40" y="112" font-size="13" font-weight="700" fill="#0f766e">NARROW</text>
+    <text x="40" y="128" font-size="11" fill="#5b6577">one task</text>
+    <text x="600" y="112" text-anchor="end" font-size="13" font-weight="700" fill="#6d28d9">GENERAL (AGI)</text>
+    <text x="600" y="128" text-anchor="end" font-size="11" fill="#5b6577">any task, like a human</text>
+    <!-- markers -->
+    <g font-size="11.5" text-anchor="middle" fill="#1b2333">
+      <circle cx="80" cy="78" r="8" fill="#fff" stroke="#1b2333" stroke-width="2"/><text x="80" y="52">Thermostat</text>
+      <circle cx="170" cy="78" r="8" fill="#fff" stroke="#1b2333" stroke-width="2"/><text x="170" y="34">Chess engine</text><line x1="170" y1="38" x2="170" y2="68" stroke="#9aa3b2"/>
+      <circle cx="250" cy="78" r="8" fill="#fff" stroke="#1b2333" stroke-width="2"/><text x="250" y="52">Face unlock</text>
+      <circle cx="330" cy="78" r="8" fill="#fff" stroke="#1b2333" stroke-width="2"/><text x="330" y="34">Self-driving car</text><line x1="330" y1="38" x2="330" y2="68" stroke="#9aa3b2"/>
+      <circle cx="430" cy="78" r="8" fill="#fb923c" stroke="#1b2333" stroke-width="2"/><text x="430" y="52">Large language models</text>
+      <circle cx="560" cy="78" r="8" fill="#fff" stroke="#6d28d9" stroke-width="2" stroke-dasharray="3 2"/><text x="560" y="34" fill="#6d28d9">AGI: not yet built</text><line x1="560" y1="38" x2="560" y2="68" stroke="#c4b5fd"/>
+    </g>
+    <text x="320" y="158" text-anchor="middle" font-size="11" font-style="italic" fill="#5b6577">Positions are illustrative: the scale measures how many different tasks one system can handle.</text>
+  </svg>
+  <figcaption><b>Figure 1.2</b> · From narrow to general. Every AI deployed today is somewhere to the left of AGI.</figcaption>
+</figure>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>"It writes like a person, so it thinks like a person." Fluent language is impressive, but it is not proof of human-like understanding. A system can be very good at producing likely-sounding text and still make basic reasoning or factual errors. Judge AI by testing what it does, not by how confident it sounds.</p>
+</div>
+
+<!-- ================= 1.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 1.3</div>
+  <h1>Rules versus learning: the big shift</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how a classic program differs from a machine learning program.</li>
+    <li>Say when writing rules works, and when learning from data works better.</li>
+  </ul>
+</div>
+
+<p>There are two ways to make a computer smart. The first, used for most of AI's early history, is to <strong>write the rules by hand</strong>. A programmer, often working with an expert, writes instructions like: <em>"If the e-mail contains the words 'free money' and comes from an unknown sender, mark it as spam."</em> The computer follows the rules exactly.</p>
+
+<p>The second way is to <strong>let the computer find the rules itself</strong> from examples. We give it thousands of e-mails that people have already marked as "spam" or "not spam", and a learning algorithm discovers which patterns separate the two groups. This is <strong>machine learning</strong>, and it is the engine of almost all modern AI.</p>
+
+<figure>
+  <svg viewBox="0 0 640 300" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs>
+      <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b2333"/></marker>
+    </defs>
+    <!-- Row 1 classic -->
+    <text x="20" y="26" font-size="14" font-weight="700" fill="#1e3a8a">A · Classic programming</text>
+    <rect x="20" y="40" width="130" height="40" rx="8" fill="#fff1e6" stroke="#ea580c"/><text x="85" y="65" text-anchor="middle" font-size="13" font-weight="600">Rules</text>
+    <rect x="20" y="92" width="130" height="40" rx="8" fill="#e3f5f2" stroke="#0f766e"/><text x="85" y="117" text-anchor="middle" font-size="13" font-weight="600">Data</text>
+    <line x1="152" y1="60" x2="228" y2="80" stroke="#1b2333" stroke-width="2" marker-end="url(#a3)"/>
+    <line x1="152" y1="112" x2="228" y2="94" stroke="#1b2333" stroke-width="2" marker-end="url(#a3)"/>
+    <rect x="232" y="56" width="170" height="56" rx="10" fill="#1e3a8a"/><text x="317" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Program</text><text x="317" y="99" text-anchor="middle" font-size="11" fill="#c7d5fb">follows the rules</text>
+    <line x1="404" y1="84" x2="470" y2="84" stroke="#1b2333" stroke-width="2" marker-end="url(#a3)"/>
+    <rect x="474" y="64" width="146" height="40" rx="8" fill="#f1ebfd" stroke="#6d28d9"/><text x="547" y="89" text-anchor="middle" font-size="13" font-weight="600">Answers</text>
+
+    <line x1="20" y1="152" x2="620" y2="152" stroke="#d7dce5" stroke-dasharray="4 4"/>
+
+    <!-- Row 2 ML -->
+    <text x="20" y="180" font-size="14" font-weight="700" fill="#1e3a8a">B · Machine learning</text>
+    <rect x="20" y="194" width="130" height="40" rx="8" fill="#e3f5f2" stroke="#0f766e"/><text x="85" y="219" text-anchor="middle" font-size="13" font-weight="600">Data</text>
+    <rect x="20" y="246" width="130" height="40" rx="8" fill="#f1ebfd" stroke="#6d28d9"/><text x="85" y="271" text-anchor="middle" font-size="13" font-weight="600">Answers</text>
+    <line x1="152" y1="214" x2="228" y2="234" stroke="#1b2333" stroke-width="2" marker-end="url(#a3)"/>
+    <line x1="152" y1="266" x2="228" y2="248" stroke="#1b2333" stroke-width="2" marker-end="url(#a3)"/>
+    <rect x="232" y="210" width="170" height="56" rx="10" fill="#ea580c"/><text x="317" y="236" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Learning algorithm</text><text x="317" y="253" text-anchor="middle" font-size="11" fill="#ffe3cc">finds the patterns</text>
+    <line x1="404" y1="238" x2="470" y2="238" stroke="#1b2333" stroke-width="2" marker-end="url(#a3)"/>
+    <rect x="474" y="212" width="146" height="52" rx="8" fill="#fff1e6" stroke="#ea580c"/><text x="547" y="234" text-anchor="middle" font-size="13" font-weight="600">Rules</text><text x="547" y="251" text-anchor="middle" font-size="11" fill="#5b6577">(called a "model")</text>
+  </svg>
+  <figcaption><b>Figure 1.3</b> · The big shift. In classic programming, humans write the rules. In machine learning, the computer learns the rules from examples of data with their correct answers.</figcaption>
+</figure>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>A <strong>model</strong> is the set of rules a learning algorithm discovers from data. Once trained, we use the model like an ordinary program: give it new data, and it gives back an answer (a <strong>prediction</strong>).</p>
+</div>
+
+<h2>Why not just write the rules?</h2>
+<p>Try to write rules that recognise a cat in a photo. "Has pointy ears"? So do foxes. "Has whiskers"? Not visible from behind. "Is furry"? So is a rug. Every rule has exceptions, and the exceptions have exceptions. People recognise cats effortlessly, but we cannot <em>explain</em> how we do it precisely enough for a computer. Learning from examples solves this: show the computer a million labelled photos and let it work out the patterns.</p>
+
+<table>
+  <tr><th style="width:50%">Writing rules works well when…</th><th>Learning from data works better when…</th></tr>
+  <tr><td>The rules are known and stable (tax calculation, a calculator).</td><td>The rules are hard to put into words (recognising faces, understanding speech).</td></tr>
+  <tr><td>Every decision must be explained exactly.</td><td>The world changes and the rules must adapt (new spam tricks every week).</td></tr>
+  <tr><td>There is little or no data.</td><td>There are many examples with known answers.</td></tr>
+</table>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>Teaching a child to recognise dogs, you never give them a definition. You point: "dog", "dog", "not a dog, that's a cat". After enough examples, they recognise dogs they have never seen. Machine learning works the same way, except it usually needs far more examples than a child does.</p>
+</div>
+
+<!-- ================= 1.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 1.4</div>
+  <h1>The AI family tree</h1>
+  <div class="time">About 20 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Correctly use the terms AI, machine learning, deep learning and generative AI.</li>
+    <li>Say which family a given system belongs to.</li>
+  </ul>
+</div>
+
+<p>News articles often use "AI", "machine learning" and "deep learning" as if they meant the same thing. They don't. They are <strong>nested</strong>, like Russian dolls: each one is a special case of the one around it.</p>
+
+<figure>
+  <svg viewBox="0 0 640 345" width="580" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <rect x="10" y="8" width="620" height="330" rx="22" fill="#e8eefc" stroke="#1e3a8a" stroke-width="2"/>
+    <text x="30" y="36" font-size="16" font-weight="800" fill="#1e3a8a">Artificial Intelligence</text>
+    <text x="30" y="55" font-size="11.5" fill="#1b2333">Any technique that makes machines act intelligently, including hand-written rules (e.g. expert systems).</text>
+    <rect x="40" y="72" width="570" height="252" rx="20" fill="#e3f5f2" stroke="#0f766e" stroke-width="2"/>
+    <text x="60" y="100" font-size="15" font-weight="800" fill="#0f766e">Machine Learning</text>
+    <text x="60" y="119" font-size="11.5" fill="#1b2333">Learns the rules from data instead of being told them (e.g. spam filters, decision trees).</text>
+    <rect x="70" y="136" width="520" height="174" rx="18" fill="#fff1e6" stroke="#ea580c" stroke-width="2"/>
+    <text x="90" y="164" font-size="14.5" font-weight="800" fill="#ea580c">Deep Learning</text>
+    <text x="90" y="183" font-size="11.5" fill="#1b2333">Machine learning with many-layered neural networks (e.g. face unlock).</text>
+    <rect x="100" y="200" width="470" height="96" rx="16" fill="#f1ebfd" stroke="#6d28d9" stroke-width="2"/>
+    <text x="120" y="228" font-size="14" font-weight="800" fill="#6d28d9">Generative AI</text>
+    <text x="120" y="247" font-size="11.5" fill="#1b2333">Deep learning that creates new content: text, images, sound, code.</text>
+    <text x="120" y="266" font-size="11.5" fill="#1b2333">Example: large language models (LLMs) behind chatbots.</text>
+  </svg>
+  <figcaption><b>Figure 1.4</b> · The AI family. Every generative AI system is a deep learning system; every deep learning system is a machine learning system; every machine learning system is an AI system. The reverse is not true.</figcaption>
+</figure>
+
+<h3>The four circles, in plain words</h3>
+<ul>
+  <li><strong>Artificial intelligence (AI)</strong> is the whole field: any way of making machines perform intelligent tasks.</li>
+  <li><strong>Machine learning (ML)</strong> is the part of AI where systems <em>learn from data</em> instead of following hand-written rules (Lesson 1.3).</li>
+  <li><strong>Deep learning (DL)</strong> is the part of ML that uses <strong>artificial neural networks</strong> with many layers. A neural network is a large mathematical function made of simple connected units, loosely inspired by brain cells. "Deep" simply means "many layers". You will build one yourself in Module 7.</li>
+  <li><strong>Generative AI</strong> is deep learning that <em>creates</em> new content (text, images, music, code) rather than only labelling existing content. <strong>Large language models (LLMs)</strong>, the technology behind chatbots, belong here.</li>
+</ul>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Place each system in the <em>smallest</em> circle it belongs to: (a) a chess program from 1997 that searches millions of moves using hand-tuned rules; (b) a bank model that predicts loan risk from a table of past customers using a decision tree; (c) a phone camera that blurs the background behind a face; (d) an app that draws a picture from your description. Answers are at the end of the module.</p>
+</div>
+
+<!-- ================= 1.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 1.5</div>
+  <h1>Three ways a machine can learn</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe supervised, unsupervised and reinforcement learning.</li>
+    <li>Choose the right kind of learning for a simple problem.</li>
+  </ul>
+</div>
+
+<p>Machine learning comes in three main flavours. What separates them is <strong>what kind of feedback</strong> the machine receives while it learns.</p>
+
+<figure>
+  <svg viewBox="0 0 660 270" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs>
+      <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b2333"/></marker>
+    </defs>
+    <!-- panel 1 -->
+    <rect x="6" y="6" width="206" height="258" rx="12" fill="#e8eefc" stroke="#1e3a8a"/>
+    <text x="109" y="32" text-anchor="middle" font-size="14" font-weight="800" fill="#1e3a8a">Supervised</text>
+    <text x="109" y="50" text-anchor="middle" font-size="11" fill="#5b6577">learn from labelled examples</text>
+    <g font-size="11" font-weight="700">
+      <circle cx="50" cy="90" r="9" fill="#ea580c"/><text x="64" y="94">cat</text>
+      <circle cx="58" cy="128" r="9" fill="#ea580c"/><text x="72" y="132">cat</text>
+      <circle cx="40" cy="165" r="9" fill="#ea580c"/><text x="54" y="169">cat</text>
+      <rect x="140" y="82" width="17" height="17" fill="#0f766e"/><text x="162" y="95">dog</text>
+      <rect x="128" y="120" width="17" height="17" fill="#0f766e"/><text x="150" y="133">dog</text>
+      <rect x="146" y="156" width="17" height="17" fill="#0f766e"/><text x="168" y="169">dog</text>
+    </g>
+    <line x1="105" y1="72" x2="110" y2="190" stroke="#1e3a8a" stroke-width="2" stroke-dasharray="5 3"/>
+    <text x="109" y="215" text-anchor="middle" font-size="11" fill="#1b2333">Each example has the</text>
+    <text x="109" y="229" text-anchor="middle" font-size="11" fill="#1b2333">right answer. The model</text>
+    <text x="109" y="243" text-anchor="middle" font-size="11" fill="#1b2333">learns to predict it.</text>
+
+    <!-- panel 2 -->
+    <rect x="227" y="6" width="206" height="258" rx="12" fill="#e3f5f2" stroke="#0f766e"/>
+    <text x="330" y="32" text-anchor="middle" font-size="14" font-weight="800" fill="#0f766e">Unsupervised</text>
+    <text x="330" y="50" text-anchor="middle" font-size="11" fill="#5b6577">find structure, no labels</text>
+    <ellipse cx="280" cy="110" rx="38" ry="30" fill="none" stroke="#0f766e" stroke-dasharray="4 3"/>
+    <ellipse cx="380" cy="100" rx="36" ry="30" fill="none" stroke="#0f766e" stroke-dasharray="4 3"/>
+    <ellipse cx="330" cy="172" rx="40" ry="26" fill="none" stroke="#0f766e" stroke-dasharray="4 3"/>
+    <g fill="#5b6577">
+      <circle cx="268" cy="100" r="6"/><circle cx="288" cy="96" r="6"/><circle cx="276" cy="120" r="6"/><circle cx="295" cy="117" r="6"/>
+      <circle cx="370" cy="90" r="6"/><circle cx="390" cy="96" r="6"/><circle cx="378" cy="112" r="6"/><circle cx="396" cy="110" r="6"/>
+      <circle cx="315" cy="168" r="6"/><circle cx="333" cy="178" r="6"/><circle cx="348" cy="165" r="6"/><circle cx="326" cy="160" r="6"/>
+    </g>
+    <text x="330" y="215" text-anchor="middle" font-size="11" fill="#1b2333">No answers are given. The</text>
+    <text x="330" y="229" text-anchor="middle" font-size="11" fill="#1b2333">model groups similar items</text>
+    <text x="330" y="243" text-anchor="middle" font-size="11" fill="#1b2333">by itself (clusters).</text>
+
+    <!-- panel 3 -->
+    <rect x="448" y="6" width="206" height="258" rx="12" fill="#fff1e6" stroke="#ea580c"/>
+    <text x="551" y="32" text-anchor="middle" font-size="14" font-weight="800" fill="#ea580c">Reinforcement</text>
+    <text x="551" y="50" text-anchor="middle" font-size="11" fill="#5b6577">learn by trial and reward</text>
+    <rect x="475" y="80" width="70" height="40" rx="8" fill="#fff" stroke="#1b2333"/><text x="510" y="105" text-anchor="middle" font-size="12" font-weight="700">Agent</text>
+    <rect x="560" y="150" width="76" height="40" rx="8" fill="#fff" stroke="#1b2333"/><text x="598" y="175" text-anchor="middle" font-size="12" font-weight="700">World</text>
+    <path d="M546,100 C590,100 598,120 598,146" fill="none" stroke="#1b2333" stroke-width="1.8" marker-end="url(#a5)"/>
+    <text x="604" y="118" font-size="10.5" fill="#1b2333">action</text>
+    <path d="M558,176 C510,176 505,150 508,124" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#a5)"/>
+    <text x="466" y="160" font-size="10.5" fill="#ea580c" font-weight="700">reward +1</text>
+    <text x="466" y="173" font-size="10.5" fill="#c62828" font-weight="700">or −1</text>
+    <text x="551" y="215" text-anchor="middle" font-size="11" fill="#1b2333">No answers, only a score</text>
+    <text x="551" y="229" text-anchor="middle" font-size="11" fill="#1b2333">after acting. The agent learns</text>
+    <text x="551" y="243" text-anchor="middle" font-size="11" fill="#1b2333">what earns the most reward.</text>
+  </svg>
+  <figcaption><b>Figure 1.5</b> · The three main kinds of machine learning, told apart by the feedback the learner receives.</figcaption>
+</figure>
+
+<h3>Supervised learning: learning with a teacher</h3>
+<p>The machine is given examples together with the correct answer, called the <strong>label</strong>. For example: thousands of house descriptions (size, location, number of rooms) with their sale price. The goal is to predict the label for new examples it has never seen. If the answer is a category (spam / not spam, cat / dog), the task is called <strong>classification</strong>. If the answer is a number (a price, a temperature), it is called <strong>regression</strong>. Most AI you use daily is supervised.</p>
+
+<h3>Unsupervised learning: finding patterns alone</h3>
+<p>The machine gets data <em>without</em> answers and must find structure by itself. A shop might feed in the purchase history of a million customers and discover that they fall into, say, five natural groups ("weekend families", "late-night snackers", …). Nobody told the algorithm those groups existed. Grouping similar items is called <strong>clustering</strong>.</p>
+
+<h3>Reinforcement learning: learning from consequences</h3>
+<p>An agent acts in an environment and receives a <strong>reward</strong> (a number) that says how well it did, but never the "right" action. By trying many actions and keeping track of which ones lead to high rewards, it learns a <strong>strategy</strong>. This is how computers learned to play Go and many video games better than humans, and it is also used to fine-tune chatbots using human feedback (Module 11).</p>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <ul>
+    <li><b>Supervised</b> is studying with the answer key at the back of the book.</li>
+    <li><b>Unsupervised</b> is sorting a box of old photos into piles without being told what the piles should be.</li>
+    <li><b>Reinforcement</b> is learning to ride a bike: nobody tells you the exact muscle movements, but falling (−1) and riding smoothly (+1) teach you.</li>
+  </ul>
+</div>
+
+<!-- ================= 1.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 1.6</div>
+  <h1>Worked example: train a model by hand</h1>
+  <div class="time">About 35 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain features, labels, a model, errors and training using one concrete example.</li>
+    <li>"Train" a tiny classifier yourself by moving a line.</li>
+  </ul>
+</div>
+
+<p>Enough definitions. Let's train a real (tiny) model, the way a computer would, but by hand. Our task: <strong>tell apples from oranges</strong> automatically, at the entrance of a fruit-sorting machine.</p>
+
+<h3>Step 1 · Choose the features</h3>
+<p>The machine can't "see" fruit the way we do. We must describe each fruit with numbers that we can measure. Each measurement is called a <strong>feature</strong>. We pick two:</p>
+<ul>
+  <li><strong>Weight</strong> in grams (a scale measures it).</li>
+  <li><strong>Colour score</strong> from 0 (fully green or red) to 1 (fully orange). A camera measures it.</li>
+</ul>
+<p>With two features, every fruit becomes a <strong>point on a graph</strong>: weight across, colour score up.</p>
+
+<h3>Step 2 · Collect labelled examples</h3>
+<p>We weigh and photograph 16 fruits and a person writes down the correct answer, the <strong>label</strong>, for each: 8 apples and 8 oranges. This is our <strong>training data</strong>. Because every example has a label, this is <em>supervised learning</em> (Lesson 1.5).</p>
+
+<h3>Step 3 · Choose a kind of model</h3>
+<p>Our model will be the simplest possible: <strong>a straight line</strong> drawn on the graph. The rule is: <em>if the point is above the line, predict "orange"; if it is below or to the left, predict "apple"</em>. Learning means <strong>finding the best position for the line</strong>.</p>
+
+<h3>Step 4 · Start with a guess and count the errors</h3>
+
+<figure>
+  <svg viewBox="0 0 660 300" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs>
+      <g id="axes">
+        <line x1="60" y1="200" x2="305" y2="200" stroke="#1b2333" stroke-width="1.5"/>
+        <line x1="60" y1="200" x2="60" y2="15" stroke="#1b2333" stroke-width="1.5"/>
+        <g font-size="10" fill="#5b6577" text-anchor="middle">
+          <text x="60" y="214">100</text><text x="140" y="214">150</text><text x="220" y="214">200</text><text x="300" y="214">250</text>
+        </g>
+        <g font-size="10" fill="#5b6577" text-anchor="end">
+          <text x="55" y="204">0</text><text x="55" y="114">0.5</text><text x="55" y="24">1</text>
+        </g>
+        <text x="182" y="232" text-anchor="middle" font-size="11" fill="#1b2333">weight (grams)</text>
+        <text x="22" y="108" text-anchor="middle" font-size="11" fill="#1b2333" transform="rotate(-90 22 108)">colour score</text>
+      </g>
+      <g id="apples" fill="#c62828" stroke="#fff" stroke-width="1.5">
+        <circle cx="92" cy="173" r="7"/><circle cx="116" cy="137" r="7"/><circle cx="140" cy="164" r="7"/><circle cx="156" cy="128" r="7"/>
+        <circle cx="180" cy="146" r="7"/><circle cx="186" cy="178" r="7"/><circle cx="212" cy="119" r="7"/><circle cx="124" cy="115" r="7"/>
+      </g>
+      <g id="oranges" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.5">
+        <rect x="149" y="81" width="13" height="13"/><rect x="173" y="49" width="13" height="13"/><rect x="197" y="67" width="13" height="13"/><rect x="221" y="31" width="13" height="13"/>
+        <rect x="237" y="74" width="13" height="13"/><rect x="261" y="40" width="13" height="13"/><rect x="277" y="58" width="13" height="13"/><rect x="213" y="94" width="13" height="13"/>
+      </g>
+    </defs>
+
+    <!-- left panel -->
+    <text x="182" y="12" text-anchor="middle" font-size="13" font-weight="800" fill="#c62828">A · First guess: 3 errors</text>
+    <text x="182" y="27" text-anchor="middle" font-size="10.5" fill="#1e3a8a">rule: heavier than 185 g → orange</text>
+    <g transform="translate(0,22)">
+      <use href="#axes"/><use href="#apples"/><use href="#oranges"/>
+      <line x1="196" y1="15" x2="196" y2="200" stroke="#1e3a8a" stroke-width="2.5"/>
+      <circle cx="212" cy="119" r="13" fill="none" stroke="#c62828" stroke-width="2"/>
+      <circle cx="155" cy="87" r="13" fill="none" stroke="#c62828" stroke-width="2"/>
+      <circle cx="179" cy="55" r="13" fill="none" stroke="#c62828" stroke-width="2"/>
+    </g>
+
+    <!-- right panel -->
+    <g transform="translate(340,0)">
+      <text x="182" y="12" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">B · After adjusting: 0 errors</text>
+      <text x="182" y="27" text-anchor="middle" font-size="10.5" fill="#0f766e">rule: above the line → orange, below → apple</text>
+      <g transform="translate(0,22)">
+        <use href="#axes"/><use href="#apples"/><use href="#oranges"/>
+        <line x1="60" y1="120" x2="305" y2="94.5" stroke="#0f766e" stroke-width="2.5"/>
+      </g>
+    </g>
+
+    <!-- legend -->
+    <g transform="translate(200,288)" font-size="11" fill="#1b2333">
+      <circle cx="0" cy="0" r="6" fill="#c62828"/><text x="12" y="4">apple (label)</text>
+      <rect x="110" y="-6" width="12" height="12" fill="#f59e0b" stroke="#9a5b00"/><text x="128" y="4">orange (label)</text>
+      <circle cx="240" cy="0" r="8" fill="none" stroke="#c62828" stroke-width="2"/><text x="254" y="4">wrong prediction</text>
+    </g>
+  </svg>
+  <figcaption><b>Figure 1.6</b> · Training by hand. (A) A first guess that uses weight only misclassifies 3 of 16 fruits. (B) Tilting the line so that it uses both features separates every training example.</figcaption>
+</figure>
+
+<p>Our first guess (panel A) is a vertical line: <em>"anything heavier than 185 g is an orange"</em>. We compare each prediction with the label and count the mistakes: one heavy apple is called an orange, and two light oranges are called apples. <strong>3 errors out of 16.</strong> The number that measures how wrong a model is, here "number of errors", is called the <strong>loss</strong>.</p>
+
+<h3>Step 5 · Adjust the line to reduce the loss</h3>
+<p>Now we nudge the line a little, count the errors again, and keep any change that lowers the count. After a few nudges, we find a tilted line (panel B) that puts every orange above and every apple below: <strong>0 errors</strong>. Notice that the tilted line uses <em>both</em> features: colour matters most, and weight helps a little.</p>
+<p><strong>This is training.</strong> A real learning algorithm does exactly this: start with a guess, measure the loss, change the model a little in the direction that reduces the loss, and repeat thousands or millions of times. In Module 5 you will learn the precise method, called <strong>gradient descent</strong>.</p>
+
+<h3>Step 6 · Use the model on new fruit</h3>
+<p>A new fruit arrives: 170 g, colour score 0.85. Its point is well above the line, so the model predicts <strong>orange</strong>. Nobody wrote a rule about 170 g fruit: the rule was learned from data.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Zero errors on the training data does <em>not</em> guarantee zero errors on new fruit. A model can memorise its examples instead of learning the general pattern. This is called <strong>overfitting</strong>, and it is why we always test a model on data it has never seen (Module 3).</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Using panel B, predict the label of these three new fruits: (a) 120 g, colour 0.30; (b) 230 g, colour 0.90; (c) 210 g, colour 0.50. Which one are you least sure about, and why? Answers at the end.</p>
+</div>
+
+<table>
+  <tr><th style="width:26%">Word</th><th>In our fruit example</th></tr>
+  <tr><td>Feature</td><td>Weight and colour score</td></tr>
+  <tr><td>Label</td><td>"apple" or "orange", written by a person</td></tr>
+  <tr><td>Training data</td><td>The 16 labelled fruits</td></tr>
+  <tr><td>Model</td><td>The straight line and its rule</td></tr>
+  <tr><td>Loss</td><td>The number of wrong predictions</td></tr>
+  <tr><td>Training</td><td>Moving the line to reduce the loss</td></tr>
+  <tr><td>Prediction</td><td>The model's answer for a new fruit</td></tr>
+</table>
+
+<!-- ================= 1.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 1.7</div>
+  <h1>A short history of AI</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Name the main milestones of AI from 1950 to today.</li>
+    <li>Explain what an "AI winter" was and why the field came back stronger.</li>
+  </ul>
+</div>
+
+<p>AI is not new. The idea is more than 70 years old, and its history is a story of big promises, disappointments, and comebacks. Knowing it helps you read today's headlines with a calm, critical mind.</p>
+
+<figure>
+  <svg viewBox="0 0 680 300" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <!-- winters: scale x = 30 + (year-1950)*8.2 -->
+    <rect x="227" y="120" width="49" height="40" fill="#dbe4f0"/>
+    <text x="251" y="174" text-anchor="middle" font-size="9.5" fill="#5b6577" font-weight="700">AI winter</text>
+    <rect x="334" y="120" width="49" height="40" fill="#dbe4f0"/>
+    <text x="358" y="174" text-anchor="middle" font-size="9.5" fill="#5b6577" font-weight="700">AI winter</text>
+    <line x1="30" y1="140" x2="660" y2="140" stroke="#1e3a8a" stroke-width="3"/>
+    <g font-size="9.5" fill="#5b6577" text-anchor="middle">
+      <text x="30" y="296">1950</text><text x="112" y="296">1960</text><text x="194" y="296">1970</text><text x="276" y="296">1980</text><text x="358" y="296">1990</text><text x="440" y="296">2000</text><text x="522" y="296">2010</text><text x="604" y="296">2020</text>
+    </g>
+    <g stroke="#9aa3b2">
+      <line x1="30" y1="140" x2="30" y2="62"/><line x1="79" y1="140" x2="79" y2="196"/><line x1="96" y1="140" x2="96" y2="22"/>
+      <line x1="161" y1="140" x2="161" y2="62"/><line x1="309" y1="140" x2="309" y2="196"/><line x1="415" y1="140" x2="415" y2="62"/>
+      <line x1="538" y1="140" x2="538" y2="236"/><line x1="571" y1="140" x2="571" y2="22"/><line x1="579" y1="140" x2="579" y2="196"/><line x1="620" y1="140" x2="620" y2="62"/>
+    </g>
+    <g fill="#ea580c">
+      <circle cx="30" cy="140" r="5"/><circle cx="79" cy="140" r="5"/><circle cx="96" cy="140" r="5"/><circle cx="161" cy="140" r="5"/><circle cx="309" cy="140" r="5"/>
+      <circle cx="415" cy="140" r="5"/><circle cx="538" cy="140" r="5"/><circle cx="571" cy="140" r="5"/><circle cx="579" cy="140" r="5"/><circle cx="620" cy="140" r="5"/>
+    </g>
+    <g font-size="10" fill="#1b2333">
+      <text x="34" y="44" font-weight="800">1950</text><text x="34" y="57">Turing test</text>
+      <text x="100" y="14"><tspan font-weight="800">1958</tspan> Perceptron</text>
+      <text x="83" y="210" font-weight="800">1956</text><text x="83" y="223">"AI" named</text>
+      <text x="165" y="44" font-weight="800">1966</text><text x="165" y="57">ELIZA chatbot</text>
+      <text x="313" y="210" font-weight="800">1980s</text><text x="313" y="223">Expert systems</text>
+      <text x="380" y="44" font-weight="800">1997</text><text x="380" y="57">Deep Blue wins at chess</text>
+      <text x="534" y="250" font-weight="800" text-anchor="end">2012</text><text x="534" y="263" text-anchor="end">Deep learning wins ImageNet</text>
+      <text x="567" y="14" text-anchor="end"><tspan font-weight="800">2016</tspan> AlphaGo wins at Go</text>
+      <text x="583" y="210" font-weight="800">2017</text><text x="583" y="223">Transformer</text>
+      <text x="624" y="44" font-weight="800">2022</text><text x="624" y="57">ChatGPT</text>
+    </g>
+  </svg>
+  <figcaption><b>Figure 1.7</b> · Key milestones in AI. Grey bands mark the two "AI winters", when funding and interest collapsed.</figcaption>
+</figure>
+
+<h3>1950 to 1970: the birth and the big dream</h3>
+<p>In <strong>1950</strong>, the British mathematician <strong>Alan Turing</strong> asked "Can machines think?" and proposed a test: if a person chatting by text cannot tell a machine from a human, we should call the machine intelligent. In <strong>1956</strong>, at a summer workshop at Dartmouth College in the USA, <strong>John McCarthy</strong> and colleagues gave the field its name: <em>artificial intelligence</em>. Early successes were exciting: in <strong>1958</strong> Frank Rosenblatt built the <strong>perceptron</strong>, the first learning artificial neuron (the ancestor of today's neural networks), and in <strong>1966</strong> Joseph Weizenbaum's <strong>ELIZA</strong> chatted like a therapist using simple text patterns. Researchers predicted human-level AI within a generation.</p>
+
+<h3>1970s and late 1980s: two AI winters</h3>
+<p>The predictions failed. Computers were too slow, data was scarce, and problems like understanding language turned out to be far harder than expected. Funding was cut, twice: in the mid-1970s and again around 1987–1993. These periods are called <strong>AI winters</strong>. Between them, <strong>expert systems</strong> (large sets of hand-written rules from human experts, used for tasks like medical diagnosis) were a commercial success, until they proved expensive to maintain and fragile outside their narrow domain. This is the weakness of hand-written rules you met in Lesson 1.3.</p>
+
+<h3>1990s and 2000s: a quieter, smarter return</h3>
+<p>AI came back by becoming more modest and more mathematical. Researchers focused on <strong>machine learning</strong> and statistics, solving narrow, measurable problems. In <strong>1997</strong>, IBM's <strong>Deep Blue</strong> beat world chess champion Garry Kasparov. The internet produced huge amounts of data, and computers kept getting faster.</p>
+
+<h3>2012 to today: the deep learning revolution</h3>
+<p>In <strong>2012</strong>, a deep neural network called <strong>AlexNet</strong> won the ImageNet image-recognition competition by a huge margin. The ingredients were old ideas (neural networks) plus two new ones: <strong>big data</strong> and <strong>graphics cards (GPUs)</strong>, which do the required arithmetic very fast. Deep learning then spread everywhere: speech recognition, translation, medicine. In <strong>2016</strong>, DeepMind's <strong>AlphaGo</strong> beat Go champion Lee Sedol, combining deep learning with reinforcement learning. In <strong>2017</strong>, researchers at Google introduced the <strong>Transformer</strong>, a neural network design that became the basis of large language models. In <strong>November 2022</strong>, <strong>ChatGPT</strong> brought these models to hundreds of millions of people, and generative AI became part of everyday life.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Modern AI is the result of three ingredients arriving together: <strong>algorithms</strong> (ideas, many of them decades old), <strong>data</strong> (from the internet and sensors) and <strong>computing power</strong> (GPUs and large data centres). Remove any one and progress slows down.</p>
+</div>
+
+<!-- ================= 1.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 1.8</div>
+  <h1>What AI cannot do (yet), and why it matters</h1>
+  <div class="time">About 20 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Name four important limitations of today's AI.</li>
+    <li>Explain why these limitations matter for people, not only for engineers.</li>
+  </ul>
+</div>
+
+<p>An expert is not someone who only knows what a technology can do, but also what it <em>cannot</em> do. Here are four limitations that every AI user and builder should keep in mind.</p>
+
+<table>
+  <tr><th style="width:24%">Limitation</th><th>What it means</th><th style="width:30%">Example</th></tr>
+  <tr><td><b>It only knows its data</b></td><td>A model learns patterns in its training data. If the data is incomplete or unrepresentative, the model will be too.</td><td>A face-recognition system trained mostly on one group of people works worse on others.</td></tr>
+  <tr><td><b>It can be confidently wrong</b></td><td>Models output their best guess with no built-in sense of truth. Language models can invent facts that sound real (often called "hallucinations").</td><td>A chatbot citing a book or a court case that does not exist.</td></tr>
+  <tr><td><b>It struggles outside familiar situations</b></td><td>Performance can drop sharply when the real world differs from the training data.</td><td>A car trained in sunny weather meeting snow for the first time.</td></tr>
+  <tr><td><b>It is hard to explain</b></td><td>Large models contain millions or billions of numbers. Why they made a particular decision is often unclear.</td><td>A loan refused with no reason a person can understand.</td></tr>
+</table>
+
+<p>These are not only technical details. When AI decides who gets a loan, which CV a recruiter reads, or what news you see, its limitations affect real people. That is why <strong>responsible AI</strong> (fairness, transparency, privacy, safety and accountability) runs through this whole course and is the focus of Module 12.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>AI systems learn patterns, not truth. Always ask three questions: <em>What data was it trained on? How was it tested? What happens when it is wrong?</em></p>
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 1</div>
+  <h1>Summary</h1>
+</header>
+
+<ul class="summary">
+  <li><strong>AI</strong> builds systems that perform tasks normally requiring human intelligence. Every AI system can be drawn as an <strong>agent</strong> that perceives, decides and acts in an environment.</li>
+  <li>Everything deployed today is <strong>narrow AI</strong>. <strong>AGI</strong>, a system as flexible as a human, does not exist yet.</li>
+  <li><strong>Classic programs</strong> follow rules written by people. <strong>Machine learning</strong> discovers the rules (the <strong>model</strong>) from examples.</li>
+  <li>The family is nested: <strong>AI ⊃ machine learning ⊃ deep learning ⊃ generative AI</strong>.</li>
+  <li>Machines learn in three main ways: <strong>supervised</strong> (with labels), <strong>unsupervised</strong> (find structure alone) and <strong>reinforcement</strong> (from rewards).</li>
+  <li><strong>Training</strong> means: guess a model, measure its <strong>loss</strong>, adjust to reduce the loss, repeat. Always test on new data to catch <strong>overfitting</strong>.</li>
+  <li>AI's history includes two <strong>winters</strong>. Today's boom comes from algorithms + data + computing power.</li>
+  <li>AI learns patterns, not truth: it can be biased, confidently wrong, fragile and hard to explain.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Agent</dt><dd>A system that perceives its environment, decides, and acts to reach a goal.</dd>
+  <dt>Artificial general intelligence (AGI)</dt><dd>A hypothetical AI able to learn and perform any intellectual task a human can.</dd>
+  <dt>Classification</dt><dd>A supervised task where the answer is a category (spam / not spam).</dd>
+  <dt>Clustering</dt><dd>An unsupervised task that groups similar items together.</dd>
+  <dt>Deep learning</dt><dd>Machine learning with neural networks that have many layers.</dd>
+  <dt>Feature</dt><dd>A measurable property used as input to a model (weight, colour score).</dd>
+  <dt>Generative AI</dt><dd>AI that creates new content such as text, images, sound or code.</dd>
+  <dt>Label</dt><dd>The correct answer attached to a training example.</dd>
+  <dt>Large language model (LLM)</dt><dd>A very large neural network trained on text to predict and generate language.</dd>
+  <dt>Loss</dt><dd>A number that measures how wrong a model's predictions are. Training tries to make it small.</dd>
+  <dt>Machine learning (ML)</dt><dd>The part of AI in which systems learn rules from data rather than having them written by hand.</dd>
+  <dt>Model</dt><dd>The rules (in practice, a mathematical function) learned from data and used to make predictions.</dd>
+  <dt>Neural network</dt><dd>A model made of many simple connected units arranged in layers, loosely inspired by the brain.</dd>
+  <dt>Overfitting</dt><dd>When a model memorises its training examples and performs badly on new data.</dd>
+  <dt>Prediction</dt><dd>The output of a model for a new input.</dd>
+  <dt>Regression</dt><dd>A supervised task where the answer is a number (a price, a temperature).</dd>
+  <dt>Reinforcement learning</dt><dd>Learning a strategy from rewards received after acting.</dd>
+  <dt>Supervised learning</dt><dd>Learning from examples that include the correct answers (labels).</dd>
+  <dt>Training</dt><dd>The process of adjusting a model to reduce its loss on training data.</dd>
+  <dt>Unsupervised learning</dt><dd>Learning structure from data that has no labels.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 1</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>Which sentence best describes machine learning?
+    <ol class="opts"><li>A programmer writes every rule the computer follows.</li><li>The computer discovers rules from examples of data.</li><li>The computer copies a human brain cell by cell.</li></ol></li>
+  <li>A voice assistant hears "set an alarm for 7", understands it, and sets the alarm. Identify what it observes, decides and does.</li>
+  <li>True or false: every machine learning system is a deep learning system.</li>
+  <li>An online shop wants to discover groups of similar customers but has no predefined groups. Which kind of learning fits?
+    <ol class="opts"><li>Supervised</li><li>Unsupervised</li><li>Reinforcement</li></ol></li>
+  <li>Predicting tomorrow's temperature in degrees is a ________ task; deciding if a tumour is benign or malignant is a ________ task.</li>
+  <li>In the fruit example, what was the "loss", and how did we make it smaller?</li>
+  <li>A model has 0 errors on its training data but many errors on new data. What is this called, and how do we detect it?</li>
+  <li>Name the three ingredients that came together to cause the deep learning boom after 2012.</li>
+  <li>Give one reason why hand-written expert systems became less popular.</li>
+  <li>A chatbot gives a confident, detailed answer that turns out to be invented. Which limitation from Lesson 1.8 is this?</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li><b>B.</b> The computer discovers rules (a model) from examples.</li>
+  <li>It <b>observes</b> your voice through the microphone, <b>decides</b> that you want an alarm at 7:00, and <b>acts</b> by creating the alarm and confirming it.</li>
+  <li><b>False.</b> Deep learning is a subset of machine learning. A decision tree is machine learning but not deep learning.</li>
+  <li><b>B, unsupervised</b> (clustering), because there are no labels.</li>
+  <li><b>Regression</b> (the answer is a number); <b>classification</b> (the answer is a category).</li>
+  <li>The loss was the <b>number of wrong predictions</b>. We made it smaller by repeatedly nudging the line and keeping changes that reduced the count.</li>
+  <li><b>Overfitting.</b> We detect it by testing the model on data it did not see during training.</li>
+  <li><b>Algorithms</b>, <b>data</b> and <b>computing power</b> (GPUs).</li>
+  <li>Any of: rules were expensive to write and update; they broke on cases the experts had not foreseen; experts could not put all their knowledge into words.</li>
+  <li><b>It can be confidently wrong</b> (a "hallucination").</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 1.4:</b> (a) AI only: hand-written rules and search, no learning from data. (b) Machine learning (a decision tree is not deep learning). (c) Deep learning: it must recognise a face and its outline in an image. (d) Generative AI: it creates a new image.</p>
+<p><b>Lesson 1.6:</b> (a) <b>Apple</b>: light and not orange-coloured, well below the line. (b) <b>Orange</b>: heavy and very orange, well above the line. (c) This point is very close to the line, so the prediction is uncertain. With our line, it falls just below, so the model says <b>apple</b>, but a small change in the line would flip the answer. Points near the line are where models make most of their mistakes; in Module 4 you will learn to turn "distance from the line" into a confidence score.</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 2</div>
+  <p>Our fruit model was a line on a graph. To build real models, we need a small, friendly toolkit: <strong>vectors</strong> (lists of features), <strong>functions</strong> (models), <strong>slopes</strong> (how to improve them) and <strong>probability</strong> (how sure we are). Module 2 builds each one from scratch, with pictures and no prior maths beyond secondary school.</p>
+</div>
+</section>
+
+</body>
+</html>
