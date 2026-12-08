@@ -99,3 +99,9 @@ dl.glossary dd { margin: 0.5mm 0 0 0; }
 .small { font-size: 9pt; color: var(--muted); }
 .center { text-align: center; }
 .quiz > ol, ol.answers { padding-left: 2em; }
+
+/* Formulas and worked calculations */
+.formula { background: #f6f8fb; border: 1px solid var(--line); border-radius: 6px; padding: 3mm 5mm; margin: 3.5mm 0; text-align: center; font-family: "DejaVu Serif", Georgia, serif; font-size: 12pt; break-inside: avoid; }
+.formula .note { display: block; font-family: "Inter", sans-serif; font-size: 8.8pt; color: var(--muted); margin-top: 1.5mm; }
+.calc { font-family: "DejaVu Sans Mono", monospace; font-size: 9.6pt; background: #f6f8fb; border-radius: 6px; padding: 3mm 5mm; margin: 3mm 0 4mm; white-space: pre; break-inside: avoid; line-height: 1.6; }
+var { font-family: "DejaVu Serif", Georgia, serif; font-style: italic; }
