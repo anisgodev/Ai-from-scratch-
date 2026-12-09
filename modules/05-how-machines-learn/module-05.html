@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 5 · How Machines Learn</title>
+<link rel="stylesheet" href="../../assets/course.css">
+<style>.calc { white-space: pre-wrap; }</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 5<br>How Machines<br>Learn</h1>
+  <p class="sub">Loss landscapes, learning rates, mini-batches, momentum and the practical tricks that make gradient descent work on millions of examples.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    <defs><clipPath id="cv"><rect x="0" y="0" width="400" height="260"/></clipPath></defs><g clip-path="url(#cv)"><path d="M281.0,149.3 L279.1,147.8 L277.2,146.3 L275.3,144.9 L273.4,143.5 L271.5,142.1 L269.6,140.8 L267.8,139.6 L266.0,138.4 L264.3,137.4 L262.7,136.5 L261.2,135.6 L259.7,134.9 L258.4,134.3 L257.2,133.8 L256.2,133.4 L255.3,133.2 L254.5,133.1 L253.9,133.1 L253.5,133.2 L253.2,133.5 L253.1,133.9 L253.1,134.5 L253.3,135.1 L253.7,135.9 L254.2,136.8 L254.9,137.8 L255.8,138.8 L256.8,140.0 L257.9,141.3 L259.2,142.6 L260.5,143.9 L262.0,145.4 L263.6,146.8 L265.3,148.3 L267.0,149.8 L268.9,151.3 L270.7,152.8 L272.6,154.3 L274.5,155.7 L276.4,157.1 L278.3,158.5 L280.2,159.8 L282.0,161.0 L283.8,162.2 L285.5,163.2 L287.1,164.1 L288.6,165.0 L290.1,165.7 L291.4,166.3 L292.6,166.8 L293.6,167.2 L294.5,167.4 L295.3,167.5 L295.9,167.5 L296.4,167.4 L296.6,167.1 L296.8,166.7 L296.7,166.1 L296.5,165.5 L296.1,164.7 L295.6,163.8 L294.9,162.8 L294.0,161.8 L293.0,160.6 L291.9,159.3 L290.7,158.0 L289.3,156.7 L287.8,155.2 L286.2,153.8 L284.5,152.3 L282.8,150.8 L281.0,149.3 Z" fill="none" stroke="#9fb6f7" stroke-opacity="0.55" stroke-width="1.5"/>
+    <path d="M287.0,148.3 L283.3,145.3 L279.5,142.3 L275.7,139.4 L271.9,136.6 L268.1,133.9 L264.4,131.3 L260.7,128.9 L257.2,126.6 L253.8,124.5 L250.5,122.6 L247.4,120.9 L244.6,119.5 L242.0,118.2 L239.6,117.2 L237.5,116.5 L235.6,116.0 L234.1,115.8 L232.9,115.9 L232.0,116.2 L231.4,116.7 L231.2,117.6 L231.3,118.6 L231.7,120.0 L232.5,121.5 L233.6,123.3 L235.0,125.2 L236.6,127.4 L238.6,129.7 L240.9,132.2 L243.4,134.9 L246.2,137.6 L249.2,140.4 L252.3,143.4 L255.7,146.3 L259.2,149.3 L262.8,152.3 L266.5,155.3 L270.3,158.3 L274.1,161.2 L277.9,164.0 L281.7,166.7 L285.4,169.3 L289.1,171.7 L292.6,174.0 L296.1,176.1 L299.3,178.0 L302.4,179.7 L305.2,181.1 L307.9,182.4 L310.2,183.4 L312.3,184.1 L314.2,184.6 L315.7,184.8 L316.9,184.7 L317.8,184.4 L318.4,183.9 L318.6,183.0 L318.5,182.0 L318.1,180.6 L317.3,179.1 L316.3,177.3 L314.9,175.4 L313.2,173.2 L311.2,170.9 L308.9,168.4 L306.4,165.7 L303.6,163.0 L300.6,160.2 L297.5,157.2 L294.1,154.3 L290.6,151.3 L287.0,148.3 Z" fill="none" stroke="#9fb6f7" stroke-opacity="0.55" stroke-width="1.5"/>
+    <path d="M295.9,146.8 L289.5,141.6 L282.9,136.5 L276.3,131.4 L269.7,126.6 L263.2,121.9 L256.7,117.4 L250.4,113.2 L244.2,109.2 L238.3,105.6 L232.7,102.3 L227.3,99.4 L222.4,96.9 L217.8,94.7 L213.7,93.0 L210.1,91.8 L206.9,90.9 L204.3,90.6 L202.2,90.6 L200.6,91.2 L199.6,92.2 L199.2,93.6 L199.4,95.5 L200.1,97.7 L201.4,100.4 L203.3,103.5 L205.7,106.9 L208.6,110.6 L212.1,114.7 L216.0,119.0 L220.4,123.5 L225.2,128.3 L230.3,133.2 L235.8,138.3 L241.6,143.4 L247.7,148.6 L253.9,153.8 L260.4,159.0 L266.9,164.1 L273.5,169.2 L280.1,174.0 L286.7,178.7 L293.1,183.2 L299.5,187.4 L305.6,191.4 L311.5,195.0 L317.2,198.3 L322.5,201.2 L327.4,203.7 L332.0,205.9 L336.1,207.6 L339.8,208.8 L342.9,209.7 L345.6,210.0 L347.7,210.0 L349.2,209.4 L350.2,208.4 L350.6,207.0 L350.4,205.1 L349.7,202.9 L348.4,200.2 L346.5,197.1 L344.1,193.7 L341.2,190.0 L337.7,185.9 L333.8,181.6 L329.4,177.1 L324.7,172.3 L319.5,167.4 L314.0,162.3 L308.2,157.2 L302.1,152.0 L295.9,146.8 Z" fill="none" stroke="#9fb6f7" stroke-opacity="0.55" stroke-width="1.5"/>
+    <path d="M308.1,144.7 L297.9,136.5 L287.6,128.4 L277.2,120.5 L266.7,112.8 L256.3,105.4 L246.1,98.3 L236.1,91.6 L226.4,85.4 L217.0,79.7 L208.1,74.5 L199.7,69.8 L191.9,65.8 L184.7,62.5 L178.2,59.8 L172.4,57.7 L167.4,56.4 L163.2,55.9 L159.9,56.0 L157.4,56.8 L155.9,58.4 L155.2,60.6 L155.5,63.6 L156.6,67.2 L158.7,71.4 L161.7,76.3 L165.5,81.6 L170.1,87.6 L175.6,94.0 L181.8,100.8 L188.7,108.0 L196.3,115.5 L204.4,123.3 L213.1,131.3 L222.3,139.4 L231.9,147.7 L241.8,155.9 L251.9,164.1 L262.2,172.2 L272.7,180.1 L283.1,187.8 L293.5,195.2 L303.7,202.3 L313.7,209.0 L323.5,215.2 L332.8,220.9 L341.7,226.1 L350.1,230.8 L358.0,234.8 L365.2,238.1 L371.7,240.8 L377.4,242.9 L382.4,244.2 L386.6,244.7 L389.9,244.6 L392.4,243.8 L393.9,242.2 L394.6,240.0 L394.3,237.0 L393.2,233.4 L391.1,229.2 L388.1,224.3 L384.3,219.0 L379.7,213.0 L374.2,206.6 L368.0,199.8 L361.1,192.6 L353.6,185.1 L345.4,177.3 L336.7,169.3 L327.5,161.2 L318.0,152.9 L308.1,144.7 Z" fill="none" stroke="#9fb6f7" stroke-opacity="0.55" stroke-width="1.5"/>
+    <path d="M325.5,141.8 L310.0,129.2 L294.3,116.9 L278.3,104.8 L262.4,93.0 L246.5,81.7 L230.9,70.9 L215.6,60.7 L200.8,51.1 L186.5,42.4 L172.9,34.4 L160.0,27.4 L148.1,21.3 L137.1,16.1 L127.1,12.0 L118.3,8.9 L110.7,6.9 L104.3,6.0 L99.2,6.2 L95.5,7.5 L93.1,9.9 L92.1,13.4 L92.5,17.8 L94.3,23.3 L97.4,29.8 L101.9,37.2 L107.8,45.4 L114.9,54.5 L123.2,64.2 L132.6,74.7 L143.2,85.7 L154.8,97.2 L167.2,109.1 L180.5,121.3 L194.5,133.7 L209.2,146.3 L224.3,158.8 L239.8,171.4 L255.6,183.7 L271.5,195.8 L287.4,207.6 L303.3,218.9 L318.9,229.7 L334.2,239.9 L349.1,249.5 L363.4,258.2 L377.0,266.2 L389.8,273.2 L401.8,279.3 L412.8,284.5 L422.7,288.6 L431.5,291.7 L439.2,293.7 L445.5,294.6 L450.6,294.4 L454.4,293.1 L456.7,290.7 L457.7,287.2 L457.3,282.8 L455.6,277.3 L452.4,270.8 L447.9,263.4 L442.1,255.2 L435.0,246.1 L426.6,236.4 L417.2,225.9 L406.6,214.9 L395.1,203.4 L382.6,191.5 L369.3,179.3 L355.3,166.9 L340.7,154.3 L325.5,141.8 Z" fill="none" stroke="#9fb6f7" stroke-opacity="0.55" stroke-width="1.5"/>
+    <path d="M346.5,138.2 L324.6,120.5 L302.3,103.0 L279.8,85.9 L257.2,69.3 L234.8,53.2 L212.7,38.0 L191.0,23.5 L170.0,10.1 L149.8,-2.3 L130.6,-13.5 L112.4,-23.5 L95.5,-32.2 L80.0,-39.5 L65.9,-45.3 L53.4,-49.6 L42.6,-52.5 L33.6,-53.7 L26.4,-53.4 L21.1,-51.6 L17.8,-48.3 L16.4,-43.4 L16.9,-37.0 L19.4,-29.2 L23.9,-20.1 L30.3,-9.7 L38.5,2.0 L48.6,14.8 L60.3,28.6 L73.7,43.3 L88.6,58.9 L105.0,75.1 L122.6,92.0 L141.4,109.2 L161.2,126.8 L181.9,144.6 L203.3,162.4 L225.2,180.1 L247.5,197.6 L270.1,214.7 L292.6,231.3 L315.0,247.4 L337.1,262.6 L358.8,277.1 L379.8,290.5 L400.0,302.9 L419.2,314.1 L437.4,324.1 L454.3,332.8 L469.9,340.1 L483.9,345.9 L496.4,350.2 L507.2,353.1 L516.2,354.3 L523.4,354.0 L528.7,352.2 L532.1,348.9 L533.5,344.0 L532.9,337.6 L530.4,329.8 L525.9,320.7 L519.5,310.3 L511.3,298.6 L501.3,285.8 L489.5,272.0 L476.1,257.3 L461.2,241.7 L444.8,225.5 L427.2,208.6 L408.4,191.4 L388.6,173.8 L367.9,156.0 L346.5,138.2 Z" fill="none" stroke="#9fb6f7" stroke-opacity="0.55" stroke-width="1.5"/>
+    <path d="M372.5,133.8 L342.6,109.7 L312.2,85.9 L281.5,62.5 L250.8,39.9 L220.2,18.0 L190.1,-2.8 L160.6,-22.5 L132.0,-40.8 L104.5,-57.7 L78.2,-73.0 L53.5,-86.6 L30.4,-98.4 L9.2,-108.3 L-9.9,-116.2 L-26.9,-122.2 L-41.6,-126.0 L-53.9,-127.7 L-63.7,-127.4 L-70.9,-124.9 L-75.5,-120.3 L-77.4,-113.6 L-76.7,-105.0 L-73.2,-94.4 L-67.2,-81.9 L-58.5,-67.7 L-47.2,-51.8 L-33.5,-34.4 L-17.5,-15.6 L0.7,4.5 L21.1,25.7 L43.4,47.9 L67.4,70.8 L93.0,94.4 L120.0,118.3 L148.2,142.5 L177.3,166.8 L207.2,190.9 L237.6,214.7 L268.3,238.1 L299.0,260.7 L329.6,282.6 L359.7,303.4 L389.2,323.1 L417.8,341.4 L445.4,358.3 L471.6,373.6 L496.3,387.2 L519.4,399.0 L540.6,408.9 L559.7,416.8 L576.8,422.8 L591.5,426.6 L603.8,428.3 L613.5,428.0 L620.8,425.5 L625.3,420.9 L627.3,414.2 L626.5,405.6 L623.1,395.0 L617.0,382.5 L608.3,368.3 L597.0,352.4 L583.4,335.0 L567.3,316.2 L549.1,296.1 L528.7,274.9 L506.5,252.7 L482.4,229.8 L456.8,206.2 L429.8,182.3 L401.6,158.1 L372.5,133.8 Z" fill="none" stroke="#9fb6f7" stroke-opacity="0.55" stroke-width="1.5"/>
+    <path d="M132.7,67.5 L140.5,66.6 L153.7,65.1 L169.1,63.6 L183.3,62.5 L193.7,62.3 L198.8,63.3 L198.4,65.4 L193.5,68.4 L186.1,71.9 L178.6,75.6 L173.1,79.0 L171.2,81.9 L173.4,84.2 L179.4,85.9 L188.2,87.1 L198.1,88.2 L207.5,89.3 L215.0,90.8 L219.7,92.7 L221.5,95.1 L220.8,97.9 L218.7,100.8 L216.3,103.8 L214.7,106.6 L214.7,109.1 L216.6,111.2 L220.5,112.9 L225.7,114.3 L231.5,115.6 L237.1,116.8 L241.7,118.1 L244.9,119.6 L246.6,121.2 L246.9,123.1 L246.4,125.0 L245.7,126.8 L245.2,128.6 L245.4,130.2 L246.6,131.5 L248.8,132.6 L251.6,133.5 L254.7,134.3 L257.7,135.1 L260.3,135.9 L262.1,136.7 L263.1,137.7 L263.5,138.7 L263.3,139.7 L263.0,140.7 L262.8,141.6 L262.9,142.4 L263.5,143.1 L264.5,143.7 L265.9,144.2 L267.4,144.6 L268.9,144.9 L270.2,145.3 L271.1,145.7 L271.6,146.1 L271.8,146.5 L271.7,147.0 L271.5,147.5 L271.3,147.9 L271.2,148.2 L271.4,148.5 L271.8,148.8 L272.4,149.0 L273.1,149.1 L273.8,149.2 L274.4,149.4 L274.8,149.5 L275.0,149.6 L275.1,149.8 L275.0,150.0 L274.8,150.2 L274.6,150.3 L274.5,150.4 L274.5,150.5 L274.7,150.6 L274.9,150.7 L275.2,150.7 L275.5,150.7 L275.7,150.7 L275.9,150.7 L275.9,150.8 L275.9,150.8 L275.8,150.8 L275.7,150.9 L275.5,150.9 L275.4,151.0 L275.4,151.0 L275.4,151.0 L275.5,151.0 L275.6,150.9 L275.7,150.9 L275.8,150.9 L275.8,150.9 L275.9,150.9 L275.8,150.9 L275.7,150.9" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="132.7" cy="67.5" r="8" fill="#fb923c"/>
+    <circle cx="274.9" cy="150.3" r="8" fill="#ffffff"/></g>
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 4 to 5 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>In Module 4 you trained two models with gradient descent on five oranges and six fruits. It worked smoothly because the problems were tiny and well behaved. Real training is different: millions of examples, millions or billions of parameters, and loss landscapes full of valleys, cliffs and flat plains. This module is about learning itself: what can go wrong, and the ideas that make it work anyway.</p>
+
+  <div class="box key">
+    <div class="label">The one loop to remember</div>
+    <p>Every model in this course, from the fruit sorter to a large language model, learns with the same loop: <strong>predict</strong> → <strong>measure the loss</strong> → <strong>compute the slopes</strong> → <strong>take a small step downhill</strong> → repeat. This module is about doing each step of that loop well.</p>
+  </div>
+
+  <h3>Contents of Module 5</h3>
+  <ul class="toc">
+    <li><span class="n">5.1</span><span>Learning is searching a landscape</span></li>
+    <li><span class="n">5.2</span><span>What landscapes look like: valleys, plateaus and saddles</span></li>
+    <li><span class="n">5.3</span><span>The learning rate: the most important setting</span></li>
+    <li><span class="n">5.4</span><span>Mini-batches and stochastic gradient descent</span></li>
+    <li><span class="n">5.5</span><span>Momentum and Adam: smarter steps</span></li>
+    <li><span class="n">5.6</span><span>Making training work in practice</span></li>
+    <li><span class="n">5.7</span><span>Choosing a loss function, and softmax</span></li>
+    <li><span class="n">5.8</span><span>Worked example: diagnosing training runs</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 5.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.1</div>
+  <h1>Learning is searching a landscape</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe training as searching for the lowest point of a loss landscape.</li>
+    <li>Read a contour map of a loss with two parameters.</li>
+  </ul>
+</div>
+
+<p>Every possible setting of a model's parameters gives a loss. If we could draw the loss for every setting, we would get a <strong>landscape</strong>: the parameters are the position on the map, and the loss is the altitude. <strong>Training is the search for the lowest point.</strong> The mathematical name for this search is <strong>optimisation</strong>, and the algorithm that does it is the <strong>optimiser</strong>.</p>
+
+<p>With one parameter, the landscape is a curve (the bowl of Module 2). With two parameters, it is a surface, like a real valley. We can draw it from above as a <strong>contour map</strong>, like a hiking map: each closed line joins points of equal loss, and lines packed close together mean steep ground.</p>
+
+<figure>
+  <svg viewBox="0 0 640 330" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <clipPath id="clip1"><rect x="70" y="20" width="500" height="260"/></clipPath>
+    <rect x="70" y="20" width="500" height="260" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <g clip-path="url(#clip1)">
+    <path d="M424.4,177.4 L421.6,175.8 L418.9,174.1 L416.1,172.4 L413.3,170.9 L410.5,169.3 L407.7,167.9 L405.0,166.5 L402.4,165.2 L399.9,164.0 L397.5,162.9 L395.3,162.0 L393.2,161.2 L391.2,160.5 L389.5,159.9 L387.9,159.5 L386.6,159.2 L385.5,159.1 L384.6,159.1 L383.9,159.3 L383.5,159.6 L383.3,160.1 L383.4,160.7 L383.7,161.4 L384.3,162.3 L385.1,163.3 L386.1,164.4 L387.3,165.7 L388.8,167.0 L390.4,168.4 L392.3,169.9 L394.3,171.4 L396.5,173.0 L398.9,174.7 L401.3,176.4 L403.9,178.1 L406.6,179.8 L409.3,181.4 L412.1,183.1 L414.9,184.8 L417.7,186.3 L420.4,187.9 L423.2,189.3 L425.9,190.7 L428.5,192.0 L431.0,193.2 L433.4,194.3 L435.6,195.2 L437.8,196.0 L439.7,196.7 L441.4,197.3 L443.0,197.7 L444.3,198.0 L445.4,198.1 L446.3,198.1 L447.0,197.9 L447.4,197.6 L447.6,197.1 L447.5,196.5 L447.2,195.8 L446.7,194.9 L445.9,193.9 L444.8,192.8 L443.6,191.5 L442.1,190.2 L440.5,188.8 L438.6,187.3 L436.6,185.8 L434.4,184.2 L432.0,182.5 L429.6,180.8 L427.0,179.1 L424.4,177.4 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M430.9,176.6 L426.1,173.7 L421.3,170.8 L416.5,167.9 L411.6,165.2 L406.8,162.5 L402.1,160.0 L397.4,157.6 L392.9,155.4 L388.5,153.3 L384.4,151.5 L380.5,149.8 L376.8,148.4 L373.5,147.2 L370.5,146.2 L367.8,145.5 L365.5,145.0 L363.5,144.8 L362.0,144.9 L360.8,145.2 L360.1,145.7 L359.8,146.6 L359.9,147.6 L360.5,148.9 L361.4,150.4 L362.8,152.1 L364.6,154.1 L366.7,156.2 L369.3,158.5 L372.1,160.9 L375.4,163.5 L378.9,166.2 L382.7,168.9 L386.7,171.8 L391.0,174.7 L395.4,177.7 L400.0,180.6 L404.8,183.5 L409.6,186.4 L414.4,189.3 L419.3,192.0 L424.1,194.7 L428.9,197.2 L433.5,199.6 L438.0,201.8 L442.4,203.9 L446.5,205.7 L450.4,207.4 L454.1,208.8 L457.4,210.0 L460.4,211.0 L463.1,211.7 L465.5,212.2 L467.4,212.4 L468.9,212.3 L470.1,212.0 L470.8,211.5 L471.1,210.6 L471.0,209.6 L470.5,208.3 L469.5,206.8 L468.1,205.1 L466.3,203.1 L464.2,201.0 L461.6,198.7 L458.8,196.3 L455.6,193.7 L452.0,191.0 L448.2,188.3 L444.2,185.4 L439.9,182.5 L435.5,179.5 L430.9,176.6 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M440.6,175.3 L432.9,170.5 L425.1,165.8 L417.2,161.2 L409.2,156.7 L401.4,152.4 L393.6,148.2 L386.0,144.3 L378.6,140.7 L371.5,137.4 L364.7,134.3 L358.3,131.6 L352.4,129.3 L346.9,127.3 L342.0,125.7 L337.6,124.6 L333.8,123.8 L330.6,123.5 L328.1,123.5 L326.2,124.0 L325.1,124.9 L324.6,126.3 L324.8,128.0 L325.6,130.1 L327.2,132.6 L329.5,135.4 L332.4,138.5 L335.9,142.0 L340.0,145.7 L344.7,149.7 L350.0,153.9 L355.7,158.3 L361.9,162.8 L368.5,167.5 L375.5,172.3 L382.8,177.1 L390.3,181.9 L398.0,186.7 L405.8,191.4 L413.7,196.0 L421.7,200.5 L429.6,204.8 L437.3,209.0 L444.9,212.9 L452.3,216.5 L459.4,219.8 L466.2,222.9 L472.6,225.6 L478.5,227.9 L484.0,229.9 L488.9,231.5 L493.3,232.6 L497.1,233.4 L500.3,233.7 L502.8,233.7 L504.7,233.2 L505.9,232.3 L506.3,230.9 L506.2,229.2 L505.3,227.1 L503.7,224.6 L501.4,221.8 L498.6,218.7 L495.0,215.2 L490.9,211.5 L486.2,207.5 L480.9,203.3 L475.2,198.9 L469.0,194.4 L462.4,189.7 L455.4,184.9 L448.1,180.1 L440.6,175.3 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M455.3,173.4 L443.1,165.9 L430.7,158.4 L418.2,151.1 L405.6,144.0 L393.2,137.1 L380.9,130.6 L368.8,124.4 L357.2,118.7 L345.9,113.4 L335.2,108.6 L325.1,104.3 L315.7,100.6 L307.1,97.5 L299.3,95.0 L292.3,93.2 L286.3,92.0 L281.3,91.4 L277.3,91.5 L274.4,92.3 L272.5,93.8 L271.7,95.8 L272.1,98.6 L273.5,101.9 L275.9,105.8 L279.5,110.3 L284.1,115.2 L289.6,120.7 L296.2,126.6 L303.6,132.9 L311.9,139.5 L321.0,146.5 L330.8,153.7 L341.3,161.1 L352.3,168.6 L363.8,176.2 L375.7,183.8 L387.8,191.3 L400.2,198.8 L412.8,206.1 L425.3,213.2 L437.8,220.1 L450.0,226.6 L462.1,232.8 L473.7,238.5 L485.0,243.8 L495.7,248.6 L505.8,252.9 L515.2,256.6 L523.8,259.7 L531.6,262.2 L538.6,264.0 L544.6,265.2 L549.6,265.8 L553.6,265.7 L556.5,264.9 L558.4,263.4 L559.2,261.4 L558.9,258.6 L557.5,255.3 L555.0,251.4 L551.4,246.9 L546.8,242.0 L541.3,236.5 L534.7,230.6 L527.3,224.3 L519.0,217.7 L509.9,210.7 L500.1,203.5 L489.6,196.1 L478.6,188.6 L467.1,181.0 L455.3,173.4 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M475.2,170.9 L456.9,159.5 L438.3,148.3 L419.5,137.3 L400.7,126.7 L382.0,116.4 L363.6,106.6 L345.5,97.4 L328.0,88.7 L311.2,80.8 L295.1,73.6 L280.0,67.2 L265.9,61.6 L252.9,57.0 L241.2,53.2 L230.8,50.5 L221.8,48.7 L214.3,47.8 L208.3,48.0 L203.9,49.2 L201.1,51.3 L199.9,54.5 L200.4,58.5 L202.5,63.5 L206.2,69.4 L211.5,76.1 L218.4,83.6 L226.7,91.7 L236.5,100.6 L247.7,110.0 L260.2,120.0 L273.8,130.4 L288.5,141.2 L304.2,152.3 L320.7,163.6 L337.9,174.9 L355.8,186.3 L374.0,197.7 L392.6,208.9 L411.4,219.9 L430.2,230.5 L448.9,240.8 L467.3,250.6 L485.4,259.8 L502.9,268.5 L519.7,276.4 L535.8,283.6 L550.9,290.0 L565.0,295.6 L578.0,300.2 L589.7,304.0 L600.1,306.7 L609.1,308.5 L616.6,309.4 L622.6,309.2 L627.0,308.0 L629.9,305.9 L631.0,302.7 L630.6,298.7 L628.5,293.7 L624.7,287.8 L619.4,281.1 L612.5,273.6 L604.2,265.5 L594.4,256.6 L583.2,247.2 L570.7,237.2 L557.1,226.8 L542.4,216.0 L526.7,204.9 L510.2,193.6 L493.0,182.3 L475.2,170.9 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M499.9,167.6 L474.0,151.6 L447.7,135.7 L421.2,120.2 L394.6,105.1 L368.2,90.6 L342.1,76.8 L316.6,63.7 L291.8,51.5 L268.0,40.3 L245.3,30.1 L223.9,21.0 L203.9,13.2 L185.6,6.6 L169.0,1.3 L154.3,-2.6 L141.6,-5.2 L130.9,-6.3 L122.5,-6.1 L116.2,-4.4 L112.2,-1.4 L110.6,3.1 L111.3,8.8 L114.2,15.9 L119.5,24.2 L127.0,33.6 L136.7,44.2 L148.6,55.8 L162.4,68.3 L178.2,81.7 L195.8,95.8 L215.1,110.5 L235.9,125.7 L258.1,141.4 L281.4,157.3 L305.8,173.4 L331.0,189.6 L356.9,205.6 L383.2,221.5 L409.7,237.0 L436.3,252.1 L462.8,266.6 L488.8,280.4 L514.3,293.5 L539.1,305.7 L562.9,316.9 L585.6,327.1 L607.0,336.2 L627.0,344.0 L645.3,350.6 L661.9,355.9 L676.6,359.8 L689.3,362.4 L700.0,363.5 L708.4,363.3 L714.7,361.6 L718.7,358.6 L720.3,354.1 L719.7,348.4 L716.7,341.3 L711.4,333.0 L703.9,323.6 L694.2,313.0 L682.3,301.4 L668.5,288.9 L652.7,275.5 L635.1,261.4 L615.8,246.7 L595.0,231.5 L572.8,215.8 L549.5,199.9 L525.1,183.8 L499.9,167.6 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M528.0,164.0 L493.6,142.6 L458.5,121.5 L423.1,100.8 L387.6,80.7 L352.4,61.3 L317.6,42.8 L283.6,25.4 L250.6,9.1 L218.8,-5.8 L188.6,-19.4 L160.0,-31.5 L133.4,-41.9 L109.0,-50.7 L86.9,-57.8 L67.2,-63.0 L50.3,-66.4 L36.1,-68.0 L24.8,-67.6 L16.5,-65.4 L11.2,-61.3 L9.0,-55.5 L9.9,-47.8 L13.8,-38.4 L20.8,-27.3 L30.9,-14.7 L43.8,-0.6 L59.6,14.8 L78.1,31.5 L99.2,49.3 L122.6,68.1 L148.3,87.8 L176.1,108.1 L205.6,129.0 L236.8,150.2 L269.3,171.7 L302.9,193.2 L337.4,214.6 L372.4,235.7 L407.8,256.4 L443.3,276.5 L478.5,295.9 L513.3,314.4 L547.3,331.8 L580.3,348.1 L612.1,363.0 L642.4,376.6 L670.9,388.7 L697.5,399.1 L721.9,407.9 L744.1,415.0 L763.7,420.2 L780.6,423.6 L794.8,425.2 L806.1,424.8 L814.4,422.6 L819.7,418.5 L821.9,412.7 L821.1,405.0 L817.1,395.6 L810.1,384.5 L800.0,371.9 L787.1,357.8 L771.3,342.4 L752.8,325.7 L731.7,307.9 L708.3,289.1 L682.6,269.4 L654.9,249.1 L625.3,228.2 L594.2,207.0 L561.7,185.5 L528.0,164.0 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M559.0,160.0 L515.0,132.7 L470.3,105.8 L425.2,79.4 L380.0,53.7 L335.1,29.1 L290.7,5.5 L247.4,-16.7 L205.3,-37.4 L164.8,-56.5 L126.2,-73.8 L89.8,-89.2 L55.9,-102.5 L24.8,-113.7 L-3.4,-122.7 L-28.4,-129.4 L-50.1,-133.7 L-68.1,-135.7 L-82.5,-135.3 L-93.2,-132.5 L-99.9,-127.3 L-102.7,-119.8 L-101.6,-110.0 L-96.5,-98.0 L-87.6,-83.9 L-74.8,-67.8 L-58.3,-49.9 L-38.2,-30.2 L-14.6,-8.9 L12.3,13.8 L42.2,37.8 L74.9,62.8 L110.3,88.7 L147.9,115.4 L187.7,142.4 L229.1,169.8 L271.9,197.2 L315.9,224.5 L360.6,251.4 L405.7,277.8 L450.9,303.5 L495.9,328.1 L540.2,351.7 L583.5,373.9 L625.6,394.6 L666.1,413.7 L704.7,431.0 L741.1,446.4 L775.0,459.7 L806.1,470.9 L834.3,479.9 L859.3,486.6 L881.0,490.9 L899.0,492.9 L913.5,492.5 L924.1,489.7 L930.8,484.5 L933.6,477.0 L932.5,467.2 L927.4,455.2 L918.5,441.1 L905.7,425.0 L889.2,407.1 L869.1,387.4 L845.5,366.1 L818.6,343.4 L788.7,319.4 L756.0,294.4 L720.6,268.5 L683.0,241.8 L643.3,214.8 L601.8,187.4 L559.0,160.0 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M206.4,85.0 L263.6,79.8 L262.1,82.2 L265.3,83.9 L268.0,85.7 L270.8,87.4 L273.4,89.1 L276.1,90.7 L278.6,92.4 L281.2,94.0 L283.7,95.5 L286.1,97.1 L288.5,98.6 L290.8,100.1 L293.1,101.5 L295.4,102.9 L297.6,104.3 L299.8,105.7 L301.9,107.1 L304.0,108.4 L306.1,109.7 L308.1,110.9 L310.1,112.2 L312.0,113.4 L314.0,114.6 L315.8,115.8 L317.7,117.0 L319.5,118.1 L321.3,119.2 L323.0,120.3 L324.7,121.4 L326.4,122.5 L328.0,123.5 L329.7,124.5 L331.2,125.5 L332.8,126.5 L334.3,127.5 L335.8,128.4 L337.3,129.3 L338.7,130.3 L340.2,131.1 L341.6,132.0 L342.9,132.9 L344.3,133.7 L345.6,134.6 L346.9,135.4 L348.1,136.2 L349.4,137.0 L350.6,137.7 L351.8,138.5 L353.0,139.2 L354.1,140.0 L355.3,140.7 L356.4,141.4 L357.5,142.1 L358.6,142.7 L359.6,143.4 L360.6,144.0 L361.7,144.7 L362.6,145.3 L363.6,145.9 L364.6,146.5 L365.5,147.1 L366.4,147.7 L367.4,148.3 L368.2,148.8 L369.1,149.4 L370.0,149.9 L370.8,150.5 L371.6,151.0 L372.4,151.5 L373.2,152.0 L374.0,152.5 L374.8,153.0 L375.5,153.4 L376.3,153.9 L377.0,154.4 L377.7,154.8 L378.4,155.3 L379.1,155.7 L379.8,156.1 L380.4,156.5 L381.1,156.9 L381.7,157.3 L382.3,157.7 L383.0,158.1 L383.6,158.5 L384.1,158.9 L384.7,159.2 L385.3,159.6 L385.8,159.9 L386.4,160.3 L386.9,160.6 L387.5,161.0 L388.0,161.3 L388.5,161.6 L389.0,161.9 L389.5,162.2 L390.0,162.5 L390.4,162.8 L390.9,163.1" fill="none" stroke="#ea580c" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="206.4" cy="85.0" r="4.5" fill="#ea580c"/>
+    <path d="M409.5,178.6 L421.5,178.6 M415.5,172.6 L415.5,184.6" stroke="#0f766e" stroke-width="2.5"/>
+    </g>
+    <text x="92.7" y="293" font-size="9.5" fill="#5b6577" text-anchor="middle">15</text>
+    <text x="206.4" y="293" font-size="9.5" fill="#5b6577" text-anchor="middle">20</text>
+    <text x="320.0" y="293" font-size="9.5" fill="#5b6577" text-anchor="middle">25</text>
+    <text x="433.6" y="293" font-size="9.5" fill="#5b6577" text-anchor="middle">30</text>
+    <text x="547.3" y="293" font-size="9.5" fill="#5b6577" text-anchor="middle">35</text>
+    <text x="65" y="283.5" font-size="9.5" fill="#5b6577" text-anchor="end">-10</text>
+    <text x="65" y="218.5" font-size="9.5" fill="#5b6577" text-anchor="end">0</text>
+    <text x="65" y="153.5" font-size="9.5" fill="#5b6577" text-anchor="end">10</text>
+    <text x="65" y="88.5" font-size="9.5" fill="#5b6577" text-anchor="end">20</text>
+    <text x="65" y="23.5" font-size="9.5" fill="#5b6577" text-anchor="end">30</text>
+    <text x="320.0" y="307" font-size="10.5" fill="#1b2333" text-anchor="middle">w (slope)</text>
+    <text x="42" y="150.0" font-size="10.5" fill="#1b2333" text-anchor="middle" transform="rotate(-90 42 150.0)">b</text>
+    <text x="88" y="40" font-size="10.5" fill="#ea580c" font-weight="700">start (20, 20) · MSE 59.6</text>
+    <text x="560" y="268" font-size="10.5" fill="#0f766e" font-weight="700" text-anchor="end">+ minimum (29.2, 5.6) · MSE 1.28</text>
+  </svg>
+  <figcaption><b>Figure 5.1</b> · The loss landscape of the juice model from Module 4, seen from above. Each oval joins settings of <i>w</i> and <i>b</i> with the same MSE. The orange path is 100 steps of gradient descent starting from <i>w</i> = 20, <i>b</i> = 20.</figcaption>
+</figure>
+
+<p>Two things stand out. First, the valley is a long, narrow <strong>ravine</strong>, not a round bowl: changing <var>w</var> a little changes the loss a lot, while <var>b</var> can slide along the valley floor with little effect. Second, gradient descent does not walk straight to the bottom. It first drops quickly into the ravine, then crawls slowly along it. After 100 steps it still hasn't quite arrived (MSE 1.91 instead of the minimum 1.28). Much of this module is about walking down ravines faster.</p>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>Remember the hiker in fog from Module 2, who can only feel the slope under their feet. The gradient always points straight down the steepest wall of the ravine. So the hiker keeps stepping across the ravine, from wall to wall, instead of walking along its gently sloping floor towards the lowest point.</p>
+</div>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>A real model has millions of parameters, so its landscape has millions of dimensions. Nobody can picture that. But the gradient still works: it is one slope per parameter, and it still points downhill. All our 2D intuitions (ravines, steps, overshooting) carry over.</p>
+</div>
+
+<!-- ================= 5.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.2</div>
+  <h1>What landscapes look like</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Name and recognise global minima, local minima, plateaus and saddle points.</li>
+    <li>Explain the difference between convex and non-convex problems.</li>
+  </ul>
+</div>
+
+<p>The juice and fruit models of Module 4 have <strong>convex</strong> losses: a single bowl with one bottom. Wherever you start, going downhill leads to the best answer. Neural networks (Modules 7 to 10) have <strong>non-convex</strong> landscapes, with much more complicated terrain.</p>
+
+<figure>
+  <svg viewBox="0 0 640 270" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <line x1="30" y1="235" x2="620" y2="235" stroke="#1b2333" stroke-width="1.5"/><line x1="30" y1="235" x2="30" y2="20" stroke="#1b2333" stroke-width="1.5"/>
+    <text x="325" y="258" font-size="11" text-anchor="middle" fill="#1b2333">parameter w</text>
+    <text x="18" y="130" font-size="11" text-anchor="middle" fill="#1b2333" transform="rotate(-90 18 130)">loss</text>
+    <path d="M40,30 C80,50 110,160 150,160 C185,160 195,108 225,108 C250,108 255,118 300,120 C345,122 370,150 400,150 C430,150 450,215 500,215 C545,215 575,100 610,40" fill="none" stroke="#1e3a8a" stroke-width="3"/>
+    <circle cx="150" cy="153" r="7" fill="#c62828"/>
+    <text x="150" y="188" font-size="11" font-weight="700" fill="#c62828" text-anchor="middle">local minimum</text>
+    <circle cx="300" cy="113" r="7" fill="#d97706"/>
+    <text x="300" y="98" font-size="11" font-weight="700" fill="#d97706" text-anchor="middle">plateau</text>
+    <circle cx="400" cy="143" r="7" fill="#6d28d9"/>
+    <text x="400" y="128" font-size="11" font-weight="700" fill="#6d28d9" text-anchor="middle">saddle-like flat point</text>
+    <circle cx="500" cy="208" r="7" fill="#0f766e"/>
+    <text x="500" y="191" font-size="11" font-weight="700" fill="#0f766e" text-anchor="middle">global minimum</text>
+    <text x="150" y="203" font-size="10" fill="#5b6577" text-anchor="middle">slope 0: stuck here</text>
+  </svg>
+  <figcaption><b>Figure 5.2</b> · A non-convex loss with one parameter. Gradient descent stops wherever the slope is zero, which is not always the best place.</figcaption>
+</figure>
+
+<table>
+  <tr><th style="width:22%">Feature</th><th>What it is</th><th style="width:36%">Effect on gradient descent</th></tr>
+  <tr><td><b>Global minimum</b></td><td>The lowest point of the whole landscape.</td><td>The goal.</td></tr>
+  <tr><td><b>Local minimum</b></td><td>A dip that is lower than its surroundings, but not the lowest overall.</td><td>The slope is zero, so plain gradient descent stops there.</td></tr>
+  <tr><td><b>Plateau</b></td><td>A wide, almost flat region.</td><td>Slopes are tiny, so steps are tiny: training seems stuck.</td></tr>
+  <tr><td><b>Saddle point</b></td><td>Flat in the middle, going down in some directions and up in others, like a horse saddle or a mountain pass.</td><td>The slope is zero there, but a small push in the right direction escapes.</td></tr>
+</table>
+
+<p>For decades, researchers feared that neural networks would always get trapped in bad local minima. In practice, with millions of dimensions, this turns out to be a smaller problem than expected: a point that is a minimum in <em>every one</em> of a million directions is rare, and most flat points are saddles that a little noise can escape. Many local minima of large networks are also nearly as good as the global one. Plateaus and saddles, which slow training down, are the more common nuisance. This is part of why the noise in Lesson 5.4 and the momentum in Lesson 5.5 help so much.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>"The loss stopped going down, so the model is as good as it can be." Not necessarily. It may be crossing a plateau, sitting near a saddle, or using a learning rate that is too small. Check the learning rate and the curve's shape (Lesson 5.8) before giving up.</p>
+</div>
+
+<!-- ================= 5.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.3</div>
+  <h1>The learning rate: the most important setting</h1>
+  <div class="time">About 40 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Predict what happens when the learning rate is too small or too large.</li>
+    <li>Explain learning-rate schedules such as decay and warm-up.</li>
+  </ul>
+</div>
+
+<p>The update rule is: new <var>w</var> = <var>w</var> − η × slope. The <strong>learning rate</strong> η ("eta") sets the length of each step. It is a <strong>hyperparameter</strong> (Module 3): we choose it, training does not learn it. If you could tune only one setting, this would be it.</p>
+
+<p>Let's use the bowl from Module 2, <var>L</var>(<var>w</var>) = (<var>w</var> − 3)² + 1, with slope 2(<var>w</var> − 3), starting at <var>w</var> = 5. One step gives:</p>
+
+<div class="calc">new w − 3 = (w − 3) − η × 2(w − 3) = (1 − 2η) × (w − 3)
+
+So each step multiplies the distance to the bottom by (1 − 2η).</div>
+
+<table>
+  <tr><th>Learning rate η</th><th>Factor (1 − 2η)</th><th>First values of <var>w</var></th><th><var>w</var> after 10 steps</th><th>Verdict</th></tr>
+  <tr><td>0.05</td><td>0.9</td><td>5 → 4.8 → 4.62 → 4.46</td><td>3.70</td><td>Too small: slow</td></tr>
+  <tr><td>0.25</td><td>0.5</td><td>5 → 4 → 3.5 → 3.25</td><td>3.002</td><td>Good</td></tr>
+  <tr><td>0.9</td><td>−0.8</td><td>5 → 1.4 → 4.28 → 1.98</td><td>3.21</td><td>Too big: zig-zags</td></tr>
+  <tr><td>1.1</td><td>−1.2</td><td>5 → 0.6 → 5.88 → −0.46</td><td>15.38</td><td>Far too big: explodes</td></tr>
+</table>
+
+<figure>
+  <svg viewBox="0 0 680 240" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <text x="110" y="16" font-size="12.5" font-weight="800" fill="#d97706" text-anchor="middle">Too small</text>
+    <line x1="20" y1="190" x2="200" y2="190" stroke="#1b2333" stroke-width="1.2"/>
+    <path d="M22.0,27.1 L24.0,34.1 L26.0,40.9 L28.0,47.5 L30.0,54.0 L32.0,60.3 L34.0,66.5 L36.0,72.5 L38.0,78.3 L40.0,84.0 L42.0,89.5 L44.0,94.9 L46.0,100.1 L48.0,105.1 L50.0,110.0 L52.0,114.7 L54.0,119.3 L56.0,123.7 L58.0,127.9 L60.0,132.0 L62.0,135.9 L64.0,139.7 L66.0,143.3 L68.0,146.7 L70.0,150.0 L72.0,153.1 L74.0,156.1 L76.0,158.9 L78.0,161.5 L80.0,164.0 L82.0,166.3 L84.0,168.5 L86.0,170.5 L88.0,172.3 L90.0,174.0 L92.0,175.5 L94.0,176.9 L96.0,178.1 L98.0,179.1 L100.0,180.0 L102.0,180.7 L104.0,181.3 L106.0,181.7 L108.0,181.9 L110.0,182.0 L112.0,181.9 L114.0,181.7 L116.0,181.3 L118.0,180.7 L120.0,180.0 L122.0,179.1 L124.0,178.1 L126.0,176.9 L128.0,175.5 L130.0,174.0 L132.0,172.3 L134.0,170.5 L136.0,168.5 L138.0,166.3 L140.0,164.0 L142.0,161.5 L144.0,158.9 L146.0,156.1 L148.0,153.1 L150.0,150.0 L152.0,146.7 L154.0,143.3 L156.0,139.7 L158.0,135.9 L160.0,132.0 L162.0,127.9 L164.0,123.7 L166.0,119.3 L168.0,114.7 L170.0,110.0 L172.0,105.1 L174.0,100.1 L176.0,94.9 L178.0,89.5 L180.0,84.0 L182.0,78.3 L184.0,72.5 L186.0,66.5 L188.0,60.3 L190.0,54.0 L192.0,47.5 L194.0,40.9 L196.0,34.1 L198.0,27.1" fill="none" stroke="#1e3a8a" stroke-width="2.5"/>
+    <path d="M150.0,150.0 L146.0,156.1 L142.4,161.0 L139.2,165.0 L136.2,168.2 L133.6,170.8 L131.3,173.0" fill="none" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="4 3"/>
+    <circle cx="150.0" cy="150.0" r="5" fill="#1b2333"/>
+    <circle cx="146.0" cy="156.1" r="4" fill="#ea580c"/>
+    <circle cx="142.4" cy="161.0" r="4" fill="#ea580c"/>
+    <circle cx="139.2" cy="165.0" r="4" fill="#ea580c"/>
+    <circle cx="136.2" cy="168.2" r="4" fill="#ea580c"/>
+    <circle cx="133.6" cy="170.8" r="4" fill="#ea580c"/>
+    <circle cx="131.3" cy="173.0" r="4" fill="#ea580c"/>
+    <text x="110" y="210" font-size="10.5" fill="#1b2333" text-anchor="middle">η = 0.05</text>
+    <text x="110" y="226" font-size="10.5" font-weight="700" fill="#d97706" text-anchor="middle">creeps towards the bottom</text>
+    <text x="340" y="16" font-size="12.5" font-weight="800" fill="#c62828" text-anchor="middle">Too large</text>
+    <line x1="250" y1="190" x2="430" y2="190" stroke="#1b2333" stroke-width="1.2"/>
+    <path d="M252.0,27.1 L254.0,34.1 L256.0,40.9 L258.0,47.5 L260.0,54.0 L262.0,60.3 L264.0,66.5 L266.0,72.5 L268.0,78.3 L270.0,84.0 L272.0,89.5 L274.0,94.9 L276.0,100.1 L278.0,105.1 L280.0,110.0 L282.0,114.7 L284.0,119.3 L286.0,123.7 L288.0,127.9 L290.0,132.0 L292.0,135.9 L294.0,139.7 L296.0,143.3 L298.0,146.7 L300.0,150.0 L302.0,153.1 L304.0,156.1 L306.0,158.9 L308.0,161.5 L310.0,164.0 L312.0,166.3 L314.0,168.5 L316.0,170.5 L318.0,172.3 L320.0,174.0 L322.0,175.5 L324.0,176.9 L326.0,178.1 L328.0,179.1 L330.0,180.0 L332.0,180.7 L334.0,181.3 L336.0,181.7 L338.0,181.9 L340.0,182.0 L342.0,181.9 L344.0,181.7 L346.0,181.3 L348.0,180.7 L350.0,180.0 L352.0,179.1 L354.0,178.1 L356.0,176.9 L358.0,175.5 L360.0,174.0 L362.0,172.3 L364.0,170.5 L366.0,168.5 L368.0,166.3 L370.0,164.0 L372.0,161.5 L374.0,158.9 L376.0,156.1 L378.0,153.1 L380.0,150.0 L382.0,146.7 L384.0,143.3 L386.0,139.7 L388.0,135.9 L390.0,132.0 L392.0,127.9 L394.0,123.7 L396.0,119.3 L398.0,114.7 L400.0,110.0 L402.0,105.1 L404.0,100.1 L406.0,94.9 L408.0,89.5 L410.0,84.0 L412.0,78.3 L414.0,72.5 L416.0,66.5 L418.0,60.3 L420.0,54.0 L422.0,47.5 L424.0,40.9 L426.0,34.1 L428.0,27.1" fill="none" stroke="#1e3a8a" stroke-width="2.5"/>
+    <path d="M380.0,150.0 L308.0,161.5 L365.6,168.9 L319.5,173.6 L356.4,176.6 L326.9,178.6" fill="none" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="4 3"/>
+    <circle cx="380.0" cy="150.0" r="5" fill="#1b2333"/>
+    <circle cx="308.0" cy="161.5" r="4" fill="#ea580c"/>
+    <circle cx="365.6" cy="168.9" r="4" fill="#ea580c"/>
+    <circle cx="319.5" cy="173.6" r="4" fill="#ea580c"/>
+    <circle cx="356.4" cy="176.6" r="4" fill="#ea580c"/>
+    <circle cx="326.9" cy="178.6" r="4" fill="#ea580c"/>
+    <text x="340" y="210" font-size="10.5" fill="#1b2333" text-anchor="middle">η = 0.9</text>
+    <text x="340" y="226" font-size="10.5" font-weight="700" fill="#c62828" text-anchor="middle">bounces wall to wall</text>
+    <text x="570" y="16" font-size="12.5" font-weight="800" fill="#7f1d1d" text-anchor="middle">Far too large</text>
+    <line x1="480" y1="190" x2="660" y2="190" stroke="#1b2333" stroke-width="1.2"/>
+    <path d="M482.0,27.1 L484.0,34.1 L486.0,40.9 L488.0,47.5 L490.0,54.0 L492.0,60.3 L494.0,66.5 L496.0,72.5 L498.0,78.3 L500.0,84.0 L502.0,89.5 L504.0,94.9 L506.0,100.1 L508.0,105.1 L510.0,110.0 L512.0,114.7 L514.0,119.3 L516.0,123.7 L518.0,127.9 L520.0,132.0 L522.0,135.9 L524.0,139.7 L526.0,143.3 L528.0,146.7 L530.0,150.0 L532.0,153.1 L534.0,156.1 L536.0,158.9 L538.0,161.5 L540.0,164.0 L542.0,166.3 L544.0,168.5 L546.0,170.5 L548.0,172.3 L550.0,174.0 L552.0,175.5 L554.0,176.9 L556.0,178.1 L558.0,179.1 L560.0,180.0 L562.0,180.7 L564.0,181.3 L566.0,181.7 L568.0,181.9 L570.0,182.0 L572.0,181.9 L574.0,181.7 L576.0,181.3 L578.0,180.7 L580.0,180.0 L582.0,179.1 L584.0,178.1 L586.0,176.9 L588.0,175.5 L590.0,174.0 L592.0,172.3 L594.0,170.5 L596.0,168.5 L598.0,166.3 L600.0,164.0 L602.0,161.5 L604.0,158.9 L606.0,156.1 L608.0,153.1 L610.0,150.0 L612.0,146.7 L614.0,143.3 L616.0,139.7 L618.0,135.9 L620.0,132.0 L622.0,127.9 L624.0,123.7 L626.0,119.3 L628.0,114.7 L630.0,110.0 L632.0,105.1 L634.0,100.1 L636.0,94.9 L638.0,89.5 L640.0,84.0 L642.0,78.3 L644.0,72.5 L646.0,66.5 L648.0,60.3 L650.0,54.0 L652.0,47.5 L654.0,40.9 L656.0,34.1 L658.0,27.1" fill="none" stroke="#1e3a8a" stroke-width="2.5"/>
+    <path d="M610.0,150.0 L522.0,135.9 L627.6,115.6 L500.9,86.4 L652.9,44.4" fill="none" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="4 3"/>
+    <circle cx="610.0" cy="150.0" r="5" fill="#1b2333"/>
+    <circle cx="522.0" cy="135.9" r="4" fill="#ea580c"/>
+    <circle cx="627.6" cy="115.6" r="4" fill="#ea580c"/>
+    <circle cx="500.9" cy="86.4" r="4" fill="#ea580c"/>
+    <circle cx="652.9" cy="44.4" r="4" fill="#ea580c"/>
+    <text x="570" y="210" font-size="10.5" fill="#1b2333" text-anchor="middle">η = 1.1</text>
+    <text x="570" y="226" font-size="10.5" font-weight="700" fill="#7f1d1d" text-anchor="middle">climbs out: diverges</text>
+  </svg>
+  <figcaption><b>Figure 5.3</b> · The same bowl, three learning rates. Too small creeps; too large bounces from wall to wall; far too large climbs out of the bowl, and the loss grows without limit.</figcaption>
+</figure>
+
+<p>When the learning rate is far too large, each step overshoots the bottom by more than the previous one. The loss <strong>diverges</strong>: it grows, then often becomes "infinity" or "NaN" (not a number) in the computer. If your loss suddenly explodes, the first thing to try is a smaller learning rate.</p>
+
+<h3>Changing the learning rate during training</h3>
+<p>The best step size changes as training goes on. Far from the bottom, big steps save time; near the bottom, small steps avoid bouncing around it. A <strong>learning-rate schedule</strong> changes η over time:</p>
+<ul>
+  <li><strong>Decay:</strong> start with a larger η and reduce it gradually, for example halving it every few passes over the data, or following a smooth curve down to almost zero.</li>
+  <li><strong>Warm-up:</strong> start with a tiny η for the first steps, then increase it. At the very start, the parameters are random and the gradients can be wild; warm-up avoids an early explosion. Large language models are usually trained with warm-up followed by decay.</li>
+</ul>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>Parking a car: you drive fast down the street, slow down as you approach the space, and finish with tiny movements. Drive at full speed all the way and you'll overshoot the space; crawl the whole street at parking speed and you'll arrive tomorrow.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>For the same bowl: (a) which learning rate reaches the bottom in exactly one step from any starting point? (b) Above which learning rate does training diverge? Use the factor (1 − 2η).</p>
+</div>
+
+<!-- ================= 5.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.4</div>
+  <h1>Mini-batches and stochastic gradient descent</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain batch, mini-batch and stochastic gradient descent.</li>
+    <li>Compute the number of steps in an epoch.</li>
+  </ul>
+</div>
+
+<p>In Module 4, every step used <strong>all</strong> the examples to compute the slope: the average of (prediction − truth) × input over the whole dataset. With 5 oranges, that's instant. With 10 million photos, a single step would mean running the model on 10 million photos. Training would take years.</p>
+
+<p>The fix is a simple and powerful idea: <strong>estimate the slope from a small random sample</strong> of examples, called a <strong>mini-batch</strong>. The average over 64 random photos points in roughly the same direction as the average over 10 million, at a tiny fraction of the cost.</p>
+
+<table>
+  <tr><th style="width:26%">Method</th><th>Examples per step</th><th>Steps</th><th style="width:30%">Character</th></tr>
+  <tr><td><b>Batch gradient descent</b></td><td>All of them</td><td>Exact but very expensive</td><td>Smooth path, slow per step</td></tr>
+  <tr><td><b>Stochastic gradient descent (SGD)</b></td><td>1, picked at random</td><td>Very cheap, very noisy</td><td>Wobbly path, many steps</td></tr>
+  <tr><td><b>Mini-batch gradient descent</b></td><td>A small batch, often 32 to a few thousand</td><td>Cheap, a little noisy</td><td>The standard choice; fits GPUs well</td></tr>
+</table>
+
+<p class="small">"Stochastic" means "involving randomness". In everyday AI language, "SGD" usually means the mini-batch version.</p>
+
+<figure>
+  <svg viewBox="0 0 680 290" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <clipPath id="clip2"><rect x="50" y="30" width="260" height="210"/></clipPath>
+    <rect x="50" y="30" width="260" height="210" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <g clip-path="url(#clip2)">
+    <path d="M234.3,157.2 L232.8,155.8 L231.4,154.5 L230.0,153.1 L228.5,151.8 L227.0,150.6 L225.6,149.4 L224.2,148.3 L222.9,147.3 L221.6,146.3 L220.3,145.5 L219.1,144.7 L218.0,144.0 L217.0,143.5 L216.1,143.0 L215.3,142.7 L214.6,142.5 L214.0,142.4 L213.6,142.4 L213.2,142.5 L213.0,142.8 L212.9,143.2 L213.0,143.6 L213.1,144.2 L213.4,145.0 L213.8,145.8 L214.4,146.7 L215.0,147.6 L215.8,148.7 L216.6,149.8 L217.6,151.0 L218.7,152.3 L219.8,153.6 L221.0,154.9 L222.3,156.3 L223.6,157.7 L225.0,159.0 L226.4,160.4 L227.9,161.7 L229.3,163.1 L230.8,164.4 L232.2,165.6 L233.7,166.8 L235.1,167.9 L236.4,168.9 L237.7,169.9 L239.0,170.7 L240.1,171.5 L241.2,172.2 L242.2,172.7 L243.1,173.2 L244.0,173.5 L244.6,173.7 L245.2,173.8 L245.7,173.8 L246.0,173.7 L246.3,173.4 L246.3,173.0 L246.3,172.6 L246.1,172.0 L245.9,171.2 L245.4,170.4 L244.9,169.5 L244.3,168.6 L243.5,167.5 L242.6,166.4 L241.7,165.2 L240.6,163.9 L239.5,162.6 L238.3,161.3 L237.0,159.9 L235.6,158.5 L234.3,157.2 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M237.7,156.5 L235.2,154.1 L232.7,151.8 L230.2,149.5 L227.7,147.3 L225.1,145.1 L222.7,143.1 L220.2,141.2 L217.9,139.4 L215.6,137.7 L213.5,136.2 L211.4,134.9 L209.6,133.7 L207.8,132.7 L206.2,132.0 L204.8,131.4 L203.6,131.0 L202.6,130.8 L201.8,130.9 L201.2,131.1 L200.9,131.6 L200.7,132.2 L200.8,133.1 L201.0,134.1 L201.5,135.3 L202.3,136.7 L203.2,138.3 L204.3,140.0 L205.6,141.8 L207.1,143.8 L208.8,145.9 L210.6,148.1 L212.6,150.3 L214.7,152.6 L216.9,155.0 L219.2,157.3 L221.6,159.7 L224.1,162.1 L226.6,164.4 L229.1,166.7 L231.6,168.9 L234.1,171.1 L236.6,173.1 L239.0,175.0 L241.4,176.8 L243.6,178.5 L245.8,180.0 L247.8,181.3 L249.7,182.5 L251.5,183.5 L253.0,184.2 L254.4,184.8 L255.6,185.2 L256.6,185.4 L257.5,185.3 L258.0,185.1 L258.4,184.6 L258.6,184.0 L258.5,183.1 L258.2,182.1 L257.7,180.9 L257.0,179.5 L256.1,177.9 L255.0,176.2 L253.7,174.4 L252.2,172.4 L250.5,170.3 L248.7,168.1 L246.7,165.9 L244.6,163.6 L242.4,161.2 L240.0,158.9 L237.7,156.5 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M242.7,155.5 L238.7,151.6 L234.6,147.8 L230.5,144.0 L226.4,140.4 L222.3,136.9 L218.3,133.6 L214.3,130.4 L210.5,127.5 L206.8,124.8 L203.3,122.3 L199.9,120.2 L196.8,118.3 L194.0,116.7 L191.4,115.4 L189.1,114.5 L187.2,113.8 L185.5,113.6 L184.2,113.6 L183.2,114.0 L182.6,114.8 L182.4,115.8 L182.5,117.2 L182.9,118.9 L183.8,120.9 L184.9,123.2 L186.4,125.7 L188.3,128.5 L190.4,131.5 L192.9,134.8 L195.6,138.2 L198.6,141.7 L201.8,145.4 L205.2,149.1 L208.9,153.0 L212.6,156.9 L216.5,160.7 L220.6,164.6 L224.6,168.4 L228.7,172.2 L232.9,175.8 L237.0,179.3 L241.0,182.6 L245.0,185.8 L248.8,188.7 L252.5,191.4 L256.0,193.9 L259.3,196.0 L262.4,197.9 L265.3,199.5 L267.8,200.8 L270.1,201.7 L272.1,202.4 L273.7,202.6 L275.1,202.6 L276.0,202.2 L276.6,201.4 L276.9,200.4 L276.8,199.0 L276.3,197.3 L275.5,195.3 L274.4,193.0 L272.8,190.5 L271.0,187.7 L268.9,184.7 L266.4,181.4 L263.7,178.0 L260.7,174.5 L257.5,170.8 L254.0,167.1 L250.4,163.2 L246.6,159.3 L242.7,155.5 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M250.3,153.9 L244.0,147.8 L237.5,141.8 L231.0,135.9 L224.5,130.1 L218.0,124.6 L211.6,119.3 L205.4,114.4 L199.3,109.7 L193.5,105.4 L187.9,101.6 L182.7,98.1 L177.8,95.1 L173.3,92.6 L169.2,90.6 L165.6,89.1 L162.5,88.1 L159.9,87.7 L157.8,87.8 L156.3,88.4 L155.3,89.6 L154.9,91.3 L155.1,93.5 L155.8,96.1 L157.1,99.3 L158.9,102.9 L161.3,106.9 L164.2,111.3 L167.6,116.1 L171.5,121.2 L175.8,126.6 L180.5,132.2 L185.6,138.0 L191.1,143.9 L196.8,150.0 L202.8,156.1 L208.9,162.3 L215.3,168.4 L221.7,174.4 L228.2,180.3 L234.8,186.1 L241.2,191.6 L247.6,196.9 L253.9,201.8 L259.9,206.5 L265.8,210.8 L271.4,214.6 L276.6,218.1 L281.5,221.1 L286.0,223.6 L290.0,225.6 L293.7,227.1 L296.8,228.1 L299.4,228.5 L301.5,228.4 L303.0,227.8 L304.0,226.6 L304.4,224.9 L304.2,222.7 L303.5,220.1 L302.2,216.9 L300.3,213.3 L298.0,209.3 L295.1,204.9 L291.7,200.1 L287.8,195.0 L283.5,189.6 L278.7,184.0 L273.6,178.2 L268.2,172.3 L262.5,166.2 L256.5,160.1 L250.3,153.9 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M260.7,151.8 L251.2,142.7 L241.5,133.6 L231.7,124.8 L222.0,116.1 L212.2,107.9 L202.7,99.9 L193.3,92.5 L184.2,85.5 L175.4,79.1 L167.1,73.3 L159.2,68.1 L151.9,63.6 L145.1,59.9 L139.0,56.9 L133.6,54.6 L128.9,53.1 L125.0,52.5 L121.9,52.6 L119.6,53.6 L118.1,55.3 L117.5,57.8 L117.8,61.1 L118.9,65.2 L120.8,69.9 L123.6,75.3 L127.2,81.3 L131.5,87.9 L136.6,95.1 L142.4,102.7 L148.9,110.8 L156.0,119.2 L163.6,127.9 L171.8,136.8 L180.4,145.9 L189.3,155.1 L198.6,164.4 L208.1,173.5 L217.8,182.6 L227.5,191.4 L237.3,200.1 L247.0,208.3 L256.6,216.3 L266.0,223.7 L275.1,230.7 L283.9,237.1 L292.2,242.9 L300.1,248.1 L307.4,252.6 L314.2,256.3 L320.3,259.3 L325.7,261.6 L330.3,263.1 L334.3,263.7 L337.4,263.6 L339.7,262.6 L341.1,260.9 L341.7,258.4 L341.5,255.1 L340.4,251.0 L338.5,246.3 L335.7,240.9 L332.1,234.9 L327.8,228.3 L322.7,221.1 L316.9,213.5 L310.4,205.4 L303.3,197.0 L295.7,188.3 L287.5,179.4 L278.9,170.3 L270.0,161.1 L260.7,151.8 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M273.5,149.2 L260.1,136.3 L246.4,123.5 L232.6,110.9 L218.8,98.8 L205.0,87.0 L191.5,75.9 L178.2,65.3 L165.3,55.4 L152.9,46.4 L141.1,38.2 L130.0,30.8 L119.6,24.5 L110.1,19.2 L101.5,14.9 L93.8,11.7 L87.2,9.7 L81.7,8.7 L77.3,8.9 L74.0,10.3 L72.0,12.7 L71.1,16.3 L71.5,21.0 L73.0,26.7 L75.7,33.4 L79.6,41.0 L84.7,49.5 L90.9,58.9 L98.1,69.0 L106.3,79.8 L115.4,91.2 L125.5,103.1 L136.3,115.4 L147.8,128.0 L159.9,140.9 L172.6,153.9 L185.7,167.0 L199.2,179.9 L212.9,192.7 L226.7,205.3 L240.5,217.4 L254.2,229.2 L267.8,240.3 L281.1,250.9 L293.9,260.8 L306.3,269.8 L318.1,278.0 L329.3,285.4 L339.6,291.7 L349.2,297.0 L357.8,301.3 L365.4,304.5 L372.1,306.5 L377.6,307.5 L382.0,307.3 L385.2,305.9 L387.3,303.5 L388.2,299.9 L387.8,295.2 L386.3,289.5 L383.5,282.8 L379.6,275.2 L374.6,266.7 L368.4,257.3 L361.2,247.2 L353.0,236.4 L343.8,225.0 L333.8,213.1 L323.0,200.8 L311.5,188.2 L299.3,175.3 L286.7,162.3 L273.5,149.2 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M288.2,146.3 L270.2,129.0 L252.0,111.9 L233.6,95.2 L215.2,79.0 L196.8,63.4 L178.8,48.4 L161.1,34.4 L143.9,21.2 L127.4,9.1 L111.6,-1.8 L96.8,-11.6 L83.0,-20.0 L70.3,-27.1 L58.8,-32.8 L48.6,-37.1 L39.7,-39.8 L32.4,-41.0 L26.5,-40.8 L22.2,-39.0 L19.4,-35.7 L18.3,-30.9 L18.7,-24.7 L20.8,-17.2 L24.4,-8.2 L29.7,2.0 L36.4,13.3 L44.6,25.8 L54.2,39.3 L65.2,53.7 L77.4,68.9 L90.7,84.7 L105.1,101.2 L120.5,118.0 L136.7,135.2 L153.6,152.5 L171.1,169.9 L189.0,187.2 L207.3,204.3 L225.7,221.0 L244.1,237.2 L262.4,252.8 L280.5,267.8 L298.2,281.8 L315.4,295.0 L331.9,307.1 L347.6,318.0 L362.5,327.8 L376.3,336.2 L389.0,343.3 L400.5,349.0 L410.7,353.3 L419.5,356.0 L426.9,357.2 L432.8,357.0 L437.1,355.2 L439.9,351.9 L441.0,347.1 L440.6,340.9 L438.5,333.4 L434.8,324.4 L429.6,314.2 L422.9,302.9 L414.7,290.4 L405.1,276.9 L394.1,262.5 L381.9,247.3 L368.5,231.5 L354.1,215.0 L338.8,198.2 L322.6,181.0 L305.7,163.7 L288.2,146.3 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M304.3,143.1 L281.4,121.0 L258.2,99.3 L234.7,78.0 L211.2,57.3 L187.8,37.3 L164.8,18.3 L142.2,0.4 L120.3,-16.4 L99.3,-31.8 L79.2,-45.8 L60.3,-58.2 L42.7,-69.0 L26.5,-78.0 L11.8,-85.3 L-1.2,-90.7 L-12.4,-94.2 L-21.8,-95.8 L-29.3,-95.4 L-34.8,-93.1 L-38.3,-89.0 L-39.8,-82.9 L-39.2,-75.0 L-36.6,-65.3 L-31.9,-53.9 L-25.3,-40.9 L-16.7,-26.4 L-6.2,-10.5 L6.0,6.7 L20.0,25.0 L35.5,44.4 L52.6,64.6 L70.9,85.5 L90.5,107.0 L111.2,128.9 L132.7,151.0 L155.0,173.1 L177.9,195.2 L201.1,216.9 L224.6,238.2 L248.1,258.9 L271.4,278.9 L294.5,297.9 L317.0,315.8 L338.9,332.6 L360.0,348.0 L380.0,362.0 L399.0,374.4 L416.6,385.2 L432.8,394.2 L447.5,401.5 L460.5,406.9 L471.7,410.4 L481.1,412.0 L488.6,411.6 L494.1,409.3 L497.6,405.2 L499.1,399.1 L498.5,391.2 L495.9,381.5 L491.2,370.1 L484.6,357.1 L476.0,342.6 L465.5,326.7 L453.3,309.5 L439.3,291.2 L423.7,271.8 L406.7,251.6 L388.3,230.7 L368.7,209.2 L348.1,187.3 L326.5,165.2 L304.3,143.1 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M120.9,82.5 L150.7,78.3 L149.9,80.2 L151.5,81.6 L153.0,83.1 L154.4,84.4 L155.8,85.8 L157.2,87.1 L158.5,88.5 L159.8,89.7 L161.1,91.0 L162.4,92.2 L163.6,93.5 L164.8,94.7 L166.0,95.8 L167.2,97.0 L168.4,98.1 L169.5,99.2 L170.6,100.3 L171.7,101.4 L172.8,102.4 L173.8,103.5 L174.9,104.5 L175.9,105.5 L176.9,106.4 L177.8,107.4 L178.8,108.3 L179.7,109.2 L180.7,110.2 L181.6,111.0 L182.5,111.9 L183.3,112.8 L184.2,113.6 L185.0,114.4 L185.8,115.2 L186.7,116.0 L187.5,116.8 L188.2,117.6 L189.0,118.3 L189.7,119.1 L190.5,119.8 L191.2,120.5 L191.9,121.2 L192.6,121.9 L193.3,122.5 L194.0,123.2 L194.6,123.8 L195.3,124.5 L195.9,125.1 L196.5,125.7 L197.2,126.3 L197.8,126.9 L198.3,127.5 L198.9,128.0 L199.5,128.6 L200.0,129.1 L200.6,129.7 L201.1,130.2 L201.7,130.7 L202.2,131.2 L202.7,131.7 L203.2,132.2 L203.7,132.7 L204.2,133.2 L204.6,133.6 L205.1,134.1 L205.5,134.5 L206.0,134.9 L206.4,135.4 L206.9,135.8 L207.3,136.2 L207.7,136.6 L208.1,137.0 L208.5,137.4 L208.9,137.8 L209.3,138.2 L209.6,138.5 L210.0,138.9 L210.4,139.2 L210.7,139.6 L211.1,139.9 L211.4,140.3 L211.8,140.6 L212.1,140.9 L212.4,141.2 L212.7,141.6 L213.0,141.9 L213.4,142.2 L213.7,142.5 L214.0,142.7 L214.2,143.0 L214.5,143.3 L214.8,143.6 L215.1,143.8 L215.3,144.1 L215.6,144.4 L215.9,144.6 L216.1,144.9 L216.4,145.1 L216.6,145.4 L216.9,145.6" fill="none" stroke="#1e3a8a" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="120.9" cy="82.5" r="4.5" fill="#1e3a8a"/>
+    <path d="M223.6,158.1 L235.6,158.1 M229.6,152.1 L229.6,164.1" stroke="#0f766e" stroke-width="2.5"/>
+    </g>
+    <text x="61.8" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">15</text>
+    <text x="120.9" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">20</text>
+    <text x="180.0" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">25</text>
+    <text x="239.1" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">30</text>
+    <text x="298.2" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">35</text>
+    <text x="45" y="243.5" font-size="9.5" fill="#5b6577" text-anchor="end">-10</text>
+    <text x="45" y="191.0" font-size="9.5" fill="#5b6577" text-anchor="end">0</text>
+    <text x="45" y="138.5" font-size="9.5" fill="#5b6577" text-anchor="end">10</text>
+    <text x="45" y="86.0" font-size="9.5" fill="#5b6577" text-anchor="end">20</text>
+    <text x="45" y="33.5" font-size="9.5" fill="#5b6577" text-anchor="end">30</text>
+    <text x="180.0" y="267" font-size="10.5" fill="#1b2333" text-anchor="middle">w (slope)</text>
+    <text x="22" y="135.0" font-size="10.5" fill="#1b2333" text-anchor="middle" transform="rotate(-90 22 135.0)">b</text>
+    <text x="180.0" y="22" font-size="12.5" font-weight="800" fill="#1e3a8a" text-anchor="middle">Batch: all 5 oranges per step</text>
+    <clipPath id="clip3"><rect x="400" y="30" width="260" height="210"/></clipPath>
+    <rect x="400" y="30" width="260" height="210" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <g clip-path="url(#clip3)">
+    <path d="M584.3,157.2 L582.8,155.8 L581.4,154.5 L580.0,153.1 L578.5,151.8 L577.0,150.6 L575.6,149.4 L574.2,148.3 L572.9,147.3 L571.6,146.3 L570.3,145.5 L569.1,144.7 L568.0,144.0 L567.0,143.5 L566.1,143.0 L565.3,142.7 L564.6,142.5 L564.0,142.4 L563.6,142.4 L563.2,142.5 L563.0,142.8 L562.9,143.2 L563.0,143.6 L563.1,144.2 L563.4,145.0 L563.8,145.8 L564.4,146.7 L565.0,147.6 L565.8,148.7 L566.6,149.8 L567.6,151.0 L568.7,152.3 L569.8,153.6 L571.0,154.9 L572.3,156.3 L573.6,157.7 L575.0,159.0 L576.4,160.4 L577.9,161.7 L579.3,163.1 L580.8,164.4 L582.2,165.6 L583.7,166.8 L585.1,167.9 L586.4,168.9 L587.7,169.9 L589.0,170.7 L590.1,171.5 L591.2,172.2 L592.2,172.7 L593.1,173.2 L594.0,173.5 L594.6,173.7 L595.2,173.8 L595.7,173.8 L596.0,173.7 L596.3,173.4 L596.3,173.0 L596.3,172.6 L596.1,172.0 L595.9,171.2 L595.4,170.4 L594.9,169.5 L594.3,168.6 L593.5,167.5 L592.6,166.4 L591.7,165.2 L590.6,163.9 L589.5,162.6 L588.3,161.3 L587.0,159.9 L585.6,158.5 L584.3,157.2 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M587.7,156.5 L585.2,154.1 L582.7,151.8 L580.2,149.5 L577.7,147.3 L575.1,145.1 L572.7,143.1 L570.2,141.2 L567.9,139.4 L565.6,137.7 L563.5,136.2 L561.4,134.9 L559.6,133.7 L557.8,132.7 L556.2,132.0 L554.8,131.4 L553.6,131.0 L552.6,130.8 L551.8,130.9 L551.2,131.1 L550.9,131.6 L550.7,132.2 L550.8,133.1 L551.0,134.1 L551.5,135.3 L552.3,136.7 L553.2,138.3 L554.3,140.0 L555.6,141.8 L557.1,143.8 L558.8,145.9 L560.6,148.1 L562.6,150.3 L564.7,152.6 L566.9,155.0 L569.2,157.3 L571.6,159.7 L574.1,162.1 L576.6,164.4 L579.1,166.7 L581.6,168.9 L584.1,171.1 L586.6,173.1 L589.0,175.0 L591.4,176.8 L593.6,178.5 L595.8,180.0 L597.8,181.3 L599.7,182.5 L601.5,183.5 L603.0,184.2 L604.4,184.8 L605.6,185.2 L606.6,185.4 L607.5,185.3 L608.0,185.1 L608.4,184.6 L608.6,184.0 L608.5,183.1 L608.2,182.1 L607.7,180.9 L607.0,179.5 L606.1,177.9 L605.0,176.2 L603.7,174.4 L602.2,172.4 L600.5,170.3 L598.7,168.1 L596.7,165.9 L594.6,163.6 L592.4,161.2 L590.0,158.9 L587.7,156.5 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M592.7,155.5 L588.7,151.6 L584.6,147.8 L580.5,144.0 L576.4,140.4 L572.3,136.9 L568.3,133.6 L564.3,130.4 L560.5,127.5 L556.8,124.8 L553.3,122.3 L549.9,120.2 L546.8,118.3 L544.0,116.7 L541.4,115.4 L539.1,114.5 L537.2,113.8 L535.5,113.6 L534.2,113.6 L533.2,114.0 L532.6,114.8 L532.4,115.8 L532.5,117.2 L532.9,118.9 L533.8,120.9 L534.9,123.2 L536.4,125.7 L538.3,128.5 L540.4,131.5 L542.9,134.8 L545.6,138.2 L548.6,141.7 L551.8,145.4 L555.2,149.1 L558.9,153.0 L562.6,156.9 L566.5,160.7 L570.6,164.6 L574.6,168.4 L578.7,172.2 L582.9,175.8 L587.0,179.3 L591.0,182.6 L595.0,185.8 L598.8,188.7 L602.5,191.4 L606.0,193.9 L609.3,196.0 L612.4,197.9 L615.3,199.5 L617.8,200.8 L620.1,201.7 L622.1,202.4 L623.7,202.6 L625.1,202.6 L626.0,202.2 L626.6,201.4 L626.9,200.4 L626.8,199.0 L626.3,197.3 L625.5,195.3 L624.4,193.0 L622.8,190.5 L621.0,187.7 L618.9,184.7 L616.4,181.4 L613.7,178.0 L610.7,174.5 L607.5,170.8 L604.0,167.1 L600.4,163.2 L596.6,159.3 L592.7,155.5 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M600.3,153.9 L594.0,147.8 L587.5,141.8 L581.0,135.9 L574.5,130.1 L568.0,124.6 L561.6,119.3 L555.4,114.4 L549.3,109.7 L543.5,105.4 L537.9,101.6 L532.7,98.1 L527.8,95.1 L523.3,92.6 L519.2,90.6 L515.6,89.1 L512.5,88.1 L509.9,87.7 L507.8,87.8 L506.3,88.4 L505.3,89.6 L504.9,91.3 L505.1,93.5 L505.8,96.1 L507.1,99.3 L508.9,102.9 L511.3,106.9 L514.2,111.3 L517.6,116.1 L521.5,121.2 L525.8,126.6 L530.5,132.2 L535.6,138.0 L541.1,143.9 L546.8,150.0 L552.8,156.1 L558.9,162.3 L565.3,168.4 L571.7,174.4 L578.2,180.3 L584.8,186.1 L591.2,191.6 L597.6,196.9 L603.9,201.8 L609.9,206.5 L615.8,210.8 L621.4,214.6 L626.6,218.1 L631.5,221.1 L636.0,223.6 L640.0,225.6 L643.7,227.1 L646.8,228.1 L649.4,228.5 L651.5,228.4 L653.0,227.8 L654.0,226.6 L654.4,224.9 L654.2,222.7 L653.5,220.1 L652.2,216.9 L650.3,213.3 L648.0,209.3 L645.1,204.9 L641.7,200.1 L637.8,195.0 L633.5,189.6 L628.7,184.0 L623.6,178.2 L618.2,172.3 L612.5,166.2 L606.5,160.1 L600.3,153.9 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M610.7,151.8 L601.2,142.7 L591.5,133.6 L581.7,124.8 L572.0,116.1 L562.2,107.9 L552.7,99.9 L543.3,92.5 L534.2,85.5 L525.4,79.1 L517.1,73.3 L509.2,68.1 L501.9,63.6 L495.1,59.9 L489.0,56.9 L483.6,54.6 L478.9,53.1 L475.0,52.5 L471.9,52.6 L469.6,53.6 L468.1,55.3 L467.5,57.8 L467.8,61.1 L468.9,65.2 L470.8,69.9 L473.6,75.3 L477.2,81.3 L481.5,87.9 L486.6,95.1 L492.4,102.7 L498.9,110.8 L506.0,119.2 L513.6,127.9 L521.8,136.8 L530.4,145.9 L539.3,155.1 L548.6,164.4 L558.1,173.5 L567.8,182.6 L577.5,191.4 L587.3,200.1 L597.0,208.3 L606.6,216.3 L616.0,223.7 L625.1,230.7 L633.9,237.1 L642.2,242.9 L650.1,248.1 L657.4,252.6 L664.2,256.3 L670.3,259.3 L675.7,261.6 L680.3,263.1 L684.3,263.7 L687.4,263.6 L689.7,262.6 L691.1,260.9 L691.7,258.4 L691.5,255.1 L690.4,251.0 L688.5,246.3 L685.7,240.9 L682.1,234.9 L677.8,228.3 L672.7,221.1 L666.9,213.5 L660.4,205.4 L653.3,197.0 L645.7,188.3 L637.5,179.4 L628.9,170.3 L620.0,161.1 L610.7,151.8 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M623.5,149.2 L610.1,136.3 L596.4,123.5 L582.6,110.9 L568.8,98.8 L555.0,87.0 L541.5,75.9 L528.2,65.3 L515.3,55.4 L502.9,46.4 L491.1,38.2 L480.0,30.8 L469.6,24.5 L460.1,19.2 L451.5,14.9 L443.8,11.7 L437.2,9.7 L431.7,8.7 L427.3,8.9 L424.0,10.3 L422.0,12.7 L421.1,16.3 L421.5,21.0 L423.0,26.7 L425.7,33.4 L429.6,41.0 L434.7,49.5 L440.9,58.9 L448.1,69.0 L456.3,79.8 L465.4,91.2 L475.5,103.1 L486.3,115.4 L497.8,128.0 L509.9,140.9 L522.6,153.9 L535.7,167.0 L549.2,179.9 L562.9,192.7 L576.7,205.3 L590.5,217.4 L604.2,229.2 L617.8,240.3 L631.1,250.9 L643.9,260.8 L656.3,269.8 L668.1,278.0 L679.3,285.4 L689.6,291.7 L699.2,297.0 L707.8,301.3 L715.4,304.5 L722.1,306.5 L727.6,307.5 L732.0,307.3 L735.2,305.9 L737.3,303.5 L738.2,299.9 L737.8,295.2 L736.3,289.5 L733.5,282.8 L729.6,275.2 L724.6,266.7 L718.4,257.3 L711.2,247.2 L703.0,236.4 L693.8,225.0 L683.8,213.1 L673.0,200.8 L661.5,188.2 L649.3,175.3 L636.7,162.3 L623.5,149.2 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M638.2,146.3 L620.2,129.0 L602.0,111.9 L583.6,95.2 L565.2,79.0 L546.8,63.4 L528.8,48.4 L511.1,34.4 L493.9,21.2 L477.4,9.1 L461.6,-1.8 L446.8,-11.6 L433.0,-20.0 L420.3,-27.1 L408.8,-32.8 L398.6,-37.1 L389.7,-39.8 L382.4,-41.0 L376.5,-40.8 L372.2,-39.0 L369.4,-35.7 L368.3,-30.9 L368.7,-24.7 L370.8,-17.2 L374.4,-8.2 L379.7,2.0 L386.4,13.3 L394.6,25.8 L404.2,39.3 L415.2,53.7 L427.4,68.9 L440.7,84.7 L455.1,101.2 L470.5,118.0 L486.7,135.2 L503.6,152.5 L521.1,169.9 L539.0,187.2 L557.3,204.3 L575.7,221.0 L594.1,237.2 L612.4,252.8 L630.5,267.8 L648.2,281.8 L665.4,295.0 L681.9,307.1 L697.6,318.0 L712.5,327.8 L726.3,336.2 L739.0,343.3 L750.5,349.0 L760.7,353.3 L769.5,356.0 L776.9,357.2 L782.8,357.0 L787.1,355.2 L789.9,351.9 L791.0,347.1 L790.6,340.9 L788.5,333.4 L784.8,324.4 L779.6,314.2 L772.9,302.9 L764.7,290.4 L755.1,276.9 L744.1,262.5 L731.9,247.3 L718.5,231.5 L704.1,215.0 L688.8,198.2 L672.6,181.0 L655.7,163.7 L638.2,146.3 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M654.3,143.1 L631.4,121.0 L608.2,99.3 L584.7,78.0 L561.2,57.3 L537.8,37.3 L514.8,18.3 L492.2,0.4 L470.3,-16.4 L449.3,-31.8 L429.2,-45.8 L410.3,-58.2 L392.7,-69.0 L376.5,-78.0 L361.8,-85.3 L348.8,-90.7 L337.6,-94.2 L328.2,-95.8 L320.7,-95.4 L315.2,-93.1 L311.7,-89.0 L310.2,-82.9 L310.8,-75.0 L313.4,-65.3 L318.1,-53.9 L324.7,-40.9 L333.3,-26.4 L343.8,-10.5 L356.0,6.7 L370.0,25.0 L385.5,44.4 L402.6,64.6 L420.9,85.5 L440.5,107.0 L461.2,128.9 L482.7,151.0 L505.0,173.1 L527.9,195.2 L551.1,216.9 L574.6,238.2 L598.1,258.9 L621.4,278.9 L644.5,297.9 L667.0,315.8 L688.9,332.6 L710.0,348.0 L730.0,362.0 L749.0,374.4 L766.6,385.2 L782.8,394.2 L797.5,401.5 L810.5,406.9 L821.7,410.4 L831.1,412.0 L838.6,411.6 L844.1,409.3 L847.6,405.2 L849.1,399.1 L848.5,391.2 L845.9,381.5 L841.2,370.1 L834.6,357.1 L826.0,342.6 L815.5,326.7 L803.3,309.5 L789.3,291.2 L773.7,271.8 L756.7,251.6 L738.3,230.7 L718.7,209.2 L698.1,187.3 L676.5,165.2 L654.3,143.1 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M470.9,82.5 L480.4,80.4 L474.7,82.1 L528.6,72.5 L500.7,84.9 L484.0,92.3 L565.8,80.2 L534.0,94.3 L503.6,101.1 L562.0,92.4 L536.4,103.8 L539.4,103.3 L522.7,108.3 L512.1,113.0 L505.8,115.8 L558.8,106.4 L534.9,110.6 L523.0,115.9 L522.1,116.2 L515.2,119.3 L577.3,110.1 L534.4,117.7 L525.8,121.5 L571.9,114.7 L554.4,122.5 L543.8,125.6 L563.0,122.8 L550.9,128.2 L560.8,126.7 L550.9,128.2 L561.4,126.3 L551.2,130.8 L547.7,131.9 L542.7,134.1 L575.3,129.2 L559.9,133.8 L544.3,137.2 L573.3,132.1 L560.7,135.8 L563.3,135.4 L556.8,138.3 L569.7,136.4 L548.7,141.1 L580.0,136.4 L567.3,140.2 L562.2,142.5 L571.0,141.2 L562.2,142.5 L561.6,142.6 L552.7,144.6 L552.5,144.7 L581.9,140.4 L573.9,143.9 L563.6,145.4 L561.6,146.3 L576.8,144.1 L570.7,145.9 L576.4,144.9 L563.0,146.9 L579.4,143.9 L557.4,148.8 L583.0,144.3 L556.8,148.1 L582.4,143.6 L557.7,149.1 L557.7,149.1 L563.6,147.3 L565.7,146.7 L566.4,146.5 L564.3,147.4 L576.1,145.7 L558.3,149.6 L583.9,145.9 L573.1,147.8 L559.6,150.8 L584.7,146.3 L560.6,151.7 L584.8,148.1 L579.7,150.3 L576.7,151.7 L571.9,152.4 L583.4,150.3 L578.6,151.8 L564.3,155.0 L571.2,152.9 L584.2,150.6 L578.3,151.6 L576.2,152.6 L574.9,153.2 L575.4,153.1 L574.9,153.2 L564.8,155.4 L564.8,155.4 L564.8,155.4 L586.5,152.2 L579.6,153.4 L572.0,154.6 L585.8,152.1 L582.4,153.6 L580.3,154.6 L567.1,157.5" fill="none" stroke="#ea580c" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="470.9" cy="82.5" r="4.5" fill="#ea580c"/>
+    <path d="M573.6,158.1 L585.6,158.1 M579.6,152.1 L579.6,164.1" stroke="#0f766e" stroke-width="2.5"/>
+    </g>
+    <text x="411.8" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">15</text>
+    <text x="470.9" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">20</text>
+    <text x="530.0" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">25</text>
+    <text x="589.1" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">30</text>
+    <text x="648.2" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">35</text>
+    <text x="395" y="243.5" font-size="9.5" fill="#5b6577" text-anchor="end">-10</text>
+    <text x="395" y="191.0" font-size="9.5" fill="#5b6577" text-anchor="end">0</text>
+    <text x="395" y="138.5" font-size="9.5" fill="#5b6577" text-anchor="end">10</text>
+    <text x="395" y="86.0" font-size="9.5" fill="#5b6577" text-anchor="end">20</text>
+    <text x="395" y="33.5" font-size="9.5" fill="#5b6577" text-anchor="end">30</text>
+    <text x="530.0" y="267" font-size="10.5" fill="#1b2333" text-anchor="middle">w (slope)</text>
+    <text x="372" y="135.0" font-size="10.5" fill="#1b2333" text-anchor="middle" transform="rotate(-90 372 135.0)">b</text>
+    <text x="530.0" y="22" font-size="12.5" font-weight="800" fill="#1e3a8a" text-anchor="middle">Stochastic: 1 random orange per step</text>
+  </svg>
+  <figcaption><b>Figure 5.4</b> · Batch versus stochastic gradient descent on the juice landscape. With one random orange per step, the path wobbles, but each step costs one fifth as much, and it still heads for the valley floor.</figcaption>
+</figure>
+
+<h3>Epochs, batches and steps</h3>
+<p>One full pass through the training data is called an <strong>epoch</strong>. We usually shuffle the data, cut it into mini-batches, take one step per mini-batch, and repeat for several epochs.</p>
+<div class="calc">Training set: 1,000,000 examples · batch size: 100
+Steps per epoch = 1,000,000 ÷ 100 = 10,000
+Training for 5 epochs = 50,000 steps,
+and each example is seen 5 times.</div>
+
+<h3>Noise is not only a cost</h3>
+<p>The wobble of SGD sounds like a weakness, but it helps. The random jiggle can shake the model out of saddle points and shallow local minima (Lesson 5.2), and it tends to lead to solutions that generalise better to new data. Batch size is therefore another hyperparameter: bigger batches give smoother, more GPU-efficient steps; smaller batches give more, noisier steps.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Modern AI is trained with <strong>mini-batch SGD</strong> or one of its descendants. A slope computed on a small random batch is a cheap, noisy, but good enough estimate of the true slope, and a lot of cheap steps beat a few perfect ones.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>A dataset has 60,000 images. With a batch size of 32, how many steps make one epoch (round up)? How many steps for 10 epochs?</p>
+</div>
+
+<!-- ================= 5.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.5</div>
+  <h1>Momentum and Adam: smarter steps</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how momentum speeds up training in ravines.</li>
+    <li>Describe in words what the Adam optimiser does.</li>
+  </ul>
+</div>
+
+<p>Plain gradient descent forgets everything between steps: each step looks only at the slope right here, right now. In a ravine (Figure 5.1), that slope mostly points across the ravine, so the path zig-zags between the walls and makes slow progress along the floor.</p>
+
+<h3>Momentum: a ball rolling downhill</h3>
+<p>Instead of a careful hiker, imagine a heavy ball rolling down the landscape. It builds up speed in directions where the slope keeps pointing the same way, and its back-and-forth sideways motions cancel out. <strong>Momentum</strong> gives gradient descent this memory. It keeps a running <strong>velocity</strong> <var>v</var>:</p>
+
+<div class="formula"><var>v</var> = β × <var>v</var> + slope      then      new <var>w</var> = <var>w</var> − η × <var>v</var><span class="note">β (beta), usually 0.9, says how much of the old velocity is kept at each step</span></div>
+
+<p>If the slope points the same way step after step, <var>v</var> grows (up to about 10 times the slope when β = 0.9), so the steps get longer along the valley floor. If the slope flips sign at each step, the contributions cancel and the zig-zag calms down.</p>
+
+<figure>
+  <svg viewBox="0 0 680 300" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <clipPath id="clip4"><rect x="50" y="30" width="260" height="210"/></clipPath>
+    <rect x="50" y="30" width="260" height="210" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <g clip-path="url(#clip4)">
+    <path d="M234.3,157.2 L232.8,155.8 L231.4,154.5 L230.0,153.1 L228.5,151.8 L227.0,150.6 L225.6,149.4 L224.2,148.3 L222.9,147.3 L221.6,146.3 L220.3,145.5 L219.1,144.7 L218.0,144.0 L217.0,143.5 L216.1,143.0 L215.3,142.7 L214.6,142.5 L214.0,142.4 L213.6,142.4 L213.2,142.5 L213.0,142.8 L212.9,143.2 L213.0,143.6 L213.1,144.2 L213.4,145.0 L213.8,145.8 L214.4,146.7 L215.0,147.6 L215.8,148.7 L216.6,149.8 L217.6,151.0 L218.7,152.3 L219.8,153.6 L221.0,154.9 L222.3,156.3 L223.6,157.7 L225.0,159.0 L226.4,160.4 L227.9,161.7 L229.3,163.1 L230.8,164.4 L232.2,165.6 L233.7,166.8 L235.1,167.9 L236.4,168.9 L237.7,169.9 L239.0,170.7 L240.1,171.5 L241.2,172.2 L242.2,172.7 L243.1,173.2 L244.0,173.5 L244.6,173.7 L245.2,173.8 L245.7,173.8 L246.0,173.7 L246.3,173.4 L246.3,173.0 L246.3,172.6 L246.1,172.0 L245.9,171.2 L245.4,170.4 L244.9,169.5 L244.3,168.6 L243.5,167.5 L242.6,166.4 L241.7,165.2 L240.6,163.9 L239.5,162.6 L238.3,161.3 L237.0,159.9 L235.6,158.5 L234.3,157.2 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M237.7,156.5 L235.2,154.1 L232.7,151.8 L230.2,149.5 L227.7,147.3 L225.1,145.1 L222.7,143.1 L220.2,141.2 L217.9,139.4 L215.6,137.7 L213.5,136.2 L211.4,134.9 L209.6,133.7 L207.8,132.7 L206.2,132.0 L204.8,131.4 L203.6,131.0 L202.6,130.8 L201.8,130.9 L201.2,131.1 L200.9,131.6 L200.7,132.2 L200.8,133.1 L201.0,134.1 L201.5,135.3 L202.3,136.7 L203.2,138.3 L204.3,140.0 L205.6,141.8 L207.1,143.8 L208.8,145.9 L210.6,148.1 L212.6,150.3 L214.7,152.6 L216.9,155.0 L219.2,157.3 L221.6,159.7 L224.1,162.1 L226.6,164.4 L229.1,166.7 L231.6,168.9 L234.1,171.1 L236.6,173.1 L239.0,175.0 L241.4,176.8 L243.6,178.5 L245.8,180.0 L247.8,181.3 L249.7,182.5 L251.5,183.5 L253.0,184.2 L254.4,184.8 L255.6,185.2 L256.6,185.4 L257.5,185.3 L258.0,185.1 L258.4,184.6 L258.6,184.0 L258.5,183.1 L258.2,182.1 L257.7,180.9 L257.0,179.5 L256.1,177.9 L255.0,176.2 L253.7,174.4 L252.2,172.4 L250.5,170.3 L248.7,168.1 L246.7,165.9 L244.6,163.6 L242.4,161.2 L240.0,158.9 L237.7,156.5 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M242.7,155.5 L238.7,151.6 L234.6,147.8 L230.5,144.0 L226.4,140.4 L222.3,136.9 L218.3,133.6 L214.3,130.4 L210.5,127.5 L206.8,124.8 L203.3,122.3 L199.9,120.2 L196.8,118.3 L194.0,116.7 L191.4,115.4 L189.1,114.5 L187.2,113.8 L185.5,113.6 L184.2,113.6 L183.2,114.0 L182.6,114.8 L182.4,115.8 L182.5,117.2 L182.9,118.9 L183.8,120.9 L184.9,123.2 L186.4,125.7 L188.3,128.5 L190.4,131.5 L192.9,134.8 L195.6,138.2 L198.6,141.7 L201.8,145.4 L205.2,149.1 L208.9,153.0 L212.6,156.9 L216.5,160.7 L220.6,164.6 L224.6,168.4 L228.7,172.2 L232.9,175.8 L237.0,179.3 L241.0,182.6 L245.0,185.8 L248.8,188.7 L252.5,191.4 L256.0,193.9 L259.3,196.0 L262.4,197.9 L265.3,199.5 L267.8,200.8 L270.1,201.7 L272.1,202.4 L273.7,202.6 L275.1,202.6 L276.0,202.2 L276.6,201.4 L276.9,200.4 L276.8,199.0 L276.3,197.3 L275.5,195.3 L274.4,193.0 L272.8,190.5 L271.0,187.7 L268.9,184.7 L266.4,181.4 L263.7,178.0 L260.7,174.5 L257.5,170.8 L254.0,167.1 L250.4,163.2 L246.6,159.3 L242.7,155.5 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M250.3,153.9 L244.0,147.8 L237.5,141.8 L231.0,135.9 L224.5,130.1 L218.0,124.6 L211.6,119.3 L205.4,114.4 L199.3,109.7 L193.5,105.4 L187.9,101.6 L182.7,98.1 L177.8,95.1 L173.3,92.6 L169.2,90.6 L165.6,89.1 L162.5,88.1 L159.9,87.7 L157.8,87.8 L156.3,88.4 L155.3,89.6 L154.9,91.3 L155.1,93.5 L155.8,96.1 L157.1,99.3 L158.9,102.9 L161.3,106.9 L164.2,111.3 L167.6,116.1 L171.5,121.2 L175.8,126.6 L180.5,132.2 L185.6,138.0 L191.1,143.9 L196.8,150.0 L202.8,156.1 L208.9,162.3 L215.3,168.4 L221.7,174.4 L228.2,180.3 L234.8,186.1 L241.2,191.6 L247.6,196.9 L253.9,201.8 L259.9,206.5 L265.8,210.8 L271.4,214.6 L276.6,218.1 L281.5,221.1 L286.0,223.6 L290.0,225.6 L293.7,227.1 L296.8,228.1 L299.4,228.5 L301.5,228.4 L303.0,227.8 L304.0,226.6 L304.4,224.9 L304.2,222.7 L303.5,220.1 L302.2,216.9 L300.3,213.3 L298.0,209.3 L295.1,204.9 L291.7,200.1 L287.8,195.0 L283.5,189.6 L278.7,184.0 L273.6,178.2 L268.2,172.3 L262.5,166.2 L256.5,160.1 L250.3,153.9 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M260.7,151.8 L251.2,142.7 L241.5,133.6 L231.7,124.8 L222.0,116.1 L212.2,107.9 L202.7,99.9 L193.3,92.5 L184.2,85.5 L175.4,79.1 L167.1,73.3 L159.2,68.1 L151.9,63.6 L145.1,59.9 L139.0,56.9 L133.6,54.6 L128.9,53.1 L125.0,52.5 L121.9,52.6 L119.6,53.6 L118.1,55.3 L117.5,57.8 L117.8,61.1 L118.9,65.2 L120.8,69.9 L123.6,75.3 L127.2,81.3 L131.5,87.9 L136.6,95.1 L142.4,102.7 L148.9,110.8 L156.0,119.2 L163.6,127.9 L171.8,136.8 L180.4,145.9 L189.3,155.1 L198.6,164.4 L208.1,173.5 L217.8,182.6 L227.5,191.4 L237.3,200.1 L247.0,208.3 L256.6,216.3 L266.0,223.7 L275.1,230.7 L283.9,237.1 L292.2,242.9 L300.1,248.1 L307.4,252.6 L314.2,256.3 L320.3,259.3 L325.7,261.6 L330.3,263.1 L334.3,263.7 L337.4,263.6 L339.7,262.6 L341.1,260.9 L341.7,258.4 L341.5,255.1 L340.4,251.0 L338.5,246.3 L335.7,240.9 L332.1,234.9 L327.8,228.3 L322.7,221.1 L316.9,213.5 L310.4,205.4 L303.3,197.0 L295.7,188.3 L287.5,179.4 L278.9,170.3 L270.0,161.1 L260.7,151.8 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M273.5,149.2 L260.1,136.3 L246.4,123.5 L232.6,110.9 L218.8,98.8 L205.0,87.0 L191.5,75.9 L178.2,65.3 L165.3,55.4 L152.9,46.4 L141.1,38.2 L130.0,30.8 L119.6,24.5 L110.1,19.2 L101.5,14.9 L93.8,11.7 L87.2,9.7 L81.7,8.7 L77.3,8.9 L74.0,10.3 L72.0,12.7 L71.1,16.3 L71.5,21.0 L73.0,26.7 L75.7,33.4 L79.6,41.0 L84.7,49.5 L90.9,58.9 L98.1,69.0 L106.3,79.8 L115.4,91.2 L125.5,103.1 L136.3,115.4 L147.8,128.0 L159.9,140.9 L172.6,153.9 L185.7,167.0 L199.2,179.9 L212.9,192.7 L226.7,205.3 L240.5,217.4 L254.2,229.2 L267.8,240.3 L281.1,250.9 L293.9,260.8 L306.3,269.8 L318.1,278.0 L329.3,285.4 L339.6,291.7 L349.2,297.0 L357.8,301.3 L365.4,304.5 L372.1,306.5 L377.6,307.5 L382.0,307.3 L385.2,305.9 L387.3,303.5 L388.2,299.9 L387.8,295.2 L386.3,289.5 L383.5,282.8 L379.6,275.2 L374.6,266.7 L368.4,257.3 L361.2,247.2 L353.0,236.4 L343.8,225.0 L333.8,213.1 L323.0,200.8 L311.5,188.2 L299.3,175.3 L286.7,162.3 L273.5,149.2 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M288.2,146.3 L270.2,129.0 L252.0,111.9 L233.6,95.2 L215.2,79.0 L196.8,63.4 L178.8,48.4 L161.1,34.4 L143.9,21.2 L127.4,9.1 L111.6,-1.8 L96.8,-11.6 L83.0,-20.0 L70.3,-27.1 L58.8,-32.8 L48.6,-37.1 L39.7,-39.8 L32.4,-41.0 L26.5,-40.8 L22.2,-39.0 L19.4,-35.7 L18.3,-30.9 L18.7,-24.7 L20.8,-17.2 L24.4,-8.2 L29.7,2.0 L36.4,13.3 L44.6,25.8 L54.2,39.3 L65.2,53.7 L77.4,68.9 L90.7,84.7 L105.1,101.2 L120.5,118.0 L136.7,135.2 L153.6,152.5 L171.1,169.9 L189.0,187.2 L207.3,204.3 L225.7,221.0 L244.1,237.2 L262.4,252.8 L280.5,267.8 L298.2,281.8 L315.4,295.0 L331.9,307.1 L347.6,318.0 L362.5,327.8 L376.3,336.2 L389.0,343.3 L400.5,349.0 L410.7,353.3 L419.5,356.0 L426.9,357.2 L432.8,357.0 L437.1,355.2 L439.9,351.9 L441.0,347.1 L440.6,340.9 L438.5,333.4 L434.8,324.4 L429.6,314.2 L422.9,302.9 L414.7,290.4 L405.1,276.9 L394.1,262.5 L381.9,247.3 L368.5,231.5 L354.1,215.0 L338.8,198.2 L322.6,181.0 L305.7,163.7 L288.2,146.3 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M304.3,143.1 L281.4,121.0 L258.2,99.3 L234.7,78.0 L211.2,57.3 L187.8,37.3 L164.8,18.3 L142.2,0.4 L120.3,-16.4 L99.3,-31.8 L79.2,-45.8 L60.3,-58.2 L42.7,-69.0 L26.5,-78.0 L11.8,-85.3 L-1.2,-90.7 L-12.4,-94.2 L-21.8,-95.8 L-29.3,-95.4 L-34.8,-93.1 L-38.3,-89.0 L-39.8,-82.9 L-39.2,-75.0 L-36.6,-65.3 L-31.9,-53.9 L-25.3,-40.9 L-16.7,-26.4 L-6.2,-10.5 L6.0,6.7 L20.0,25.0 L35.5,44.4 L52.6,64.6 L70.9,85.5 L90.5,107.0 L111.2,128.9 L132.7,151.0 L155.0,173.1 L177.9,195.2 L201.1,216.9 L224.6,238.2 L248.1,258.9 L271.4,278.9 L294.5,297.9 L317.0,315.8 L338.9,332.6 L360.0,348.0 L380.0,362.0 L399.0,374.4 L416.6,385.2 L432.8,394.2 L447.5,401.5 L460.5,406.9 L471.7,410.4 L481.1,412.0 L488.6,411.6 L494.1,409.3 L497.6,405.2 L499.1,399.1 L498.5,391.2 L495.9,381.5 L491.2,370.1 L484.6,357.1 L476.0,342.6 L465.5,326.7 L453.3,309.5 L439.3,291.2 L423.7,271.8 L406.7,251.6 L388.3,230.7 L368.7,209.2 L348.1,187.3 L326.5,165.2 L304.3,143.1 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M120.9,82.5 L126.9,81.7 L131.6,81.1 L135.4,80.7 L138.4,80.4 L140.8,80.3 L142.8,80.2 L144.4,80.3 L145.7,80.3 L146.8,80.5 L147.8,80.6 L148.5,80.8 L149.2,81.0 L149.8,81.3 L150.3,81.5 L150.8,81.7 L151.3,82.0 L151.7,82.3 L152.0,82.5 L152.4,82.8 L152.7,83.1 L153.1,83.3 L153.4,83.6 L153.7,83.9 L154.0,84.1 L154.3,84.4 L154.6,84.7 L154.9,84.9 L155.1,85.2 L155.4,85.5 L155.7,85.7 L156.0,86.0 L156.3,86.3 L156.5,86.5 L156.8,86.8 L157.1,87.1 L157.3,87.3 L157.6,87.6 L157.9,87.9 L158.1,88.1 L158.4,88.4 L158.7,88.6 L158.9,88.9 L159.2,89.1 L159.5,89.4 L159.7,89.7 L160.0,89.9 L160.2,90.2 L160.5,90.4 L160.7,90.7 L161.0,90.9 L161.3,91.2 L161.5,91.4 L161.8,91.7 L162.0,91.9 L162.3,92.1 L162.5,92.4 L162.8,92.6 L163.0,92.9 L163.3,93.1 L163.5,93.4 L163.7,93.6 L164.0,93.8 L164.2,94.1 L164.5,94.3 L164.7,94.5 L165.0,94.8 L165.2,95.0 L165.4,95.2 L165.7,95.5 L165.9,95.7 L166.1,95.9 L166.4,96.2 L166.6,96.4 L166.8,96.6 L167.1,96.9 L167.3,97.1 L167.5,97.3 L167.8,97.5 L168.0,97.8 L168.2,98.0 L168.5,98.2 L168.7,98.4 L168.9,98.6 L169.1,98.9 L169.4,99.1 L169.6,99.3 L169.8,99.5 L170.0,99.7 L170.2,100.0 L170.5,100.2 L170.7,100.4 L170.9,100.6 L171.1,100.8 L171.3,101.0 L171.5,101.2 L171.8,101.4 L172.0,101.6 L172.2,101.9 L172.4,102.1 L172.6,102.3" fill="none" stroke="#1e3a8a" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="120.9" cy="82.5" r="4.5" fill="#1e3a8a"/>
+    <path d="M223.6,158.1 L235.6,158.1 M229.6,152.1 L229.6,164.1" stroke="#0f766e" stroke-width="2.5"/>
+    </g>
+    <text x="61.8" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">15</text>
+    <text x="120.9" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">20</text>
+    <text x="180.0" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">25</text>
+    <text x="239.1" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">30</text>
+    <text x="298.2" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">35</text>
+    <text x="45" y="243.5" font-size="9.5" fill="#5b6577" text-anchor="end">-10</text>
+    <text x="45" y="191.0" font-size="9.5" fill="#5b6577" text-anchor="end">0</text>
+    <text x="45" y="138.5" font-size="9.5" fill="#5b6577" text-anchor="end">10</text>
+    <text x="45" y="86.0" font-size="9.5" fill="#5b6577" text-anchor="end">20</text>
+    <text x="45" y="33.5" font-size="9.5" fill="#5b6577" text-anchor="end">30</text>
+    <text x="180.0" y="267" font-size="10.5" fill="#1b2333" text-anchor="middle">w (slope)</text>
+    <text x="22" y="135.0" font-size="10.5" fill="#1b2333" text-anchor="middle" transform="rotate(-90 22 135.0)">b</text>
+    <text x="180.0" y="22" font-size="12.5" font-weight="800" fill="#1e3a8a" text-anchor="middle">Plain gradient descent</text>
+    <clipPath id="clip5"><rect x="400" y="30" width="260" height="210"/></clipPath>
+    <rect x="400" y="30" width="260" height="210" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <g clip-path="url(#clip5)">
+    <path d="M584.3,157.2 L582.8,155.8 L581.4,154.5 L580.0,153.1 L578.5,151.8 L577.0,150.6 L575.6,149.4 L574.2,148.3 L572.9,147.3 L571.6,146.3 L570.3,145.5 L569.1,144.7 L568.0,144.0 L567.0,143.5 L566.1,143.0 L565.3,142.7 L564.6,142.5 L564.0,142.4 L563.6,142.4 L563.2,142.5 L563.0,142.8 L562.9,143.2 L563.0,143.6 L563.1,144.2 L563.4,145.0 L563.8,145.8 L564.4,146.7 L565.0,147.6 L565.8,148.7 L566.6,149.8 L567.6,151.0 L568.7,152.3 L569.8,153.6 L571.0,154.9 L572.3,156.3 L573.6,157.7 L575.0,159.0 L576.4,160.4 L577.9,161.7 L579.3,163.1 L580.8,164.4 L582.2,165.6 L583.7,166.8 L585.1,167.9 L586.4,168.9 L587.7,169.9 L589.0,170.7 L590.1,171.5 L591.2,172.2 L592.2,172.7 L593.1,173.2 L594.0,173.5 L594.6,173.7 L595.2,173.8 L595.7,173.8 L596.0,173.7 L596.3,173.4 L596.3,173.0 L596.3,172.6 L596.1,172.0 L595.9,171.2 L595.4,170.4 L594.9,169.5 L594.3,168.6 L593.5,167.5 L592.6,166.4 L591.7,165.2 L590.6,163.9 L589.5,162.6 L588.3,161.3 L587.0,159.9 L585.6,158.5 L584.3,157.2 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M587.7,156.5 L585.2,154.1 L582.7,151.8 L580.2,149.5 L577.7,147.3 L575.1,145.1 L572.7,143.1 L570.2,141.2 L567.9,139.4 L565.6,137.7 L563.5,136.2 L561.4,134.9 L559.6,133.7 L557.8,132.7 L556.2,132.0 L554.8,131.4 L553.6,131.0 L552.6,130.8 L551.8,130.9 L551.2,131.1 L550.9,131.6 L550.7,132.2 L550.8,133.1 L551.0,134.1 L551.5,135.3 L552.3,136.7 L553.2,138.3 L554.3,140.0 L555.6,141.8 L557.1,143.8 L558.8,145.9 L560.6,148.1 L562.6,150.3 L564.7,152.6 L566.9,155.0 L569.2,157.3 L571.6,159.7 L574.1,162.1 L576.6,164.4 L579.1,166.7 L581.6,168.9 L584.1,171.1 L586.6,173.1 L589.0,175.0 L591.4,176.8 L593.6,178.5 L595.8,180.0 L597.8,181.3 L599.7,182.5 L601.5,183.5 L603.0,184.2 L604.4,184.8 L605.6,185.2 L606.6,185.4 L607.5,185.3 L608.0,185.1 L608.4,184.6 L608.6,184.0 L608.5,183.1 L608.2,182.1 L607.7,180.9 L607.0,179.5 L606.1,177.9 L605.0,176.2 L603.7,174.4 L602.2,172.4 L600.5,170.3 L598.7,168.1 L596.7,165.9 L594.6,163.6 L592.4,161.2 L590.0,158.9 L587.7,156.5 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M592.7,155.5 L588.7,151.6 L584.6,147.8 L580.5,144.0 L576.4,140.4 L572.3,136.9 L568.3,133.6 L564.3,130.4 L560.5,127.5 L556.8,124.8 L553.3,122.3 L549.9,120.2 L546.8,118.3 L544.0,116.7 L541.4,115.4 L539.1,114.5 L537.2,113.8 L535.5,113.6 L534.2,113.6 L533.2,114.0 L532.6,114.8 L532.4,115.8 L532.5,117.2 L532.9,118.9 L533.8,120.9 L534.9,123.2 L536.4,125.7 L538.3,128.5 L540.4,131.5 L542.9,134.8 L545.6,138.2 L548.6,141.7 L551.8,145.4 L555.2,149.1 L558.9,153.0 L562.6,156.9 L566.5,160.7 L570.6,164.6 L574.6,168.4 L578.7,172.2 L582.9,175.8 L587.0,179.3 L591.0,182.6 L595.0,185.8 L598.8,188.7 L602.5,191.4 L606.0,193.9 L609.3,196.0 L612.4,197.9 L615.3,199.5 L617.8,200.8 L620.1,201.7 L622.1,202.4 L623.7,202.6 L625.1,202.6 L626.0,202.2 L626.6,201.4 L626.9,200.4 L626.8,199.0 L626.3,197.3 L625.5,195.3 L624.4,193.0 L622.8,190.5 L621.0,187.7 L618.9,184.7 L616.4,181.4 L613.7,178.0 L610.7,174.5 L607.5,170.8 L604.0,167.1 L600.4,163.2 L596.6,159.3 L592.7,155.5 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M600.3,153.9 L594.0,147.8 L587.5,141.8 L581.0,135.9 L574.5,130.1 L568.0,124.6 L561.6,119.3 L555.4,114.4 L549.3,109.7 L543.5,105.4 L537.9,101.6 L532.7,98.1 L527.8,95.1 L523.3,92.6 L519.2,90.6 L515.6,89.1 L512.5,88.1 L509.9,87.7 L507.8,87.8 L506.3,88.4 L505.3,89.6 L504.9,91.3 L505.1,93.5 L505.8,96.1 L507.1,99.3 L508.9,102.9 L511.3,106.9 L514.2,111.3 L517.6,116.1 L521.5,121.2 L525.8,126.6 L530.5,132.2 L535.6,138.0 L541.1,143.9 L546.8,150.0 L552.8,156.1 L558.9,162.3 L565.3,168.4 L571.7,174.4 L578.2,180.3 L584.8,186.1 L591.2,191.6 L597.6,196.9 L603.9,201.8 L609.9,206.5 L615.8,210.8 L621.4,214.6 L626.6,218.1 L631.5,221.1 L636.0,223.6 L640.0,225.6 L643.7,227.1 L646.8,228.1 L649.4,228.5 L651.5,228.4 L653.0,227.8 L654.0,226.6 L654.4,224.9 L654.2,222.7 L653.5,220.1 L652.2,216.9 L650.3,213.3 L648.0,209.3 L645.1,204.9 L641.7,200.1 L637.8,195.0 L633.5,189.6 L628.7,184.0 L623.6,178.2 L618.2,172.3 L612.5,166.2 L606.5,160.1 L600.3,153.9 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M610.7,151.8 L601.2,142.7 L591.5,133.6 L581.7,124.8 L572.0,116.1 L562.2,107.9 L552.7,99.9 L543.3,92.5 L534.2,85.5 L525.4,79.1 L517.1,73.3 L509.2,68.1 L501.9,63.6 L495.1,59.9 L489.0,56.9 L483.6,54.6 L478.9,53.1 L475.0,52.5 L471.9,52.6 L469.6,53.6 L468.1,55.3 L467.5,57.8 L467.8,61.1 L468.9,65.2 L470.8,69.9 L473.6,75.3 L477.2,81.3 L481.5,87.9 L486.6,95.1 L492.4,102.7 L498.9,110.8 L506.0,119.2 L513.6,127.9 L521.8,136.8 L530.4,145.9 L539.3,155.1 L548.6,164.4 L558.1,173.5 L567.8,182.6 L577.5,191.4 L587.3,200.1 L597.0,208.3 L606.6,216.3 L616.0,223.7 L625.1,230.7 L633.9,237.1 L642.2,242.9 L650.1,248.1 L657.4,252.6 L664.2,256.3 L670.3,259.3 L675.7,261.6 L680.3,263.1 L684.3,263.7 L687.4,263.6 L689.7,262.6 L691.1,260.9 L691.7,258.4 L691.5,255.1 L690.4,251.0 L688.5,246.3 L685.7,240.9 L682.1,234.9 L677.8,228.3 L672.7,221.1 L666.9,213.5 L660.4,205.4 L653.3,197.0 L645.7,188.3 L637.5,179.4 L628.9,170.3 L620.0,161.1 L610.7,151.8 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M623.5,149.2 L610.1,136.3 L596.4,123.5 L582.6,110.9 L568.8,98.8 L555.0,87.0 L541.5,75.9 L528.2,65.3 L515.3,55.4 L502.9,46.4 L491.1,38.2 L480.0,30.8 L469.6,24.5 L460.1,19.2 L451.5,14.9 L443.8,11.7 L437.2,9.7 L431.7,8.7 L427.3,8.9 L424.0,10.3 L422.0,12.7 L421.1,16.3 L421.5,21.0 L423.0,26.7 L425.7,33.4 L429.6,41.0 L434.7,49.5 L440.9,58.9 L448.1,69.0 L456.3,79.8 L465.4,91.2 L475.5,103.1 L486.3,115.4 L497.8,128.0 L509.9,140.9 L522.6,153.9 L535.7,167.0 L549.2,179.9 L562.9,192.7 L576.7,205.3 L590.5,217.4 L604.2,229.2 L617.8,240.3 L631.1,250.9 L643.9,260.8 L656.3,269.8 L668.1,278.0 L679.3,285.4 L689.6,291.7 L699.2,297.0 L707.8,301.3 L715.4,304.5 L722.1,306.5 L727.6,307.5 L732.0,307.3 L735.2,305.9 L737.3,303.5 L738.2,299.9 L737.8,295.2 L736.3,289.5 L733.5,282.8 L729.6,275.2 L724.6,266.7 L718.4,257.3 L711.2,247.2 L703.0,236.4 L693.8,225.0 L683.8,213.1 L673.0,200.8 L661.5,188.2 L649.3,175.3 L636.7,162.3 L623.5,149.2 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M638.2,146.3 L620.2,129.0 L602.0,111.9 L583.6,95.2 L565.2,79.0 L546.8,63.4 L528.8,48.4 L511.1,34.4 L493.9,21.2 L477.4,9.1 L461.6,-1.8 L446.8,-11.6 L433.0,-20.0 L420.3,-27.1 L408.8,-32.8 L398.6,-37.1 L389.7,-39.8 L382.4,-41.0 L376.5,-40.8 L372.2,-39.0 L369.4,-35.7 L368.3,-30.9 L368.7,-24.7 L370.8,-17.2 L374.4,-8.2 L379.7,2.0 L386.4,13.3 L394.6,25.8 L404.2,39.3 L415.2,53.7 L427.4,68.9 L440.7,84.7 L455.1,101.2 L470.5,118.0 L486.7,135.2 L503.6,152.5 L521.1,169.9 L539.0,187.2 L557.3,204.3 L575.7,221.0 L594.1,237.2 L612.4,252.8 L630.5,267.8 L648.2,281.8 L665.4,295.0 L681.9,307.1 L697.6,318.0 L712.5,327.8 L726.3,336.2 L739.0,343.3 L750.5,349.0 L760.7,353.3 L769.5,356.0 L776.9,357.2 L782.8,357.0 L787.1,355.2 L789.9,351.9 L791.0,347.1 L790.6,340.9 L788.5,333.4 L784.8,324.4 L779.6,314.2 L772.9,302.9 L764.7,290.4 L755.1,276.9 L744.1,262.5 L731.9,247.3 L718.5,231.5 L704.1,215.0 L688.8,198.2 L672.6,181.0 L655.7,163.7 L638.2,146.3 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M654.3,143.1 L631.4,121.0 L608.2,99.3 L584.7,78.0 L561.2,57.3 L537.8,37.3 L514.8,18.3 L492.2,0.4 L470.3,-16.4 L449.3,-31.8 L429.2,-45.8 L410.3,-58.2 L392.7,-69.0 L376.5,-78.0 L361.8,-85.3 L348.8,-90.7 L337.6,-94.2 L328.2,-95.8 L320.7,-95.4 L315.2,-93.1 L311.7,-89.0 L310.2,-82.9 L310.8,-75.0 L313.4,-65.3 L318.1,-53.9 L324.7,-40.9 L333.3,-26.4 L343.8,-10.5 L356.0,6.7 L370.0,25.0 L385.5,44.4 L402.6,64.6 L420.9,85.5 L440.5,107.0 L461.2,128.9 L482.7,151.0 L505.0,173.1 L527.9,195.2 L551.1,216.9 L574.6,238.2 L598.1,258.9 L621.4,278.9 L644.5,297.9 L667.0,315.8 L688.9,332.6 L710.0,348.0 L730.0,362.0 L749.0,374.4 L766.6,385.2 L782.8,394.2 L797.5,401.5 L810.5,406.9 L821.7,410.4 L831.1,412.0 L838.6,411.6 L844.1,409.3 L847.6,405.2 L849.1,399.1 L848.5,391.2 L845.9,381.5 L841.2,370.1 L834.6,357.1 L826.0,342.6 L815.5,326.7 L803.3,309.5 L789.3,291.2 L773.7,271.8 L756.7,251.6 L738.3,230.7 L718.7,209.2 L698.1,187.3 L676.5,165.2 L654.3,143.1 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M470.9,82.5 L476.9,81.7 L487.0,80.3 L498.7,78.9 L509.6,77.9 L517.6,77.8 L521.5,78.7 L521.1,80.6 L517.4,83.3 L511.7,86.5 L506.0,89.9 L501.8,93.0 L500.3,95.7 L502.0,97.7 L506.6,99.3 L513.3,100.4 L520.9,101.4 L528.1,102.4 L533.8,103.8 L537.4,105.5 L538.8,107.7 L538.3,110.2 L536.7,112.9 L534.8,115.7 L533.6,118.2 L533.6,120.5 L535.1,122.4 L538.0,123.9 L542.0,125.2 L546.5,126.4 L550.7,127.5 L554.3,128.7 L556.7,130.0 L558.0,131.6 L558.2,133.2 L557.9,135.0 L557.3,136.7 L556.9,138.3 L557.1,139.7 L558.0,140.9 L559.6,141.9 L561.8,142.8 L564.2,143.5 L566.5,144.2 L568.4,145.0 L569.8,145.7 L570.6,146.6 L570.9,147.5 L570.8,148.4 L570.5,149.3 L570.4,150.2 L570.5,150.9 L570.9,151.5 L571.7,152.1 L572.7,152.5 L573.9,152.9 L575.0,153.2 L576.0,153.5 L576.7,153.9 L577.1,154.3 L577.2,154.7 L577.2,155.1 L577.0,155.5 L576.9,155.9 L576.8,156.2 L577.0,156.5 L577.3,156.7 L577.8,156.9 L578.3,157.0 L578.8,157.1 L579.3,157.2 L579.6,157.4 L579.7,157.5 L579.8,157.7 L579.7,157.8 L579.5,158.0 L579.4,158.1 L579.3,158.2 L579.3,158.3 L579.5,158.4 L579.6,158.4 L579.8,158.4 L580.1,158.5 L580.3,158.5 L580.4,158.5 L580.4,158.5 L580.4,158.6 L580.3,158.6 L580.2,158.6 L580.1,158.7 L580.0,158.7 L580.0,158.7 L580.0,158.7 L580.1,158.7 L580.2,158.7 L580.2,158.7 L580.3,158.7 L580.4,158.6 L580.4,158.6 L580.3,158.6 L580.3,158.6" fill="none" stroke="#ea580c" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="470.9" cy="82.5" r="4.5" fill="#ea580c"/>
+    <path d="M573.6,158.1 L585.6,158.1 M579.6,152.1 L579.6,164.1" stroke="#0f766e" stroke-width="2.5"/>
+    </g>
+    <text x="411.8" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">15</text>
+    <text x="470.9" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">20</text>
+    <text x="530.0" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">25</text>
+    <text x="589.1" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">30</text>
+    <text x="648.2" y="253" font-size="9.5" fill="#5b6577" text-anchor="middle">35</text>
+    <text x="395" y="243.5" font-size="9.5" fill="#5b6577" text-anchor="end">-10</text>
+    <text x="395" y="191.0" font-size="9.5" fill="#5b6577" text-anchor="end">0</text>
+    <text x="395" y="138.5" font-size="9.5" fill="#5b6577" text-anchor="end">10</text>
+    <text x="395" y="86.0" font-size="9.5" fill="#5b6577" text-anchor="end">20</text>
+    <text x="395" y="33.5" font-size="9.5" fill="#5b6577" text-anchor="end">30</text>
+    <text x="530.0" y="267" font-size="10.5" fill="#1b2333" text-anchor="middle">w (slope)</text>
+    <text x="372" y="135.0" font-size="10.5" fill="#1b2333" text-anchor="middle" transform="rotate(-90 372 135.0)">b</text>
+    <text x="530.0" y="22" font-size="12.5" font-weight="800" fill="#1e3a8a" text-anchor="middle">With momentum (β = 0.9)</text>
+    <text x="180" y="292" font-size="10.5" fill="#1e3a8a" font-weight="700" text-anchor="middle">after 100 steps: MSE 13.9</text>
+    <text x="530" y="292" font-size="10.5" fill="#ea580c" font-weight="700" text-anchor="middle">after 100 steps: MSE 1.28</text>
+  </svg>
+  <figcaption><b>Figure 5.5</b> · 100 steps with the same small learning rate (η = 0.02), from the same start. Plain gradient descent is still far from the bottom (MSE 13.9); with momentum (β = 0.9) the path rolls along the ravine and reaches the minimum (MSE 1.28).</figcaption>
+</figure>
+
+<h3>Adam: a step size for every parameter</h3>
+<p>Different parameters may need different step sizes: some see huge slopes, others tiny ones. <strong>Adam</strong> (short for "adaptive moment estimation", published in 2014) combines momentum with an automatic, per-parameter step size. For each parameter it keeps two running averages: one of its recent slopes (the momentum) and one of its recent squared slopes (how big its slopes usually are). It then divides the first by the square root of the second. Parameters with consistently large slopes get smaller steps; parameters with small slopes get larger ones.</p>
+
+<p>Adam works well with little tuning, which is why it, and its variant AdamW, became the default optimiser for training neural networks, including large language models. Plain SGD with momentum is still widely used, especially for image models.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Momentum and Adam don't change <em>what</em> is being minimised, only <em>how</em> we walk downhill. Same loss, same slopes, smarter steps.</p>
+</div>
+
+<!-- ================= 5.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.6</div>
+  <h1>Making training work in practice</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how feature scaling reshapes the landscape.</li>
+    <li>Use the validation loss to stop training at the right moment.</li>
+  </ul>
+</div>
+
+<h3>Feature scaling makes the bowl round</h3>
+<p>Why was the juice landscape a ravine? Because weight values (1 to 3) are all far from zero, so changing <var>w</var> and changing <var>b</var> have tangled, unequal effects. If we first <strong>centre</strong> the feature (subtract its mean, 2, as in the standardisation of Module 3), the landscape becomes almost round, and gradient descent walks nearly straight to the bottom.</p>
+
+<figure>
+  <svg viewBox="0 0 680 280" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <clipPath id="clip6"><rect x="50" y="30" width="260" height="200"/></clipPath>
+    <rect x="50" y="30" width="260" height="200" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <g clip-path="url(#clip6)">
+    <path d="M234.3,151.1 L232.8,149.8 L231.4,148.5 L230.0,147.3 L228.5,146.0 L227.0,144.9 L225.6,143.7 L224.2,142.7 L222.9,141.7 L221.6,140.8 L220.3,140.0 L219.1,139.2 L218.0,138.6 L217.0,138.1 L216.1,137.6 L215.3,137.3 L214.6,137.1 L214.0,137.0 L213.6,137.0 L213.2,137.2 L213.0,137.4 L212.9,137.8 L213.0,138.2 L213.1,138.8 L213.4,139.5 L213.8,140.2 L214.4,141.1 L215.0,142.0 L215.8,143.1 L216.6,144.1 L217.6,145.3 L218.7,146.5 L219.8,147.7 L221.0,149.0 L222.3,150.3 L223.6,151.6 L225.0,152.9 L226.4,154.2 L227.9,155.5 L229.3,156.7 L230.8,158.0 L232.2,159.1 L233.7,160.3 L235.1,161.3 L236.4,162.3 L237.7,163.2 L239.0,164.0 L240.1,164.8 L241.2,165.4 L242.2,165.9 L243.1,166.4 L244.0,166.7 L244.6,166.9 L245.2,167.0 L245.7,167.0 L246.0,166.8 L246.3,166.6 L246.3,166.2 L246.3,165.8 L246.1,165.2 L245.9,164.5 L245.4,163.8 L244.9,162.9 L244.3,162.0 L243.5,160.9 L242.6,159.9 L241.7,158.7 L240.6,157.5 L239.5,156.3 L238.3,155.0 L237.0,153.7 L235.6,152.4 L234.3,151.1 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M237.7,150.5 L235.2,148.2 L232.7,146.0 L230.2,143.8 L227.7,141.7 L225.1,139.6 L222.7,137.7 L220.2,135.9 L217.9,134.2 L215.6,132.6 L213.5,131.1 L211.4,129.9 L209.6,128.8 L207.8,127.8 L206.2,127.1 L204.8,126.6 L203.6,126.2 L202.6,126.0 L201.8,126.1 L201.2,126.3 L200.9,126.7 L200.7,127.3 L200.8,128.2 L201.0,129.1 L201.5,130.3 L202.3,131.6 L203.2,133.1 L204.3,134.7 L205.6,136.5 L207.1,138.4 L208.8,140.4 L210.6,142.4 L212.6,144.6 L214.7,146.8 L216.9,149.0 L219.2,151.3 L221.6,153.5 L224.1,155.8 L226.6,158.0 L229.1,160.2 L231.6,162.3 L234.1,164.4 L236.6,166.3 L239.0,168.1 L241.4,169.8 L243.6,171.4 L245.8,172.9 L247.8,174.1 L249.7,175.2 L251.5,176.2 L253.0,176.9 L254.4,177.4 L255.6,177.8 L256.6,178.0 L257.5,177.9 L258.0,177.7 L258.4,177.3 L258.6,176.7 L258.5,175.8 L258.2,174.9 L257.7,173.7 L257.0,172.4 L256.1,170.9 L255.0,169.3 L253.7,167.5 L252.2,165.6 L250.5,163.6 L248.7,161.6 L246.7,159.4 L244.6,157.2 L242.4,155.0 L240.0,152.7 L237.7,150.5 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M242.7,149.5 L238.7,145.8 L234.6,142.2 L230.5,138.6 L226.4,135.2 L222.3,131.8 L218.3,128.6 L214.3,125.6 L210.5,122.9 L206.8,120.3 L203.3,117.9 L199.9,115.9 L196.8,114.1 L194.0,112.6 L191.4,111.3 L189.1,110.4 L187.2,109.9 L185.5,109.6 L184.2,109.6 L183.2,110.0 L182.6,110.7 L182.4,111.7 L182.5,113.1 L182.9,114.7 L183.8,116.6 L184.9,118.7 L186.4,121.2 L188.3,123.8 L190.4,126.7 L192.9,129.8 L195.6,133.0 L198.6,136.4 L201.8,139.9 L205.2,143.5 L208.9,147.1 L212.6,150.8 L216.5,154.5 L220.6,158.2 L224.6,161.8 L228.7,165.4 L232.9,168.8 L237.0,172.2 L241.0,175.4 L245.0,178.4 L248.8,181.1 L252.5,183.7 L256.0,186.1 L259.3,188.1 L262.4,189.9 L265.3,191.4 L267.8,192.7 L270.1,193.6 L272.1,194.1 L273.7,194.4 L275.1,194.4 L276.0,194.0 L276.6,193.3 L276.9,192.3 L276.8,190.9 L276.3,189.3 L275.5,187.4 L274.4,185.3 L272.8,182.8 L271.0,180.2 L268.9,177.3 L266.4,174.2 L263.7,171.0 L260.7,167.6 L257.5,164.1 L254.0,160.5 L250.4,156.9 L246.6,153.2 L242.7,149.5 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M250.3,148.0 L244.0,142.2 L237.5,136.5 L231.0,130.8 L224.5,125.4 L218.0,120.1 L211.6,115.1 L205.4,110.3 L199.3,105.9 L193.5,101.8 L187.9,98.1 L182.7,94.9 L177.8,92.0 L173.3,89.6 L169.2,87.7 L165.6,86.3 L162.5,85.4 L159.9,84.9 L157.8,85.0 L156.3,85.6 L155.3,86.7 L154.9,88.3 L155.1,90.4 L155.8,93.0 L157.1,96.0 L158.9,99.4 L161.3,103.3 L164.2,107.5 L167.6,112.0 L171.5,116.8 L175.8,122.0 L180.5,127.3 L185.6,132.8 L191.1,138.5 L196.8,144.3 L202.8,150.1 L208.9,156.0 L215.3,161.8 L221.7,167.5 L228.2,173.2 L234.8,178.6 L241.2,183.9 L247.6,188.9 L253.9,193.7 L259.9,198.1 L265.8,202.2 L271.4,205.9 L276.6,209.1 L281.5,212.0 L286.0,214.4 L290.0,216.3 L293.7,217.7 L296.8,218.6 L299.4,219.1 L301.5,219.0 L303.0,218.4 L304.0,217.3 L304.4,215.7 L304.2,213.6 L303.5,211.0 L302.2,208.0 L300.3,204.6 L298.0,200.7 L295.1,196.5 L291.7,192.0 L287.8,187.2 L283.5,182.0 L278.7,176.7 L273.6,171.2 L268.2,165.5 L262.5,159.7 L256.5,153.9 L250.3,148.0 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M260.7,146.0 L251.2,137.3 L241.5,128.7 L231.7,120.2 L222.0,112.0 L212.2,104.1 L202.7,96.6 L193.3,89.5 L184.2,82.9 L175.4,76.8 L167.1,71.2 L159.2,66.3 L151.9,62.0 L145.1,58.4 L139.0,55.6 L133.6,53.4 L128.9,52.0 L125.0,51.4 L121.9,51.6 L119.6,52.5 L118.1,54.1 L117.5,56.5 L117.8,59.6 L118.9,63.5 L120.8,68.0 L123.6,73.1 L127.2,78.9 L131.5,85.2 L136.6,92.0 L142.4,99.3 L148.9,106.9 L156.0,115.0 L163.6,123.2 L171.8,131.8 L180.4,140.4 L189.3,149.2 L198.6,158.0 L208.1,166.7 L217.8,175.3 L227.5,183.8 L237.3,192.0 L247.0,199.9 L256.6,207.4 L266.0,214.5 L275.1,221.1 L283.9,227.2 L292.2,232.8 L300.1,237.7 L307.4,242.0 L314.2,245.6 L320.3,248.4 L325.7,250.6 L330.3,252.0 L334.3,252.6 L337.4,252.4 L339.7,251.5 L341.1,249.9 L341.7,247.5 L341.5,244.4 L340.4,240.5 L338.5,236.0 L335.7,230.9 L332.1,225.1 L327.8,218.8 L322.7,212.0 L316.9,204.7 L310.4,197.1 L303.3,189.0 L295.7,180.8 L287.5,172.2 L278.9,163.6 L270.0,154.8 L260.7,146.0 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M273.5,143.6 L260.1,131.2 L246.4,119.0 L232.6,107.1 L218.8,95.5 L205.0,84.3 L191.5,73.7 L178.2,63.6 L165.3,54.2 L152.9,45.6 L141.1,37.8 L130.0,30.8 L119.6,24.8 L110.1,19.7 L101.5,15.6 L93.8,12.6 L87.2,10.6 L81.7,9.8 L77.3,9.9 L74.0,11.2 L72.0,13.6 L71.1,17.0 L71.5,21.4 L73.0,26.8 L75.7,33.2 L79.6,40.5 L84.7,48.6 L90.9,57.5 L98.1,67.1 L106.3,77.4 L115.4,88.3 L125.5,99.6 L136.3,111.3 L147.8,123.4 L159.9,135.6 L172.6,148.0 L185.7,160.4 L199.2,172.8 L212.9,185.0 L226.7,196.9 L240.5,208.5 L254.2,219.7 L267.8,230.3 L281.1,240.4 L293.9,249.8 L306.3,258.4 L318.1,266.2 L329.3,273.2 L339.6,279.2 L349.2,284.3 L357.8,288.4 L365.4,291.4 L372.1,293.4 L377.6,294.2 L382.0,294.1 L385.2,292.8 L387.3,290.4 L388.2,287.0 L387.8,282.6 L386.3,277.2 L383.5,270.8 L379.6,263.5 L374.6,255.4 L368.4,246.5 L361.2,236.9 L353.0,226.6 L343.8,215.7 L333.8,204.4 L323.0,192.7 L311.5,180.6 L299.3,168.4 L286.7,156.0 L273.5,143.6 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M288.2,140.8 L270.2,124.3 L252.0,108.0 L233.6,92.1 L215.2,76.7 L196.8,61.8 L178.8,47.6 L161.1,34.2 L143.9,21.6 L127.4,10.1 L111.6,-0.3 L96.8,-9.6 L83.0,-17.6 L70.3,-24.4 L58.8,-29.8 L48.6,-33.9 L39.7,-36.5 L32.4,-37.7 L26.5,-37.4 L22.2,-35.7 L19.4,-32.6 L18.3,-28.0 L18.7,-22.1 L20.8,-14.9 L24.4,-6.4 L29.7,3.3 L36.4,14.1 L44.6,26.0 L54.2,38.9 L65.2,52.6 L77.4,67.0 L90.7,82.1 L105.1,97.8 L120.5,113.8 L136.7,130.2 L153.6,146.7 L171.1,163.2 L189.0,179.7 L207.3,196.0 L225.7,211.9 L244.1,227.3 L262.4,242.2 L280.5,256.4 L298.2,269.8 L315.4,282.4 L331.9,293.9 L347.6,304.3 L362.5,313.6 L376.3,321.6 L389.0,328.4 L400.5,333.8 L410.7,337.9 L419.5,340.5 L426.9,341.7 L432.8,341.4 L437.1,339.7 L439.9,336.6 L441.0,332.0 L440.6,326.1 L438.5,318.9 L434.8,310.4 L429.6,300.7 L422.9,289.9 L414.7,278.0 L405.1,265.1 L394.1,251.4 L381.9,237.0 L368.5,221.9 L354.1,206.2 L338.8,190.2 L322.6,173.8 L305.7,157.3 L288.2,140.8 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M304.3,137.7 L281.4,116.7 L258.2,96.0 L234.7,75.7 L211.2,56.0 L187.8,37.0 L164.8,18.9 L142.2,1.8 L120.3,-14.2 L99.3,-28.9 L79.2,-42.2 L60.3,-54.0 L42.7,-64.3 L26.5,-72.9 L11.8,-79.8 L-1.2,-84.9 L-12.4,-88.3 L-21.8,-89.8 L-29.3,-89.4 L-34.8,-87.3 L-38.3,-83.3 L-39.8,-77.5 L-39.2,-70.0 L-36.6,-60.8 L-31.9,-49.9 L-25.3,-37.6 L-16.7,-23.7 L-6.2,-8.6 L6.0,7.8 L20.0,25.2 L35.5,43.7 L52.6,62.9 L70.9,82.9 L90.5,103.3 L111.2,124.2 L132.7,145.2 L155.0,166.3 L177.9,187.3 L201.1,208.0 L224.6,228.3 L248.1,248.0 L271.4,267.0 L294.5,285.1 L317.0,302.2 L338.9,318.2 L360.0,332.9 L380.0,346.2 L399.0,358.0 L416.6,368.3 L432.8,376.9 L447.5,383.8 L460.5,388.9 L471.7,392.3 L481.1,393.8 L488.6,393.4 L494.1,391.3 L497.6,387.3 L499.1,381.5 L498.5,374.0 L495.9,364.8 L491.2,353.9 L484.6,341.6 L476.0,327.7 L465.5,312.6 L453.3,296.2 L439.3,278.8 L423.7,260.3 L406.7,241.1 L388.3,221.1 L368.7,200.7 L348.1,179.8 L326.5,158.8 L304.3,137.7 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M120.9,80.0 L150.7,76.0 L149.9,77.8 L151.5,79.2 L153.0,80.5 L154.4,81.8 L155.8,83.1 L157.2,84.4 L158.5,85.7 L159.8,86.9 L161.1,88.1 L162.4,89.3 L163.6,90.4 L164.8,91.6 L166.0,92.7 L167.2,93.8 L168.4,94.9 L169.5,95.9 L170.6,97.0 L171.7,98.0 L172.8,99.0" fill="none" stroke="#ea580c" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="120.9" cy="80.0" r="4.5" fill="#ea580c"/>
+    <path d="M223.6,152.0 L235.6,152.0 M229.6,146.0 L229.6,158.0" stroke="#0f766e" stroke-width="2.5"/>
+    </g>
+    <text x="61.8" y="243" font-size="9.5" fill="#5b6577" text-anchor="middle">15</text>
+    <text x="120.9" y="243" font-size="9.5" fill="#5b6577" text-anchor="middle">20</text>
+    <text x="180.0" y="243" font-size="9.5" fill="#5b6577" text-anchor="middle">25</text>
+    <text x="239.1" y="243" font-size="9.5" fill="#5b6577" text-anchor="middle">30</text>
+    <text x="298.2" y="243" font-size="9.5" fill="#5b6577" text-anchor="middle">35</text>
+    <text x="45" y="233.5" font-size="9.5" fill="#5b6577" text-anchor="end">-10</text>
+    <text x="45" y="183.5" font-size="9.5" fill="#5b6577" text-anchor="end">0</text>
+    <text x="45" y="133.5" font-size="9.5" fill="#5b6577" text-anchor="end">10</text>
+    <text x="45" y="83.5" font-size="9.5" fill="#5b6577" text-anchor="end">20</text>
+    <text x="45" y="33.5" font-size="9.5" fill="#5b6577" text-anchor="end">30</text>
+    <text x="180.0" y="257" font-size="10.5" fill="#1b2333" text-anchor="middle">w (slope)</text>
+    <text x="22" y="130.0" font-size="10.5" fill="#1b2333" text-anchor="middle" transform="rotate(-90 22 130.0)">b</text>
+    <text x="180.0" y="22" font-size="12.5" font-weight="800" fill="#1e3a8a" text-anchor="middle">Raw weight: a ravine</text>
+    <clipPath id="clip7"><rect x="400" y="30" width="260" height="200"/></clipPath>
+    <rect x="400" y="30" width="260" height="200" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <g clip-path="url(#clip7)">
+    <path d="M579.6,122.9 L578.6,123.0 L577.6,123.0 L576.6,123.2 L575.6,123.4 L574.6,123.6 L573.7,123.9 L572.9,124.2 L572.0,124.6 L571.3,125.0 L570.6,125.5 L570.0,125.9 L569.4,126.5 L568.9,127.0 L568.5,127.6 L568.2,128.2 L568.0,128.8 L567.9,129.4 L567.8,130.0 L567.9,130.6 L568.0,131.2 L568.2,131.8 L568.5,132.4 L568.9,133.0 L569.4,133.5 L570.0,134.1 L570.6,134.5 L571.3,135.0 L572.0,135.4 L572.9,135.8 L573.7,136.1 L574.6,136.4 L575.6,136.6 L576.6,136.8 L577.6,137.0 L578.6,137.0 L579.6,137.1 L580.7,137.0 L581.7,137.0 L582.7,136.8 L583.7,136.6 L584.6,136.4 L585.5,136.1 L586.4,135.8 L587.2,135.4 L588.0,135.0 L588.7,134.5 L589.3,134.1 L589.9,133.5 L590.3,133.0 L590.7,132.4 L591.1,131.8 L591.3,131.2 L591.4,130.6 L591.5,130.0 L591.4,129.4 L591.3,128.8 L591.1,128.2 L590.7,127.6 L590.3,127.0 L589.9,126.5 L589.3,125.9 L588.7,125.5 L588.0,125.0 L587.2,124.6 L586.4,124.2 L585.5,123.9 L584.6,123.6 L583.7,123.4 L582.7,123.2 L581.7,123.0 L580.7,123.0 L579.6,122.9 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M579.6,117.8 L577.9,117.8 L576.1,117.9 L574.3,118.2 L572.6,118.5 L571.0,118.9 L569.4,119.4 L567.9,120.0 L566.5,120.6 L565.2,121.3 L564.0,122.1 L562.9,123.0 L561.9,123.9 L561.1,124.8 L560.4,125.8 L559.9,126.8 L559.5,127.9 L559.2,128.9 L559.2,130.0 L559.2,131.1 L559.5,132.1 L559.9,133.2 L560.4,134.2 L561.1,135.2 L561.9,136.1 L562.9,137.0 L564.0,137.9 L565.2,138.7 L566.5,139.4 L567.9,140.0 L569.4,140.6 L571.0,141.1 L572.6,141.5 L574.3,141.8 L576.1,142.1 L577.9,142.2 L579.6,142.2 L581.4,142.2 L583.2,142.1 L584.9,141.8 L586.6,141.5 L588.3,141.1 L589.9,140.6 L591.4,140.0 L592.8,139.4 L594.1,138.7 L595.3,137.9 L596.4,137.0 L597.4,136.1 L598.2,135.2 L598.9,134.2 L599.4,133.2 L599.8,132.1 L600.0,131.1 L600.1,130.0 L600.0,128.9 L599.8,127.9 L599.4,126.8 L598.9,125.8 L598.2,124.8 L597.4,123.9 L596.4,123.0 L595.3,122.1 L594.1,121.3 L592.8,120.6 L591.4,120.0 L589.9,119.4 L588.3,118.9 L586.6,118.5 L584.9,118.2 L583.2,117.9 L581.4,117.8 L579.6,117.8 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M579.6,110.0 L576.7,110.1 L573.8,110.3 L571.0,110.7 L568.2,111.2 L565.5,111.9 L562.9,112.7 L560.5,113.6 L558.1,114.7 L556.0,115.9 L554.0,117.1 L552.3,118.5 L550.7,120.0 L549.3,121.5 L548.2,123.2 L547.3,124.8 L546.7,126.5 L546.3,128.3 L546.2,130.0 L546.3,131.7 L546.7,133.5 L547.3,135.2 L548.2,136.8 L549.3,138.5 L550.7,140.0 L552.3,141.5 L554.0,142.9 L556.0,144.1 L558.1,145.3 L560.5,146.4 L562.9,147.3 L565.5,148.1 L568.2,148.8 L571.0,149.3 L573.8,149.7 L576.7,149.9 L579.6,150.0 L582.5,149.9 L585.4,149.7 L588.3,149.3 L591.1,148.8 L593.8,148.1 L596.3,147.3 L598.8,146.4 L601.1,145.3 L603.3,144.1 L605.2,142.9 L607.0,141.5 L608.6,140.0 L609.9,138.5 L611.0,136.8 L611.9,135.2 L612.6,133.5 L612.9,131.7 L613.1,130.0 L612.9,128.3 L612.6,126.5 L611.9,124.8 L611.0,123.2 L609.9,121.5 L608.6,120.0 L607.0,118.5 L605.2,117.1 L603.3,115.9 L601.1,114.7 L598.8,113.6 L596.3,112.7 L593.8,111.9 L591.1,111.2 L588.3,110.7 L585.4,110.3 L582.5,110.1 L579.6,110.0 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M579.6,98.4 L575.0,98.5 L570.5,98.9 L566.0,99.5 L561.6,100.3 L557.3,101.3 L553.2,102.6 L549.3,104.1 L545.7,105.8 L542.3,107.6 L539.1,109.7 L536.3,111.9 L533.9,114.2 L531.7,116.6 L530.0,119.2 L528.6,121.8 L527.6,124.5 L527.0,127.2 L526.8,130.0 L527.0,132.8 L527.6,135.5 L528.6,138.2 L530.0,140.8 L531.7,143.4 L533.9,145.8 L536.3,148.1 L539.1,150.3 L542.3,152.4 L545.7,154.2 L549.3,155.9 L553.2,157.4 L557.3,158.7 L561.6,159.7 L566.0,160.5 L570.5,161.1 L575.0,161.5 L579.6,161.6 L584.2,161.5 L588.8,161.1 L593.3,160.5 L597.7,159.7 L602.0,158.7 L606.1,157.4 L610.0,155.9 L613.6,154.2 L617.0,152.4 L620.1,150.3 L622.9,148.1 L625.4,145.8 L627.5,143.4 L629.3,140.8 L630.7,138.2 L631.7,135.5 L632.3,132.8 L632.5,130.0 L632.3,127.2 L631.7,124.5 L630.7,121.8 L629.3,119.2 L627.5,116.6 L625.4,114.2 L622.9,111.9 L620.1,109.7 L617.0,107.6 L613.6,105.8 L610.0,104.1 L606.1,102.6 L602.0,101.3 L597.7,100.3 L593.3,99.5 L588.8,98.9 L584.2,98.5 L579.6,98.4 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M579.6,82.6 L572.7,82.7 L565.9,83.3 L559.1,84.2 L552.5,85.4 L546.1,87.0 L540.0,88.9 L534.2,91.1 L528.7,93.7 L523.6,96.5 L518.9,99.5 L514.7,102.8 L511.0,106.3 L507.8,110.0 L505.1,113.8 L503.1,117.7 L501.6,121.8 L500.7,125.9 L500.4,130.0 L500.7,134.1 L501.6,138.2 L503.1,142.3 L505.1,146.2 L507.8,150.0 L511.0,153.7 L514.7,157.2 L518.9,160.5 L523.6,163.5 L528.7,166.3 L534.2,168.9 L540.0,171.1 L546.1,173.0 L552.5,174.6 L559.1,175.8 L565.9,176.7 L572.7,177.3 L579.6,177.4 L586.5,177.3 L593.4,176.7 L600.2,175.8 L606.8,174.6 L613.1,173.0 L619.3,171.1 L625.1,168.9 L630.6,166.3 L635.7,163.5 L640.4,160.5 L644.6,157.2 L648.3,153.7 L651.5,150.0 L654.1,146.2 L656.2,142.3 L657.7,138.2 L658.6,134.1 L658.9,130.0 L658.6,125.9 L657.7,121.8 L656.2,117.7 L654.1,113.8 L651.5,110.0 L648.3,106.3 L644.6,102.8 L640.4,99.5 L635.7,96.5 L630.6,93.7 L625.1,91.1 L619.3,88.9 L613.1,87.0 L606.8,85.4 L600.2,84.2 L593.4,83.3 L586.5,82.7 L579.6,82.6 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M579.6,62.9 L569.9,63.2 L560.2,63.9 L550.6,65.2 L541.3,67.0 L532.3,69.2 L523.6,71.9 L515.3,75.0 L507.6,78.6 L500.4,82.6 L493.7,86.9 L487.8,91.5 L482.5,96.5 L478.0,101.6 L474.3,107.1 L471.3,112.6 L469.2,118.4 L467.9,124.2 L467.5,130.0 L467.9,135.8 L469.2,141.6 L471.3,147.4 L474.3,152.9 L478.0,158.4 L482.5,163.5 L487.8,168.5 L493.7,173.1 L500.4,177.4 L507.6,181.4 L515.3,185.0 L523.6,188.1 L532.3,190.8 L541.3,193.0 L550.6,194.8 L560.2,196.1 L569.9,196.8 L579.6,197.1 L589.4,196.8 L599.1,196.1 L608.7,194.8 L618.0,193.0 L627.0,190.8 L635.7,188.1 L643.9,185.0 L651.7,181.4 L658.9,177.4 L665.5,173.1 L671.5,168.5 L676.7,163.5 L681.2,158.4 L685.0,152.9 L687.9,147.4 L690.1,141.6 L691.3,135.8 L691.8,130.0 L691.3,124.2 L690.1,118.4 L687.9,112.6 L685.0,107.1 L681.2,101.6 L676.7,96.5 L671.5,91.5 L665.5,86.9 L658.9,82.6 L651.7,78.6 L643.9,75.0 L635.7,71.9 L627.0,69.2 L618.0,67.0 L608.7,65.2 L599.1,63.9 L589.4,63.2 L579.6,62.9 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M579.6,40.6 L566.6,40.9 L553.7,41.9 L540.9,43.6 L528.5,46.0 L516.5,48.9 L504.9,52.5 L493.9,56.7 L483.5,61.5 L473.9,66.8 L465.1,72.5 L457.2,78.7 L450.2,85.3 L444.2,92.2 L439.2,99.4 L435.2,106.9 L432.4,114.5 L430.7,122.2 L430.1,130.0 L430.7,137.8 L432.4,145.5 L435.2,153.1 L439.2,160.6 L444.2,167.8 L450.2,174.7 L457.2,181.3 L465.1,187.5 L473.9,193.2 L483.5,198.5 L493.9,203.3 L504.9,207.5 L516.5,211.1 L528.5,214.0 L540.9,216.4 L553.7,218.1 L566.6,219.1 L579.6,219.4 L592.7,219.1 L605.6,218.1 L618.3,216.4 L630.8,214.0 L642.8,211.1 L654.4,207.5 L665.4,203.3 L675.7,198.5 L685.3,193.2 L694.2,187.5 L702.1,181.3 L709.1,174.7 L715.1,167.8 L720.1,160.6 L724.0,153.1 L726.9,145.5 L728.6,137.8 L729.1,130.0 L728.6,122.2 L726.9,114.5 L724.0,106.9 L720.1,99.4 L715.1,92.2 L709.1,85.3 L702.1,78.7 L694.2,72.5 L685.3,66.8 L675.7,61.5 L665.4,56.7 L654.4,52.5 L642.8,48.9 L630.8,46.0 L618.3,43.6 L605.6,41.9 L592.7,40.9 L579.6,40.6 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M579.6,16.0 L563.0,16.4 L546.5,17.7 L530.3,19.9 L514.5,22.9 L499.1,26.7 L484.4,31.3 L470.3,36.6 L457.1,42.7 L444.9,49.4 L433.7,56.7 L423.5,64.6 L414.6,73.0 L406.9,81.8 L400.6,91.0 L395.6,100.5 L392.0,110.2 L389.8,120.1 L389.1,130.0 L389.8,139.9 L392.0,149.8 L395.6,159.5 L400.6,169.0 L406.9,178.2 L414.6,187.0 L423.5,195.4 L433.7,203.3 L444.9,210.6 L457.1,217.3 L470.3,223.4 L484.4,228.7 L499.1,233.3 L514.5,237.1 L530.3,240.1 L546.5,242.3 L563.0,243.6 L579.6,244.0 L596.2,243.6 L612.7,242.3 L629.0,240.1 L644.8,237.1 L660.2,233.3 L674.9,228.7 L688.9,223.4 L702.1,217.3 L714.4,210.6 L725.6,203.3 L735.7,195.4 L744.7,187.0 L752.3,178.2 L758.7,169.0 L763.7,159.5 L767.3,149.8 L769.5,139.9 L770.2,130.0 L769.5,120.1 L767.3,110.2 L763.7,100.5 L758.7,91.0 L752.3,81.8 L744.7,73.0 L735.7,64.6 L725.6,56.7 L714.4,49.4 L702.1,42.7 L688.9,36.6 L674.9,31.3 L660.2,26.7 L644.8,22.9 L629.0,19.9 L612.7,17.7 L596.2,16.4 L579.6,16.0 Z" fill="none" stroke="#9fb6f7" stroke-width="1.1"/>
+    <path d="M470.9,150.0 L481.8,146.0 L491.6,142.8 L500.4,140.2 L508.3,138.2 L515.4,136.6 L521.9,135.2 L527.6,134.2 L532.8,133.4 L537.5,132.7 L541.7,132.1 L545.5,131.7 L548.9,131.4 L552.0,131.1 L554.8,130.9 L557.3,130.7 L559.5,130.6 L561.5,130.5 L563.3,130.4 L564.9,130.3 L566.4,130.2" fill="none" stroke="#ea580c" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="470.9" cy="150.0" r="4.5" fill="#ea580c"/>
+    <path d="M573.6,130.0 L585.6,130.0 M579.6,124.0 L579.6,136.0" stroke="#0f766e" stroke-width="2.5"/>
+    </g>
+    <text x="411.8" y="243" font-size="9.5" fill="#5b6577" text-anchor="middle">15</text>
+    <text x="470.9" y="243" font-size="9.5" fill="#5b6577" text-anchor="middle">20</text>
+    <text x="530.0" y="243" font-size="9.5" fill="#5b6577" text-anchor="middle">25</text>
+    <text x="589.1" y="243" font-size="9.5" fill="#5b6577" text-anchor="middle">30</text>
+    <text x="648.2" y="243" font-size="9.5" fill="#5b6577" text-anchor="middle">35</text>
+    <text x="395" y="203.5" font-size="9.5" fill="#5b6577" text-anchor="end">50</text>
+    <text x="395" y="153.5" font-size="9.5" fill="#5b6577" text-anchor="end">60</text>
+    <text x="395" y="103.5" font-size="9.5" fill="#5b6577" text-anchor="end">70</text>
+    <text x="395" y="53.5" font-size="9.5" fill="#5b6577" text-anchor="end">80</text>
+    <text x="530.0" y="257" font-size="10.5" fill="#1b2333" text-anchor="middle">w (slope)</text>
+    <text x="372" y="130.0" font-size="10.5" fill="#1b2333" text-anchor="middle" transform="rotate(-90 372 130.0)">b (centred model)</text>
+    <text x="530.0" y="22" font-size="12.5" font-weight="800" fill="#1e3a8a" text-anchor="middle">Centred weight: a round bowl</text>
+  </svg>
+  <figcaption><b>Figure 5.6</b> · The same juice data, 20 steps of gradient descent with η = 0.1. Left: raw weight, a long ravine. Right: centred weight (weight − 2), a round bowl; the path goes almost straight to the bottom.</figcaption>
+</figure>
+
+<p>This is the deeper reason behind Module 3's advice to scale features: it is not only fair to every feature, it makes learning much faster and more stable.</p>
+
+<h3>Starting points: initialisation</h3>
+<p>Gradient descent needs a starting point. For linear and logistic regression, starting at zero is fine. Neural networks must start from <strong>small random values</strong> (often drawn from a bell curve, Module 2): if every weight started equal, every unit would learn the same thing. You will see why in Module 7.</p>
+
+<h3>When to stop: early stopping</h3>
+<p>The training loss usually keeps going down for as long as you train. But after a while the model starts memorising the training examples, and its error on new data rises again: <strong>overfitting</strong> (Module 3). So we watch the <strong>validation loss</strong> during training, and keep the parameters from the moment it was lowest. This is called <strong>early stopping</strong>.</p>
+
+<figure>
+  <svg viewBox="0 0 640 260" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <line x1="60" y1="220" x2="585" y2="220" stroke="#1b2333" stroke-width="1.5"/><line x1="60" y1="220" x2="60" y2="20" stroke="#1b2333" stroke-width="1.5"/>
+    <text x="322" y="248" font-size="11" text-anchor="middle">epoch</text>
+    <text x="40" y="120" font-size="11" text-anchor="middle" transform="rotate(-90 40 120)">loss</text>
+    <path d="M60.0,30.0 L65.2,39.0 L70.4,47.6 L75.6,55.7 L80.8,63.3 L86.0,70.6 L91.2,77.4 L96.4,83.9 L101.6,90.0 L106.8,95.8 L112.0,101.3 L117.2,106.5 L122.4,111.4 L127.6,116.0 L132.8,120.4 L138.0,124.5 L143.2,128.5 L148.4,132.2 L153.6,135.7 L158.8,139.0 L164.0,142.2 L169.2,145.1 L174.4,147.9 L179.6,150.6 L184.8,153.1 L190.0,155.5 L195.2,157.8 L200.4,159.9 L205.6,161.9 L210.8,163.8 L216.0,165.6 L221.2,167.3 L226.4,168.9 L231.6,170.5 L236.8,171.9 L242.0,173.3 L247.2,174.6 L252.4,175.8 L257.6,177.0 L262.8,178.0 L268.0,179.1 L273.2,180.1 L278.4,181.0 L283.6,181.9 L288.8,182.7 L294.0,183.5 L299.2,184.2 L304.4,184.9 L309.6,185.6 L314.8,186.2 L320.0,186.8 L325.2,187.4 L330.4,187.9 L335.6,188.4 L340.8,188.9 L346.0,189.3 L351.2,189.8 L356.4,190.2 L361.6,190.5 L366.8,190.9 L372.0,191.2 L377.2,191.6 L382.4,191.9 L387.6,192.2 L392.8,192.4 L398.0,192.7 L403.2,192.9 L408.4,193.2 L413.6,193.4 L418.8,193.6 L424.0,193.8 L429.2,194.0 L434.4,194.1 L439.6,194.3 L444.8,194.5 L450.0,194.6 L455.2,194.7 L460.4,194.9 L465.6,195.0 L470.8,195.1 L476.0,195.2 L481.2,195.3 L486.4,195.4 L491.6,195.5 L496.8,195.6 L502.0,195.7 L507.2,195.8 L512.4,195.9 L517.6,195.9 L522.8,196.0 L528.0,196.1 L533.2,196.1 L538.4,196.2 L543.6,196.2 L548.8,196.3 L554.0,196.3 L559.2,196.4 L564.4,196.4 L569.6,196.5 L574.8,196.5 L580.0,196.6" fill="none" stroke="#1e3a8a" stroke-width="2.5"/>
+    <path d="M60.0,20.5 L65.2,30.3 L70.4,39.5 L75.6,48.0 L80.8,55.9 L86.0,63.3 L91.2,70.2 L96.4,76.6 L101.6,82.5 L106.8,88.1 L112.0,93.2 L117.2,98.0 L122.4,102.5 L127.6,106.7 L132.8,110.6 L138.0,114.2 L143.2,117.6 L148.4,120.7 L153.6,123.6 L158.8,126.3 L164.0,128.8 L169.2,131.2 L174.4,133.4 L179.6,135.4 L184.8,137.3 L190.0,139.1 L195.2,140.8 L200.4,142.3 L205.6,143.7 L210.8,145.0 L216.0,146.3 L221.2,146.8 L226.4,147.0 L231.6,147.2 L236.8,147.2 L242.0,147.1 L247.2,146.9 L252.4,146.6 L257.6,146.3 L262.8,145.9 L268.0,145.4 L273.2,144.9 L278.4,144.3 L283.6,143.7 L288.8,143.0 L294.0,142.3 L299.2,141.5 L304.4,140.7 L309.6,139.9 L314.8,139.0 L320.0,138.1 L325.2,137.2 L330.4,136.3 L335.6,135.3 L340.8,134.3 L346.0,133.3 L351.2,132.2 L356.4,131.1 L361.6,130.0 L366.8,128.9 L372.0,127.8 L377.2,126.7 L382.4,125.5 L387.6,124.3 L392.8,123.2 L398.0,122.0 L403.2,120.7 L408.4,119.5 L413.6,118.3 L418.8,117.0 L424.0,115.8 L429.2,114.5 L434.4,113.2 L439.6,112.0 L444.8,110.7 L450.0,109.4 L455.2,108.1 L460.4,106.7 L465.6,105.4 L470.8,104.1 L476.0,102.7 L481.2,101.4 L486.4,100.0 L491.6,98.7 L496.8,97.3 L502.0,96.0 L507.2,94.6 L512.4,93.2 L517.6,91.8 L522.8,90.4 L528.0,89.0 L533.2,87.6 L538.4,86.2 L543.6,84.8 L548.8,83.4 L554.0,82.0 L559.2,80.6 L564.4,79.1 L569.6,77.7 L574.8,76.3 L580.0,74.8" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+    <line x1="236.8" y1="25" x2="236.8" y2="220" stroke="#0f766e" stroke-width="2" stroke-dasharray="5 3"/>
+    <text x="242.8" y="40" font-size="11" font-weight="700" fill="#0f766e">stop here: best validation loss</text>
+    <text x="580.0" y="212.6" font-size="11" font-weight="700" fill="#1e3a8a" text-anchor="end">training loss</text>
+    <text x="580.0" y="66.8" font-size="11" font-weight="700" fill="#ea580c" text-anchor="end">validation loss</text>
+    <text x="476.0" y="77.5" font-size="10.5" fill="#c62828" text-anchor="middle">overfitting zone</text>
+    <text x="60.0" y="234" font-size="9.5" fill="#5b6577" text-anchor="middle">0</text>
+    <text x="164.0" y="234" font-size="9.5" fill="#5b6577" text-anchor="middle">20</text>
+    <text x="268.0" y="234" font-size="9.5" fill="#5b6577" text-anchor="middle">40</text>
+    <text x="372.0" y="234" font-size="9.5" fill="#5b6577" text-anchor="middle">60</text>
+    <text x="476.0" y="234" font-size="9.5" fill="#5b6577" text-anchor="middle">80</text>
+    <text x="580.0" y="234" font-size="9.5" fill="#5b6577" text-anchor="middle">100</text>
+  </svg>
+  <figcaption><b>Figure 5.7</b> · Typical learning curves (illustrative). The training loss keeps falling; the validation loss reaches a minimum, then rises as the model overfits. Early stopping keeps the model from the best epoch.</figcaption>
+</figure>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Watching only the training loss. A beautiful, ever-falling training curve can hide a model that is getting worse on new data. Always plot the validation loss next to it.</p>
+</div>
+
+<!-- ================= 5.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.7</div>
+  <h1>Choosing a loss function, and softmax</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Choose between MSE, MAE and cross-entropy for a task.</li>
+    <li>Turn several scores into probabilities with softmax, and compute the multi-class cross-entropy.</li>
+  </ul>
+</div>
+
+<p>The optimiser walks downhill on whatever loss you give it. So the loss is how you tell the model what "good" means. Choose it carefully.</p>
+
+<h3>MSE or MAE?</h3>
+<p>The <strong>mean absolute error</strong> (MAE) averages the size of the errors without squaring. Compare both on five errors where one is an outlier:</p>
+<div class="calc">Errors:  1, 1, 1, 1, 20
+MSE = (1 + 1 + 1 + 1 + 400) ÷ 5 = 80.8   (the outlier is 400 of 404)
+MAE = (1 + 1 + 1 + 1 + 20)  ÷ 5 = 4.8</div>
+<p>With MSE, the single outlier dominates the loss, so training will bend the whole model to reduce it. MAE is more <strong>robust</strong>: it lets the outlier count, but not overwhelm everything. Use MSE when big errors are truly worse; consider MAE when the data contains outliers you can't remove.</p>
+
+<h3>More than two classes: softmax</h3>
+<p>Logistic regression chooses between two classes. What if the fruit can be an apple, an orange <em>or</em> a banana? The model now computes <strong>one score per class</strong> (one weighted sum each), and the <strong>softmax</strong> function turns the scores into probabilities that add up to 1: raise <var>e</var> to the power of each score, then divide each by the total.</p>
+
+<div class="formula"><var>p</var><sub><var>k</var></sub> = <var>e</var><sup><var>z</var><sub><var>k</var></sub></sup> ÷ (<var>e</var><sup><var>z</var><sub>1</sub></sup> + <var>e</var><sup><var>z</var><sub>2</sub></sup> + … )<span class="note">bigger scores get bigger probabilities; all probabilities are positive and sum to 1</span></div>
+
+<div class="calc">Scores:   orange 2.0   apple 1.0   banana 0.1
+e^score:  7.39         2.72        1.11        total = 11.21
+softmax:  0.66         0.24        0.10        (sum = 1)</div>
+
+<figure>
+  <svg viewBox="0 0 640 220" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <text x="150" y="18" font-size="12.5" font-weight="800" fill="#1e3a8a" text-anchor="middle">Scores z</text>
+    <text x="490" y="18" font-size="12.5" font-weight="800" fill="#1e3a8a" text-anchor="middle">Softmax probabilities</text>
+    <path d="M290,110 L350,110" stroke="#1b2333" stroke-width="2.5"/><path d="M342,102 L352,110 L342,118" fill="none" stroke="#1b2333" stroke-width="2.5"/>
+    <text x="320" y="96" font-size="10.5" fill="#5b6577" text-anchor="middle">softmax</text>
+    <text x="70" y="60" font-size="11.5" text-anchor="end" font-weight="700">orange</text><rect x="80" y="44" width="180.0" height="24" rx="3" fill="#f59e0b"/><text x="266.0" y="61" font-size="11.5" font-weight="700">2.0</text>
+    <text x="410" y="60" font-size="11.5" text-anchor="end" font-weight="700">orange</text><rect x="420" y="44" width="171.3" height="24" rx="3" fill="#f59e0b"/><text x="597.3" y="61" font-size="11.5" font-weight="700">0.66</text>
+    <text x="70" y="112" font-size="11.5" text-anchor="end" font-weight="700">apple</text><rect x="80" y="96" width="90.0" height="24" rx="3" fill="#c62828"/><text x="176.0" y="113" font-size="11.5" font-weight="700">1.0</text>
+    <text x="410" y="112" font-size="11.5" text-anchor="end" font-weight="700">apple</text><rect x="420" y="96" width="63.0" height="24" rx="3" fill="#c62828"/><text x="489.0" y="113" font-size="11.5" font-weight="700">0.24</text>
+    <text x="70" y="164" font-size="11.5" text-anchor="end" font-weight="700">banana</text><rect x="80" y="148" width="9.0" height="24" rx="3" fill="#eab308"/><text x="95.0" y="165" font-size="11.5" font-weight="700">0.1</text>
+    <text x="410" y="164" font-size="11.5" text-anchor="end" font-weight="700">banana</text><rect x="420" y="148" width="25.6" height="24" rx="3" fill="#eab308"/><text x="451.6" y="165" font-size="11.5" font-weight="700">0.10</text>
+    <text x="490" y="205" font-size="10.5" fill="#5b6577" text-anchor="middle">all positive, sum = 1</text>
+  </svg>
+  <figcaption><b>Figure 5.8</b> · Softmax turns raw scores (left) into probabilities (right). The order is kept, and the gaps are exaggerated: the top class gets the lion's share.</figcaption>
+</figure>
+
+<p>The loss is the same idea as in Module 4: <strong>−ln(probability given to the true class)</strong>. If this fruit really is an orange, the loss is −ln 0.66 ≈ <strong>0.42</strong>. With two classes, softmax is exactly the sigmoid, so this is a true generalisation of logistic regression. And the slope keeps its beautiful form: for each class, (<var>p</var><sub><var>k</var></sub> − 1 if <var>k</var> is the true class, else <var>p</var><sub><var>k</var></sub>) × input.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Softmax + cross-entropy is everywhere in modern AI. An image classifier choosing among 1,000 objects uses it. A large language model choosing the next word among tens of thousands of possible words uses exactly the same thing (Module 10).</p>
+</div>
+
+<table>
+  <tr><th style="width:30%">Task</th><th>Output</th><th>Usual loss</th></tr>
+  <tr><td>Predict a number</td><td>The number itself</td><td>MSE (or MAE if outliers)</td></tr>
+  <tr><td>Yes / no</td><td>Sigmoid probability</td><td>Binary cross-entropy</td></tr>
+  <tr><td>One of several classes</td><td>Softmax probabilities</td><td>Cross-entropy</td></tr>
+</table>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Scores are cat 1.0, dog 1.0, bird 0.0. Using <var>e</var> ≈ 2.72, compute the softmax probabilities. If the image is a bird, what is the loss? (ln 0.155 ≈ −1.86.)</p>
+</div>
+
+<!-- ================= 5.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.8</div>
+  <h1>Worked example: diagnosing training runs</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Read a learning curve and diagnose the most common training problems.</li>
+    <li>Propose the right fix for each.</li>
+  </ul>
+</div>
+
+<p>Your most useful debugging tool is the <strong>learning curve</strong>: the loss plotted against the training step. Four students trained the same model and sent you their curves. Before reading the diagnosis below each, try to say what went wrong.</p>
+
+<figure>
+  <svg viewBox="0 0 680 400" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <clipPath id="dg0"><rect x="50" y="20" width="270" height="150"/></clipPath>
+    <rect x="50" y="20" width="270" height="150" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <text x="60" y="42" font-size="16" font-weight="800" fill="#1b2333">A</text>
+    <path clip-path="url(#dg0)" d="M50.0,76.2 L54.5,69.2 L59.0,83.9 L63.5,76.1 L68.0,67.7 L72.5,85.6 L77.0,75.9 L81.5,66.2 L86.0,87.3 L90.5,75.6 L95.0,64.7 L99.5,89.1 L104.0,75.2 L108.5,63.3 L113.0,90.9 L117.5,74.8 L122.0,61.9 L126.5,92.7 L131.0,74.4 L135.5,60.6 L140.0,94.6 L144.5,73.8 L149.0,59.3 L153.5,96.4 L158.0,73.2 L162.5,58.0 L167.0,98.3 L171.5,72.6 L176.0,56.8 L180.5,100.2 L185.0,71.9 L189.5,55.6 L194.0,102.1 L198.5,71.1 L203.0,54.5 L207.5,104.1 L212.0,67.0 L216.5,49.3 L221.0,100.7 L225.5,62.5 L230.0,43.7 L234.5,96.8 L239.0,54.0 L243.5,33.0 L248.0,86.2 L252.5,36.9 L257.0,11.4 L261.5,61.7 L266.0,1.8 L270.5,-33.1 L275.0,7.6 L279.5,-71.3 L284.0,-126.4 L288.5,-109.2 L293.0,-225.0 L297.5,-323.0 L302.0,-358.6 L306.5,-549.0 L311.0,-738.1 L315.5,-888.8 L320.0,-1233.6" fill="none" stroke="#1e3a8a" stroke-width="2.2"/>
+    <text x="185.0" y="185" font-size="10" fill="#5b6577" text-anchor="middle">training step →</text>
+    <text x="40" y="95.0" font-size="10" fill="#5b6577" text-anchor="middle" transform="rotate(-90 40 95.0)">loss</text>
+    <clipPath id="dg1"><rect x="380" y="20" width="270" height="150"/></clipPath>
+    <rect x="380" y="20" width="270" height="150" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <text x="390" y="42" font-size="16" font-weight="800" fill="#1b2333">B</text>
+    <path clip-path="url(#dg1)" d="M380.0,52.0 L382.7,51.7 L385.4,52.8 L388.1,52.6 L390.8,53.1 L393.5,55.4 L396.2,56.1 L398.9,54.2 L401.6,56.5 L404.3,57.1 L407.0,55.4 L409.7,57.5 L412.4,57.0 L415.1,58.6 L417.8,58.7 L420.5,60.7 L423.2,59.8 L425.9,59.7 L428.6,61.3 L431.3,61.2 L434.0,62.0 L436.7,64.4 L439.4,62.9 L442.1,63.9 L444.8,65.3 L447.5,66.7 L450.2,64.8 L452.9,66.5 L455.6,66.3 L458.3,66.4 L461.0,67.5 L463.7,67.4 L466.4,69.6 L469.1,68.9 L471.8,70.5 L474.5,69.6 L477.2,70.4 L479.9,73.3 L482.6,73.7 L485.3,74.0 L488.0,72.4 L490.7,74.5 L493.4,74.5 L496.1,76.0 L498.8,76.0 L501.5,76.9 L504.2,77.6 L506.9,77.4 L509.6,78.0 L512.3,77.6 L515.0,78.8 L517.7,78.7 L520.4,79.4 L523.1,79.6 L525.8,81.1 L528.5,83.2 L531.2,81.7 L533.9,81.9 L536.6,82.7 L539.3,84.2 L542.0,84.4 L544.7,86.4 L547.4,85.1 L550.1,86.5 L552.8,87.9 L555.5,89.1 L558.2,87.3 L560.9,87.5 L563.6,90.7 L566.3,89.2 L569.0,90.9 L571.7,92.2 L574.4,92.4 L577.1,91.5 L579.8,91.8 L582.5,94.8 L585.2,93.7 L587.9,95.9 L590.6,94.5 L593.3,96.2 L596.0,95.1 L598.7,95.4 L601.4,97.4 L604.1,96.4 L606.8,99.1 L609.5,100.3 L612.2,99.3 L614.9,101.6 L617.6,101.7 L620.3,101.6 L623.0,101.5 L625.7,103.5 L628.4,104.4 L631.1,102.5 L633.8,104.7 L636.5,103.3 L639.2,104.1 L641.9,106.2 L644.6,106.5 L647.3,106.9 L650.0,107.1" fill="none" stroke="#1e3a8a" stroke-width="2.2"/>
+    <text x="515.0" y="185" font-size="10" fill="#5b6577" text-anchor="middle">training step →</text>
+    <text x="370" y="95.0" font-size="10" fill="#5b6577" text-anchor="middle" transform="rotate(-90 370 95.0)">loss</text>
+    <clipPath id="dg2"><rect x="50" y="215" width="270" height="150"/></clipPath>
+    <rect x="50" y="215" width="270" height="150" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <text x="60" y="237" font-size="16" font-weight="800" fill="#1b2333">C</text>
+    <path clip-path="url(#dg2)" d="M50.0,243.5 L52.7,252.1 L55.4,259.7 L58.1,265.9 L60.8,273.8 L63.5,280.2 L66.2,284.9 L68.9,291.5 L71.6,296.0 L74.3,298.4 L77.0,303.8 L79.7,307.4 L82.4,312.4 L85.1,314.3 L87.8,316.7 L90.5,321.0 L93.2,321.6 L95.9,323.8 L98.6,327.6 L101.3,327.8 L104.0,330.0 L106.7,331.0 L109.4,333.5 L112.1,333.8 L114.8,334.9 L117.5,338.2 L120.2,339.1 L122.9,338.3 L125.6,338.3 L128.3,341.3 L131.0,341.4 L133.7,341.7 L136.4,343.2 L139.1,343.6 L141.8,344.3 L144.5,344.6 L147.2,344.4 L149.9,345.7 L152.6,345.9 L155.3,345.1 L158.0,347.6 L160.7,346.3 L163.4,346.1 L166.1,347.6 L168.8,348.1 L171.5,346.6 L174.2,348.5 L176.9,348.8 L179.6,348.2 L182.3,347.6 L185.0,349.5 L187.7,349.0 L190.4,349.1 L193.1,347.7 L195.8,349.0 L198.5,347.8 L201.2,350.0 L203.9,349.6 L206.6,348.7 L209.3,348.1 L212.0,349.4 L214.7,350.2 L217.4,350.5 L220.1,349.4 L222.8,350.4 L225.5,348.6 L228.2,348.6 L230.9,350.5 L233.6,350.3 L236.3,348.7 L239.0,349.3 L241.7,348.8 L244.4,350.2 L247.1,350.9 L249.8,350.4 L252.5,348.9 L255.2,350.5 L257.9,350.3 L260.6,350.1 L263.3,350.1 L266.0,350.1 L268.7,348.6 L271.4,350.9 L274.1,351.4 L276.8,348.6 L279.5,348.8 L282.2,348.5 L284.9,350.1 L287.6,348.6 L290.3,348.7 L293.0,350.8 L295.7,349.2 L298.4,348.9 L301.1,349.5 L303.8,349.9 L306.5,350.6 L309.2,350.4 L311.9,350.8 L314.6,351.3 L317.3,349.7 L320.0,350.6" fill="none" stroke="#1e3a8a" stroke-width="2.2"/>
+    <path clip-path="url(#dg2)" d="M50.0,239.1 L52.7,249.4 L55.4,254.1 L58.1,261.5 L60.8,267.1 L63.5,272.9 L66.2,278.1 L68.9,284.0 L71.6,290.1 L74.3,292.0 L77.0,297.5 L79.7,300.6 L82.4,302.7 L85.1,306.1 L87.8,309.1 L90.5,310.0 L93.2,313.3 L95.9,316.2 L98.6,318.4 L101.3,318.4 L104.0,321.2 L106.7,321.8 L109.4,324.5 L112.1,326.2 L114.8,326.4 L117.5,326.6 L120.2,329.5 L122.9,328.6 L125.6,329.0 L128.3,330.2 L131.0,330.8 L133.7,333.9 L136.4,332.7 L139.1,332.5 L141.8,335.5 L144.5,335.3 L147.2,335.7 L149.9,335.3 L152.6,336.0 L155.3,336.2 L158.0,335.6 L160.7,338.2 L163.4,338.3 L166.1,338.3 L168.8,338.6 L171.5,338.9 L174.2,336.4 L176.9,336.9 L179.6,339.4 L182.3,338.3 L185.0,339.0 L187.7,339.1 L190.4,339.1 L193.1,338.4 L195.8,338.6 L198.5,339.4 L201.2,340.0 L203.9,339.6 L206.6,340.3 L209.3,339.1 L212.0,338.7 L214.7,339.7 L217.4,340.7 L220.1,340.4 L222.8,339.9 L225.5,339.2 L228.2,338.7 L230.9,340.0 L233.6,338.8 L236.3,339.3 L239.0,339.9 L241.7,340.1 L244.4,339.8 L247.1,339.2 L249.8,340.0 L252.5,339.2 L255.2,339.9 L257.9,340.6 L260.6,339.7 L263.3,339.3 L266.0,341.2 L268.7,340.1 L271.4,340.1 L274.1,338.8 L276.8,338.6 L279.5,340.3 L282.2,338.7 L284.9,339.1 L287.6,340.6 L290.3,340.0 L293.0,341.1 L295.7,339.0 L298.4,339.5 L301.1,338.8 L303.8,339.1 L306.5,339.5 L309.2,339.3 L311.9,339.8 L314.6,341.2 L317.3,339.7 L320.0,341.5" fill="none" stroke="#ea580c" stroke-width="2.2"/>
+    <text x="185.0" y="380" font-size="10" fill="#5b6577" text-anchor="middle">training step →</text>
+    <text x="40" y="290.0" font-size="10" fill="#5b6577" text-anchor="middle" transform="rotate(-90 40 290.0)">loss</text>
+    <clipPath id="dg3"><rect x="380" y="215" width="270" height="150"/></clipPath>
+    <rect x="380" y="215" width="270" height="150" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <text x="390" y="237" font-size="16" font-weight="800" fill="#1b2333">D</text>
+    <path clip-path="url(#dg3)" d="M380.0,246.1 L382.7,252.1 L385.4,261.7 L388.1,268.4 L390.8,274.8 L393.5,278.4 L396.2,286.0 L398.9,291.7 L401.6,294.0 L404.3,300.7 L407.0,302.7 L409.7,307.1 L412.4,310.2 L415.1,313.2 L417.8,317.5 L420.5,319.7 L423.2,324.7 L425.9,325.1 L428.6,328.2 L431.3,329.8 L434.0,333.6 L436.7,333.6 L439.4,334.8 L442.1,339.1 L444.8,339.8 L447.5,340.5 L450.2,341.1 L452.9,344.1 L455.6,345.4 L458.3,346.3 L461.0,346.2 L463.7,346.7 L466.4,348.6 L469.1,349.5 L471.8,350.2 L474.5,351.0 L477.2,351.5 L479.9,353.1 L482.6,352.4 L485.3,351.5 L488.0,353.7 L490.7,353.1 L493.4,355.3 L496.1,354.1 L498.8,354.3 L501.5,354.9 L504.2,355.6 L506.9,356.0 L509.6,355.8 L512.3,355.3 L515.0,357.8 L517.7,358.2 L520.4,356.5 L523.1,356.1 L525.8,357.5 L528.5,357.9 L531.2,357.2 L533.9,359.0 L536.6,358.9 L539.3,359.2 L542.0,358.2 L544.7,359.1 L547.4,359.4 L550.1,358.1 L552.8,357.5 L555.5,359.5 L558.2,358.4 L560.9,359.3 L563.6,358.0 L566.3,358.9 L569.0,359.9 L571.7,360.1 L574.4,360.8 L577.1,359.4 L579.8,359.8 L582.5,360.4 L585.2,359.9 L587.9,360.1 L590.6,358.7 L593.3,360.7 L596.0,358.1 L598.7,359.7 L601.4,359.4 L604.1,359.8 L606.8,358.7 L609.5,358.8 L612.2,359.6 L614.9,359.8 L617.6,359.1 L620.3,358.7 L623.0,360.1 L625.7,359.1 L628.4,358.5 L631.1,359.9 L633.8,360.7 L636.5,360.7 L639.2,359.2 L641.9,359.4 L644.6,358.5 L647.3,358.8 L650.0,360.7" fill="none" stroke="#1e3a8a" stroke-width="2.2"/>
+    <path clip-path="url(#dg3)" d="M380.0,244.7 L382.7,251.0 L385.4,257.2 L388.1,261.1 L390.8,265.7 L393.5,270.2 L396.2,276.5 L398.9,278.6 L401.6,283.8 L404.3,286.9 L407.0,289.0 L409.7,293.8 L412.4,296.3 L415.1,296.5 L417.8,300.3 L420.5,302.2 L423.2,303.3 L425.9,304.8 L428.6,308.4 L431.3,308.8 L434.0,309.8 L436.7,310.9 L439.4,312.9 L442.1,312.8 L444.8,312.6 L447.5,315.2 L450.2,315.6 L452.9,317.6 L455.6,317.8 L458.3,316.5 L461.0,318.0 L463.7,315.5 L466.4,315.1 L469.1,317.3 L471.8,314.4 L474.5,315.7 L477.2,314.1 L479.9,313.8 L482.6,314.7 L485.3,313.1 L488.0,312.6 L490.7,311.7 L493.4,312.7 L496.1,310.7 L498.8,309.5 L501.5,309.8 L504.2,309.6 L506.9,310.3 L509.6,308.5 L512.3,308.3 L515.0,306.6 L517.7,306.1 L520.4,305.7 L523.1,306.2 L525.8,304.2 L528.5,303.5 L531.2,304.2 L533.9,301.4 L536.6,301.4 L539.3,302.3 L542.0,299.2 L544.7,300.8 L547.4,299.5 L550.1,297.7 L552.8,297.3 L555.5,296.7 L558.2,295.7 L560.9,295.6 L563.6,295.3 L566.3,295.0 L569.0,294.6 L571.7,291.9 L574.4,291.0 L577.1,290.9 L579.8,289.6 L582.5,290.0 L585.2,289.6 L587.9,288.5 L590.6,286.3 L593.3,288.0 L596.0,285.9 L598.7,285.9 L601.4,283.6 L604.1,284.1 L606.8,283.4 L609.5,282.5 L612.2,281.3 L614.9,279.9 L617.6,280.4 L620.3,278.2 L623.0,279.6 L625.7,278.4 L628.4,278.2 L631.1,277.4 L633.8,274.6 L636.5,274.0 L639.2,274.9 L641.9,274.2 L644.6,272.7 L647.3,271.0 L650.0,270.0" fill="none" stroke="#ea580c" stroke-width="2.2"/>
+    <text x="515.0" y="380" font-size="10" fill="#5b6577" text-anchor="middle">training step →</text>
+    <text x="370" y="290.0" font-size="10" fill="#5b6577" text-anchor="middle" transform="rotate(-90 370 290.0)">loss</text>
+  </svg>
+  <figcaption><b>Figure 5.9</b> · Four learning curves (illustrative). Blue: training loss. Orange: validation loss.</figcaption>
+</figure>
+
+<table>
+  <tr><th style="width:8%">Run</th><th style="width:30%">What we see</th><th style="width:28%">Diagnosis</th><th>Fix</th></tr>
+  <tr><td><b>A</b></td><td>The loss jumps around, then shoots up.</td><td>Learning rate far too large: divergence (Lesson 5.3).</td><td>Divide the learning rate by 10; consider warm-up.</td></tr>
+  <tr><td><b>B</b></td><td>The loss falls in a straight, gentle slope and is still falling at the end.</td><td>Learning rate too small, or not enough steps.</td><td>Increase the learning rate (×3 or ×10) or train longer; try momentum or Adam.</td></tr>
+  <tr><td><b>C</b></td><td>Both losses fall quickly, then flatten together at a low level.</td><td>Healthy training.</td><td>Nothing. Check once on the test set.</td></tr>
+  <tr><td><b>D</b></td><td>Training loss keeps falling; validation loss turns back up.</td><td>Overfitting (Lesson 5.6).</td><td>Early stopping, more data, regularisation (Module 6).</td></tr>
+</table>
+
+<div class="box key">
+  <div class="label">A debugging recipe</div>
+  <ol>
+    <li><strong>Plot both curves</strong>, training and validation, every time.</li>
+    <li>Loss explodes or turns into NaN → <strong>lower the learning rate</strong>.</li>
+    <li>Loss barely moves → <strong>raise the learning rate</strong>, check the features are scaled, check the slopes aren't zero by mistake.</li>
+    <li>Training good, validation bad → <strong>fight overfitting</strong>.</li>
+    <li>Both bad and flat → <strong>underfitting</strong>: a more flexible model or better features.</li>
+    <li>Sanity check: can the model reach almost zero loss on a <strong>tiny subset</strong> (say 10 examples)? If not, there is a bug.</li>
+  </ol>
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 5</div>
+  <h1>Summary</h1>
+</header>
+
+<ul>
+  <li>Training is <strong>optimisation</strong>: finding the lowest point of the loss landscape. Gradient descent walks downhill one step at a time.</li>
+  <li>Simple models have <strong>convex</strong> bowls; neural networks have <strong>non-convex</strong> landscapes with local minima, plateaus and saddle points.</li>
+  <li>The <strong>learning rate</strong> is the most important hyperparameter: too small is slow, too large zig-zags or diverges. <strong>Schedules</strong> (warm-up, decay) adapt it over time.</li>
+  <li><strong>Mini-batch SGD</strong> estimates the slope from a small random batch: cheap, noisy and effective. An <strong>epoch</strong> is one pass over the data.</li>
+  <li><strong>Momentum</strong> adds memory, speeding up travel along ravines. <strong>Adam</strong> adds a per-parameter step size, and is the default for neural networks.</li>
+  <li><strong>Scaling features</strong> rounds the landscape. <strong>Early stopping</strong> uses the validation loss to stop before overfitting.</li>
+  <li>The loss defines "good": <strong>MSE</strong> or <strong>MAE</strong> for numbers, <strong>cross-entropy</strong> for classes, with <strong>softmax</strong> for more than two classes.</li>
+  <li><strong>Learning curves</strong> are the main tool to diagnose training.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Adam</dt><dd>An optimiser combining momentum with a separate, automatic step size for each parameter.</dd>
+  <dt>Batch size</dt><dd>The number of examples used to estimate the slope at each step.</dd>
+  <dt>Contour map</dt><dd>A top-down drawing of a landscape where each line joins points of equal height (loss).</dd>
+  <dt>Convex</dt><dd>Shaped like a single bowl: any downhill path leads to the one lowest point.</dd>
+  <dt>Divergence</dt><dd>When the loss grows instead of shrinking, usually because the learning rate is too large.</dd>
+  <dt>Early stopping</dt><dd>Keeping the model from the moment the validation loss was lowest.</dd>
+  <dt>Epoch</dt><dd>One full pass through the training data.</dd>
+  <dt>Learning curve</dt><dd>A plot of the loss against training steps or epochs.</dd>
+  <dt>Learning-rate schedule</dt><dd>A plan for changing the learning rate during training (warm-up, decay).</dd>
+  <dt>Local / global minimum</dt><dd>A point lower than its surroundings / the lowest point of all.</dd>
+  <dt>Mini-batch</dt><dd>A small random group of examples used for one step.</dd>
+  <dt>Momentum</dt><dd>Adding a running velocity to gradient descent so it keeps moving in consistent directions.</dd>
+  <dt>Optimiser</dt><dd>The algorithm that updates the parameters to reduce the loss (SGD, momentum, Adam…).</dd>
+  <dt>Plateau</dt><dd>A nearly flat region of the landscape where learning slows down.</dd>
+  <dt>Saddle point</dt><dd>A flat point that goes down in some directions and up in others.</dd>
+  <dt>Softmax</dt><dd>A function that turns several scores into probabilities that sum to 1.</dd>
+  <dt>Stochastic gradient descent (SGD)</dt><dd>Gradient descent using slopes estimated from random examples or mini-batches.</dd>
+  <dt>Warm-up</dt><dd>Starting training with a small learning rate and increasing it over the first steps.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 5</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>On a contour map of a loss, what does it mean when the lines are very close together?</li>
+  <li>Why can plain gradient descent stop at a local minimum?</li>
+  <li>On the bowl (<var>w</var> − 3)² + 1, starting at <var>w</var> = 7 with η = 0.25, what are the next two values of <var>w</var>?</li>
+  <li>Your loss becomes NaN after 200 steps. What is the first thing you change?</li>
+  <li>A dataset has 50,000 examples and the batch size is 250. How many steps are in one epoch?</li>
+  <li>Give one advantage and one disadvantage of a very small batch size.</li>
+  <li>With β = 0.9, the slope is 2 at every step and <var>v</var> starts at 0. What is <var>v</var> after two steps?</li>
+  <li>Why does scaling or centring features speed up gradient descent?</li>
+  <li>Training loss: 0.05. Validation loss: 0.90 and rising. Name the problem and two fixes.</li>
+  <li>Scores for three classes are all equal. What does softmax give?</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li>The ground is <b>steep</b> there: the loss changes quickly when the parameters change.</li>
+  <li>The slope is <b>zero</b> at any minimum, so the update rule produces no step, even if a lower point exists elsewhere.</li>
+  <li>Factor 1 − 2 × 0.25 = 0.5. Distance 4 → 2 → 1, so <var>w</var> = <b>5</b>, then <b>4</b>.</li>
+  <li><b>Lower the learning rate</b> (for example, divide it by 10).</li>
+  <li>50,000 ÷ 250 = <b>200</b> steps.</li>
+  <li>Advantage: cheap steps and helpful noise (escapes saddles, often generalises well). Disadvantage: very noisy slope estimates and poor use of the GPU's parallel power.</li>
+  <li>Step 1: <var>v</var> = 0.9 × 0 + 2 = 2. Step 2: <var>v</var> = 0.9 × 2 + 2 = <b>3.8</b>.</li>
+  <li>It makes the landscape rounder (less of a ravine), so the slope points more directly at the minimum and a larger learning rate can be used safely.</li>
+  <li><b>Overfitting.</b> Fixes: early stopping, more data, regularisation, a simpler model.</li>
+  <li>Equal probabilities: <b>1/3 each</b>.</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 5.3:</b> (a) The factor is 0 when η = <b>0.5</b>: one step lands exactly at the bottom. (b) Training diverges when the factor's size exceeds 1, that is when 1 − 2η &lt; −1, so for η &gt; <b>1</b>. (At exactly η = 1, it bounces forever between 5 and 1.)</p>
+<p><b>Lesson 5.4:</b> 60,000 ÷ 32 = 1,875 steps per epoch (exactly), so <b>1,875</b> steps; 10 epochs = <b>18,750</b> steps.</p>
+<p><b>Lesson 5.7:</b> <var>e</var><sup>1</sup> ≈ 2.72, 2.72, <var>e</var><sup>0</sup> = 1; total 6.44. Probabilities: cat ≈ <b>0.42</b>, dog ≈ <b>0.42</b>, bird ≈ <b>0.155</b>. If it is a bird, loss = −ln 0.155 ≈ <b>1.86</b>.</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 6</div>
+  <p>Linear and logistic regression draw straight lines. Module 6 opens the classic machine learning toolbox: decision trees and random forests, k-nearest neighbours, clustering with k-means, regularisation to fight overfitting, and cross-validation to evaluate models honestly.</p>
+</div>
+</section>
+
+</body>
+</html>

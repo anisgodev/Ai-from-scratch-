@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 5 · How Machines Learn</title>
+<link rel="stylesheet" href="../../assets/course.css">
+<style>.calc { white-space: pre-wrap; }</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 5<br>How Machines<br>Learn</h1>
+  <p class="sub">Loss landscapes, learning rates, mini-batches, momentum and the practical tricks that make gradient descent work on millions of examples.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    {{COVERART}}
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 4 to 5 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>In Module 4 you trained two models with gradient descent on five oranges and six fruits. It worked smoothly because the problems were tiny and well behaved. Real training is different: millions of examples, millions or billions of parameters, and loss landscapes full of valleys, cliffs and flat plains. This module is about learning itself: what can go wrong, and the ideas that make it work anyway.</p>
+
+  <div class="box key">
+    <div class="label">The one loop to remember</div>
+    <p>Every model in this course, from the fruit sorter to a large language model, learns with the same loop: <strong>predict</strong> → <strong>measure the loss</strong> → <strong>compute the slopes</strong> → <strong>take a small step downhill</strong> → repeat. This module is about doing each step of that loop well.</p>
+  </div>
+
+  <h3>Contents of Module 5</h3>
+  <ul class="toc">
+    <li><span class="n">5.1</span><span>Learning is searching a landscape</span></li>
+    <li><span class="n">5.2</span><span>What landscapes look like: valleys, plateaus and saddles</span></li>
+    <li><span class="n">5.3</span><span>The learning rate: the most important setting</span></li>
+    <li><span class="n">5.4</span><span>Mini-batches and stochastic gradient descent</span></li>
+    <li><span class="n">5.5</span><span>Momentum and Adam: smarter steps</span></li>
+    <li><span class="n">5.6</span><span>Making training work in practice</span></li>
+    <li><span class="n">5.7</span><span>Choosing a loss function, and softmax</span></li>
+    <li><span class="n">5.8</span><span>Worked example: diagnosing training runs</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 5.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.1</div>
+  <h1>Learning is searching a landscape</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe training as searching for the lowest point of a loss landscape.</li>
+    <li>Read a contour map of a loss with two parameters.</li>
+  </ul>
+</div>
+
+<p>Every possible setting of a model's parameters gives a loss. If we could draw the loss for every setting, we would get a <strong>landscape</strong>: the parameters are the position on the map, and the loss is the altitude. <strong>Training is the search for the lowest point.</strong> The mathematical name for this search is <strong>optimisation</strong>, and the algorithm that does it is the <strong>optimiser</strong>.</p>
+
+<p>With one parameter, the landscape is a curve (the bowl of Module 2). With two parameters, it is a surface, like a real valley. We can draw it from above as a <strong>contour map</strong>, like a hiking map: each closed line joins points of equal loss, and lines packed close together mean steep ground.</p>
+
+<figure>
+  <svg viewBox="0 0 640 330" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{CONTOUR}}
+  </svg>
+  <figcaption><b>Figure 5.1</b> · The loss landscape of the juice model from Module 4, seen from above. Each oval joins settings of <i>w</i> and <i>b</i> with the same MSE. The orange path is 100 steps of gradient descent starting from <i>w</i> = 20, <i>b</i> = 20.</figcaption>
+</figure>
+
+<p>Two things stand out. First, the valley is a long, narrow <strong>ravine</strong>, not a round bowl: changing <var>w</var> a little changes the loss a lot, while <var>b</var> can slide along the valley floor with little effect. Second, gradient descent does not walk straight to the bottom. It first drops quickly into the ravine, then crawls slowly along it. After 100 steps it still hasn't quite arrived (MSE 1.91 instead of the minimum 1.28). Much of this module is about walking down ravines faster.</p>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>Remember the hiker in fog from Module 2, who can only feel the slope under their feet. The gradient always points straight down the steepest wall of the ravine. So the hiker keeps stepping across the ravine, from wall to wall, instead of walking along its gently sloping floor towards the lowest point.</p>
+</div>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>A real model has millions of parameters, so its landscape has millions of dimensions. Nobody can picture that. But the gradient still works: it is one slope per parameter, and it still points downhill. All our 2D intuitions (ravines, steps, overshooting) carry over.</p>
+</div>
+
+<!-- ================= 5.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.2</div>
+  <h1>What landscapes look like</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Name and recognise global minima, local minima, plateaus and saddle points.</li>
+    <li>Explain the difference between convex and non-convex problems.</li>
+  </ul>
+</div>
+
+<p>The juice and fruit models of Module 4 have <strong>convex</strong> losses: a single bowl with one bottom. Wherever you start, going downhill leads to the best answer. Neural networks (Modules 7 to 10) have <strong>non-convex</strong> landscapes, with much more complicated terrain.</p>
+
+<figure>
+  <svg viewBox="0 0 640 270" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{TERRAIN}}
+  </svg>
+  <figcaption><b>Figure 5.2</b> · A non-convex loss with one parameter. Gradient descent stops wherever the slope is zero, which is not always the best place.</figcaption>
+</figure>
+
+<table>
+  <tr><th style="width:22%">Feature</th><th>What it is</th><th style="width:36%">Effect on gradient descent</th></tr>
+  <tr><td><b>Global minimum</b></td><td>The lowest point of the whole landscape.</td><td>The goal.</td></tr>
+  <tr><td><b>Local minimum</b></td><td>A dip that is lower than its surroundings, but not the lowest overall.</td><td>The slope is zero, so plain gradient descent stops there.</td></tr>
+  <tr><td><b>Plateau</b></td><td>A wide, almost flat region.</td><td>Slopes are tiny, so steps are tiny: training seems stuck.</td></tr>
+  <tr><td><b>Saddle point</b></td><td>Flat in the middle, going down in some directions and up in others, like a horse saddle or a mountain pass.</td><td>The slope is zero there, but a small push in the right direction escapes.</td></tr>
+</table>
+
+<p>For decades, researchers feared that neural networks would always get trapped in bad local minima. In practice, with millions of dimensions, this turns out to be a smaller problem than expected: a point that is a minimum in <em>every one</em> of a million directions is rare, and most flat points are saddles that a little noise can escape. Many local minima of large networks are also nearly as good as the global one. Plateaus and saddles, which slow training down, are the more common nuisance. This is part of why the noise in Lesson 5.4 and the momentum in Lesson 5.5 help so much.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>"The loss stopped going down, so the model is as good as it can be." Not necessarily. It may be crossing a plateau, sitting near a saddle, or using a learning rate that is too small. Check the learning rate and the curve's shape (Lesson 5.8) before giving up.</p>
+</div>
+
+<!-- ================= 5.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.3</div>
+  <h1>The learning rate: the most important setting</h1>
+  <div class="time">About 40 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Predict what happens when the learning rate is too small or too large.</li>
+    <li>Explain learning-rate schedules such as decay and warm-up.</li>
+  </ul>
+</div>
+
+<p>The update rule is: new <var>w</var> = <var>w</var> − η × slope. The <strong>learning rate</strong> η ("eta") sets the length of each step. It is a <strong>hyperparameter</strong> (Module 3): we choose it, training does not learn it. If you could tune only one setting, this would be it.</p>
+
+<p>Let's use the bowl from Module 2, <var>L</var>(<var>w</var>) = (<var>w</var> − 3)² + 1, with slope 2(<var>w</var> − 3), starting at <var>w</var> = 5. One step gives:</p>
+
+<div class="calc">new w − 3 = (w − 3) − η × 2(w − 3) = (1 − 2η) × (w − 3)
+
+So each step multiplies the distance to the bottom by (1 − 2η).</div>
+
+<table>
+  <tr><th>Learning rate η</th><th>Factor (1 − 2η)</th><th>First values of <var>w</var></th><th><var>w</var> after 10 steps</th><th>Verdict</th></tr>
+  <tr><td>0.05</td><td>0.9</td><td>5 → 4.8 → 4.62 → 4.46</td><td>3.70</td><td>Too small: slow</td></tr>
+  <tr><td>0.25</td><td>0.5</td><td>5 → 4 → 3.5 → 3.25</td><td>3.002</td><td>Good</td></tr>
+  <tr><td>0.9</td><td>−0.8</td><td>5 → 1.4 → 4.28 → 1.98</td><td>3.21</td><td>Too big: zig-zags</td></tr>
+  <tr><td>1.1</td><td>−1.2</td><td>5 → 0.6 → 5.88 → −0.46</td><td>15.38</td><td>Far too big: explodes</td></tr>
+</table>
+
+<figure>
+  <svg viewBox="0 0 680 240" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{LR}}
+  </svg>
+  <figcaption><b>Figure 5.3</b> · The same bowl, three learning rates. Too small creeps; too large bounces from wall to wall; far too large climbs out of the bowl, and the loss grows without limit.</figcaption>
+</figure>
+
+<p>When the learning rate is far too large, each step overshoots the bottom by more than the previous one. The loss <strong>diverges</strong>: it grows, then often becomes "infinity" or "NaN" (not a number) in the computer. If your loss suddenly explodes, the first thing to try is a smaller learning rate.</p>
+
+<h3>Changing the learning rate during training</h3>
+<p>The best step size changes as training goes on. Far from the bottom, big steps save time; near the bottom, small steps avoid bouncing around it. A <strong>learning-rate schedule</strong> changes η over time:</p>
+<ul>
+  <li><strong>Decay:</strong> start with a larger η and reduce it gradually, for example halving it every few passes over the data, or following a smooth curve down to almost zero.</li>
+  <li><strong>Warm-up:</strong> start with a tiny η for the first steps, then increase it. At the very start, the parameters are random and the gradients can be wild; warm-up avoids an early explosion. Large language models are usually trained with warm-up followed by decay.</li>
+</ul>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>Parking a car: you drive fast down the street, slow down as you approach the space, and finish with tiny movements. Drive at full speed all the way and you'll overshoot the space; crawl the whole street at parking speed and you'll arrive tomorrow.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>For the same bowl: (a) which learning rate reaches the bottom in exactly one step from any starting point? (b) Above which learning rate does training diverge? Use the factor (1 − 2η).</p>
+</div>
+
+<!-- ================= 5.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.4</div>
+  <h1>Mini-batches and stochastic gradient descent</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain batch, mini-batch and stochastic gradient descent.</li>
+    <li>Compute the number of steps in an epoch.</li>
+  </ul>
+</div>
+
+<p>In Module 4, every step used <strong>all</strong> the examples to compute the slope: the average of (prediction − truth) × input over the whole dataset. With 5 oranges, that's instant. With 10 million photos, a single step would mean running the model on 10 million photos. Training would take years.</p>
+
+<p>The fix is a simple and powerful idea: <strong>estimate the slope from a small random sample</strong> of examples, called a <strong>mini-batch</strong>. The average over 64 random photos points in roughly the same direction as the average over 10 million, at a tiny fraction of the cost.</p>
+
+<table>
+  <tr><th style="width:26%">Method</th><th>Examples per step</th><th>Steps</th><th style="width:30%">Character</th></tr>
+  <tr><td><b>Batch gradient descent</b></td><td>All of them</td><td>Exact but very expensive</td><td>Smooth path, slow per step</td></tr>
+  <tr><td><b>Stochastic gradient descent (SGD)</b></td><td>1, picked at random</td><td>Very cheap, very noisy</td><td>Wobbly path, many steps</td></tr>
+  <tr><td><b>Mini-batch gradient descent</b></td><td>A small batch, often 32 to a few thousand</td><td>Cheap, a little noisy</td><td>The standard choice; fits GPUs well</td></tr>
+</table>
+
+<p class="small">"Stochastic" means "involving randomness". In everyday AI language, "SGD" usually means the mini-batch version.</p>
+
+<figure>
+  <svg viewBox="0 0 680 290" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{SGD}}
+  </svg>
+  <figcaption><b>Figure 5.4</b> · Batch versus stochastic gradient descent on the juice landscape. With one random orange per step, the path wobbles, but each step costs one fifth as much, and it still heads for the valley floor.</figcaption>
+</figure>
+
+<h3>Epochs, batches and steps</h3>
+<p>One full pass through the training data is called an <strong>epoch</strong>. We usually shuffle the data, cut it into mini-batches, take one step per mini-batch, and repeat for several epochs.</p>
+<div class="calc">Training set: 1,000,000 examples · batch size: 100
+Steps per epoch = 1,000,000 ÷ 100 = 10,000
+Training for 5 epochs = 50,000 steps,
+and each example is seen 5 times.</div>
+
+<h3>Noise is not only a cost</h3>
+<p>The wobble of SGD sounds like a weakness, but it helps. The random jiggle can shake the model out of saddle points and shallow local minima (Lesson 5.2), and it tends to lead to solutions that generalise better to new data. Batch size is therefore another hyperparameter: bigger batches give smoother, more GPU-efficient steps; smaller batches give more, noisier steps.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Modern AI is trained with <strong>mini-batch SGD</strong> or one of its descendants. A slope computed on a small random batch is a cheap, noisy, but good enough estimate of the true slope, and a lot of cheap steps beat a few perfect ones.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>A dataset has 60,000 images. With a batch size of 32, how many steps make one epoch (round up)? How many steps for 10 epochs?</p>
+</div>
+
+<!-- ================= 5.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.5</div>
+  <h1>Momentum and Adam: smarter steps</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how momentum speeds up training in ravines.</li>
+    <li>Describe in words what the Adam optimiser does.</li>
+  </ul>
+</div>
+
+<p>Plain gradient descent forgets everything between steps: each step looks only at the slope right here, right now. In a ravine (Figure 5.1), that slope mostly points across the ravine, so the path zig-zags between the walls and makes slow progress along the floor.</p>
+
+<h3>Momentum: a ball rolling downhill</h3>
+<p>Instead of a careful hiker, imagine a heavy ball rolling down the landscape. It builds up speed in directions where the slope keeps pointing the same way, and its back-and-forth sideways motions cancel out. <strong>Momentum</strong> gives gradient descent this memory. It keeps a running <strong>velocity</strong> <var>v</var>:</p>
+
+<div class="formula"><var>v</var> = β × <var>v</var> + slope      then      new <var>w</var> = <var>w</var> − η × <var>v</var><span class="note">β (beta), usually 0.9, says how much of the old velocity is kept at each step</span></div>
+
+<p>If the slope points the same way step after step, <var>v</var> grows (up to about 10 times the slope when β = 0.9), so the steps get longer along the valley floor. If the slope flips sign at each step, the contributions cancel and the zig-zag calms down.</p>
+
+<figure>
+  <svg viewBox="0 0 680 300" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{MOM}}
+  </svg>
+  <figcaption><b>Figure 5.5</b> · 100 steps with the same small learning rate (η = 0.02), from the same start. Plain gradient descent is still far from the bottom (MSE 13.9); with momentum (β = 0.9) the path rolls along the ravine and reaches the minimum (MSE 1.28).</figcaption>
+</figure>
+
+<h3>Adam: a step size for every parameter</h3>
+<p>Different parameters may need different step sizes: some see huge slopes, others tiny ones. <strong>Adam</strong> (short for "adaptive moment estimation", published in 2014) combines momentum with an automatic, per-parameter step size. For each parameter it keeps two running averages: one of its recent slopes (the momentum) and one of its recent squared slopes (how big its slopes usually are). It then divides the first by the square root of the second. Parameters with consistently large slopes get smaller steps; parameters with small slopes get larger ones.</p>
+
+<p>Adam works well with little tuning, which is why it, and its variant AdamW, became the default optimiser for training neural networks, including large language models. Plain SGD with momentum is still widely used, especially for image models.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Momentum and Adam don't change <em>what</em> is being minimised, only <em>how</em> we walk downhill. Same loss, same slopes, smarter steps.</p>
+</div>
+
+<!-- ================= 5.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.6</div>
+  <h1>Making training work in practice</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how feature scaling reshapes the landscape.</li>
+    <li>Use the validation loss to stop training at the right moment.</li>
+  </ul>
+</div>
+
+<h3>Feature scaling makes the bowl round</h3>
+<p>Why was the juice landscape a ravine? Because weight values (1 to 3) are all far from zero, so changing <var>w</var> and changing <var>b</var> have tangled, unequal effects. If we first <strong>centre</strong> the feature (subtract its mean, 2, as in the standardisation of Module 3), the landscape becomes almost round, and gradient descent walks nearly straight to the bottom.</p>
+
+<figure>
+  <svg viewBox="0 0 680 280" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{SCALE}}
+  </svg>
+  <figcaption><b>Figure 5.6</b> · The same juice data, 20 steps of gradient descent with η = 0.1. Left: raw weight, a long ravine. Right: centred weight (weight − 2), a round bowl; the path goes almost straight to the bottom.</figcaption>
+</figure>
+
+<p>This is the deeper reason behind Module 3's advice to scale features: it is not only fair to every feature, it makes learning much faster and more stable.</p>
+
+<h3>Starting points: initialisation</h3>
+<p>Gradient descent needs a starting point. For linear and logistic regression, starting at zero is fine. Neural networks must start from <strong>small random values</strong> (often drawn from a bell curve, Module 2): if every weight started equal, every unit would learn the same thing. You will see why in Module 7.</p>
+
+<h3>When to stop: early stopping</h3>
+<p>The training loss usually keeps going down for as long as you train. But after a while the model starts memorising the training examples, and its error on new data rises again: <strong>overfitting</strong> (Module 3). So we watch the <strong>validation loss</strong> during training, and keep the parameters from the moment it was lowest. This is called <strong>early stopping</strong>.</p>
+
+<figure>
+  <svg viewBox="0 0 640 260" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{EARLY}}
+  </svg>
+  <figcaption><b>Figure 5.7</b> · Typical learning curves (illustrative). The training loss keeps falling; the validation loss reaches a minimum, then rises as the model overfits. Early stopping keeps the model from the best epoch.</figcaption>
+</figure>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Watching only the training loss. A beautiful, ever-falling training curve can hide a model that is getting worse on new data. Always plot the validation loss next to it.</p>
+</div>
+
+<!-- ================= 5.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.7</div>
+  <h1>Choosing a loss function, and softmax</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Choose between MSE, MAE and cross-entropy for a task.</li>
+    <li>Turn several scores into probabilities with softmax, and compute the multi-class cross-entropy.</li>
+  </ul>
+</div>
+
+<p>The optimiser walks downhill on whatever loss you give it. So the loss is how you tell the model what "good" means. Choose it carefully.</p>
+
+<h3>MSE or MAE?</h3>
+<p>The <strong>mean absolute error</strong> (MAE) averages the size of the errors without squaring. Compare both on five errors where one is an outlier:</p>
+<div class="calc">Errors:  1, 1, 1, 1, 20
+MSE = (1 + 1 + 1 + 1 + 400) ÷ 5 = 80.8   (the outlier is 400 of 404)
+MAE = (1 + 1 + 1 + 1 + 20)  ÷ 5 = 4.8</div>
+<p>With MSE, the single outlier dominates the loss, so training will bend the whole model to reduce it. MAE is more <strong>robust</strong>: it lets the outlier count, but not overwhelm everything. Use MSE when big errors are truly worse; consider MAE when the data contains outliers you can't remove.</p>
+
+<h3>More than two classes: softmax</h3>
+<p>Logistic regression chooses between two classes. What if the fruit can be an apple, an orange <em>or</em> a banana? The model now computes <strong>one score per class</strong> (one weighted sum each), and the <strong>softmax</strong> function turns the scores into probabilities that add up to 1: raise <var>e</var> to the power of each score, then divide each by the total.</p>
+
+<div class="formula"><var>p</var><sub><var>k</var></sub> = <var>e</var><sup><var>z</var><sub><var>k</var></sub></sup> ÷ (<var>e</var><sup><var>z</var><sub>1</sub></sup> + <var>e</var><sup><var>z</var><sub>2</sub></sup> + … )<span class="note">bigger scores get bigger probabilities; all probabilities are positive and sum to 1</span></div>
+
+<div class="calc">Scores:   orange 2.0   apple 1.0   banana 0.1
+e^score:  7.39         2.72        1.11        total = 11.21
+softmax:  0.66         0.24        0.10        (sum = 1)</div>
+
+<figure>
+  <svg viewBox="0 0 640 220" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{SOFTMAX}}
+  </svg>
+  <figcaption><b>Figure 5.8</b> · Softmax turns raw scores (left) into probabilities (right). The order is kept, and the gaps are exaggerated: the top class gets the lion's share.</figcaption>
+</figure>
+
+<p>The loss is the same idea as in Module 4: <strong>−ln(probability given to the true class)</strong>. If this fruit really is an orange, the loss is −ln 0.66 ≈ <strong>0.42</strong>. With two classes, softmax is exactly the sigmoid, so this is a true generalisation of logistic regression. And the slope keeps its beautiful form: for each class, (<var>p</var><sub><var>k</var></sub> − 1 if <var>k</var> is the true class, else <var>p</var><sub><var>k</var></sub>) × input.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Softmax + cross-entropy is everywhere in modern AI. An image classifier choosing among 1,000 objects uses it. A large language model choosing the next word among tens of thousands of possible words uses exactly the same thing (Module 10).</p>
+</div>
+
+<table>
+  <tr><th style="width:30%">Task</th><th>Output</th><th>Usual loss</th></tr>
+  <tr><td>Predict a number</td><td>The number itself</td><td>MSE (or MAE if outliers)</td></tr>
+  <tr><td>Yes / no</td><td>Sigmoid probability</td><td>Binary cross-entropy</td></tr>
+  <tr><td>One of several classes</td><td>Softmax probabilities</td><td>Cross-entropy</td></tr>
+</table>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Scores are cat 1.0, dog 1.0, bird 0.0. Using <var>e</var> ≈ 2.72, compute the softmax probabilities. If the image is a bird, what is the loss? (ln 0.155 ≈ −1.86.)</p>
+</div>
+
+<!-- ================= 5.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 5.8</div>
+  <h1>Worked example: diagnosing training runs</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Read a learning curve and diagnose the most common training problems.</li>
+    <li>Propose the right fix for each.</li>
+  </ul>
+</div>
+
+<p>Your most useful debugging tool is the <strong>learning curve</strong>: the loss plotted against the training step. Four students trained the same model and sent you their curves. Before reading the diagnosis below each, try to say what went wrong.</p>
+
+<figure>
+  <svg viewBox="0 0 680 400" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{DIAG}}
+  </svg>
+  <figcaption><b>Figure 5.9</b> · Four learning curves (illustrative). Blue: training loss. Orange: validation loss.</figcaption>
+</figure>
+
+<table>
+  <tr><th style="width:8%">Run</th><th style="width:30%">What we see</th><th style="width:28%">Diagnosis</th><th>Fix</th></tr>
+  <tr><td><b>A</b></td><td>The loss jumps around, then shoots up.</td><td>Learning rate far too large: divergence (Lesson 5.3).</td><td>Divide the learning rate by 10; consider warm-up.</td></tr>
+  <tr><td><b>B</b></td><td>The loss falls in a straight, gentle slope and is still falling at the end.</td><td>Learning rate too small, or not enough steps.</td><td>Increase the learning rate (×3 or ×10) or train longer; try momentum or Adam.</td></tr>
+  <tr><td><b>C</b></td><td>Both losses fall quickly, then flatten together at a low level.</td><td>Healthy training.</td><td>Nothing. Check once on the test set.</td></tr>
+  <tr><td><b>D</b></td><td>Training loss keeps falling; validation loss turns back up.</td><td>Overfitting (Lesson 5.6).</td><td>Early stopping, more data, regularisation (Module 6).</td></tr>
+</table>
+
+<div class="box key">
+  <div class="label">A debugging recipe</div>
+  <ol>
+    <li><strong>Plot both curves</strong>, training and validation, every time.</li>
+    <li>Loss explodes or turns into NaN → <strong>lower the learning rate</strong>.</li>
+    <li>Loss barely moves → <strong>raise the learning rate</strong>, check the features are scaled, check the slopes aren't zero by mistake.</li>
+    <li>Training good, validation bad → <strong>fight overfitting</strong>.</li>
+    <li>Both bad and flat → <strong>underfitting</strong>: a more flexible model or better features.</li>
+    <li>Sanity check: can the model reach almost zero loss on a <strong>tiny subset</strong> (say 10 examples)? If not, there is a bug.</li>
+  </ol>
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 5</div>
+  <h1>Summary</h1>
+</header>
+
+<ul>
+  <li>Training is <strong>optimisation</strong>: finding the lowest point of the loss landscape. Gradient descent walks downhill one step at a time.</li>
+  <li>Simple models have <strong>convex</strong> bowls; neural networks have <strong>non-convex</strong> landscapes with local minima, plateaus and saddle points.</li>
+  <li>The <strong>learning rate</strong> is the most important hyperparameter: too small is slow, too large zig-zags or diverges. <strong>Schedules</strong> (warm-up, decay) adapt it over time.</li>
+  <li><strong>Mini-batch SGD</strong> estimates the slope from a small random batch: cheap, noisy and effective. An <strong>epoch</strong> is one pass over the data.</li>
+  <li><strong>Momentum</strong> adds memory, speeding up travel along ravines. <strong>Adam</strong> adds a per-parameter step size, and is the default for neural networks.</li>
+  <li><strong>Scaling features</strong> rounds the landscape. <strong>Early stopping</strong> uses the validation loss to stop before overfitting.</li>
+  <li>The loss defines "good": <strong>MSE</strong> or <strong>MAE</strong> for numbers, <strong>cross-entropy</strong> for classes, with <strong>softmax</strong> for more than two classes.</li>
+  <li><strong>Learning curves</strong> are the main tool to diagnose training.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Adam</dt><dd>An optimiser combining momentum with a separate, automatic step size for each parameter.</dd>
+  <dt>Batch size</dt><dd>The number of examples used to estimate the slope at each step.</dd>
+  <dt>Contour map</dt><dd>A top-down drawing of a landscape where each line joins points of equal height (loss).</dd>
+  <dt>Convex</dt><dd>Shaped like a single bowl: any downhill path leads to the one lowest point.</dd>
+  <dt>Divergence</dt><dd>When the loss grows instead of shrinking, usually because the learning rate is too large.</dd>
+  <dt>Early stopping</dt><dd>Keeping the model from the moment the validation loss was lowest.</dd>
+  <dt>Epoch</dt><dd>One full pass through the training data.</dd>
+  <dt>Learning curve</dt><dd>A plot of the loss against training steps or epochs.</dd>
+  <dt>Learning-rate schedule</dt><dd>A plan for changing the learning rate during training (warm-up, decay).</dd>
+  <dt>Local / global minimum</dt><dd>A point lower than its surroundings / the lowest point of all.</dd>
+  <dt>Mini-batch</dt><dd>A small random group of examples used for one step.</dd>
+  <dt>Momentum</dt><dd>Adding a running velocity to gradient descent so it keeps moving in consistent directions.</dd>
+  <dt>Optimiser</dt><dd>The algorithm that updates the parameters to reduce the loss (SGD, momentum, Adam…).</dd>
+  <dt>Plateau</dt><dd>A nearly flat region of the landscape where learning slows down.</dd>
+  <dt>Saddle point</dt><dd>A flat point that goes down in some directions and up in others.</dd>
+  <dt>Softmax</dt><dd>A function that turns several scores into probabilities that sum to 1.</dd>
+  <dt>Stochastic gradient descent (SGD)</dt><dd>Gradient descent using slopes estimated from random examples or mini-batches.</dd>
+  <dt>Warm-up</dt><dd>Starting training with a small learning rate and increasing it over the first steps.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 5</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>On a contour map of a loss, what does it mean when the lines are very close together?</li>
+  <li>Why can plain gradient descent stop at a local minimum?</li>
+  <li>On the bowl (<var>w</var> − 3)² + 1, starting at <var>w</var> = 7 with η = 0.25, what are the next two values of <var>w</var>?</li>
+  <li>Your loss becomes NaN after 200 steps. What is the first thing you change?</li>
+  <li>A dataset has 50,000 examples and the batch size is 250. How many steps are in one epoch?</li>
+  <li>Give one advantage and one disadvantage of a very small batch size.</li>
+  <li>With β = 0.9, the slope is 2 at every step and <var>v</var> starts at 0. What is <var>v</var> after two steps?</li>
+  <li>Why does scaling or centring features speed up gradient descent?</li>
+  <li>Training loss: 0.05. Validation loss: 0.90 and rising. Name the problem and two fixes.</li>
+  <li>Scores for three classes are all equal. What does softmax give?</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li>The ground is <b>steep</b> there: the loss changes quickly when the parameters change.</li>
+  <li>The slope is <b>zero</b> at any minimum, so the update rule produces no step, even if a lower point exists elsewhere.</li>
+  <li>Factor 1 − 2 × 0.25 = 0.5. Distance 4 → 2 → 1, so <var>w</var> = <b>5</b>, then <b>4</b>.</li>
+  <li><b>Lower the learning rate</b> (for example, divide it by 10).</li>
+  <li>50,000 ÷ 250 = <b>200</b> steps.</li>
+  <li>Advantage: cheap steps and helpful noise (escapes saddles, often generalises well). Disadvantage: very noisy slope estimates and poor use of the GPU's parallel power.</li>
+  <li>Step 1: <var>v</var> = 0.9 × 0 + 2 = 2. Step 2: <var>v</var> = 0.9 × 2 + 2 = <b>3.8</b>.</li>
+  <li>It makes the landscape rounder (less of a ravine), so the slope points more directly at the minimum and a larger learning rate can be used safely.</li>
+  <li><b>Overfitting.</b> Fixes: early stopping, more data, regularisation, a simpler model.</li>
+  <li>Equal probabilities: <b>1/3 each</b>.</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 5.3:</b> (a) The factor is 0 when η = <b>0.5</b>: one step lands exactly at the bottom. (b) Training diverges when the factor's size exceeds 1, that is when 1 − 2η &lt; −1, so for η &gt; <b>1</b>. (At exactly η = 1, it bounces forever between 5 and 1.)</p>
+<p><b>Lesson 5.4:</b> 60,000 ÷ 32 = 1,875 steps per epoch (exactly), so <b>1,875</b> steps; 10 epochs = <b>18,750</b> steps.</p>
+<p><b>Lesson 5.7:</b> <var>e</var><sup>1</sup> ≈ 2.72, 2.72, <var>e</var><sup>0</sup> = 1; total 6.44. Probabilities: cat ≈ <b>0.42</b>, dog ≈ <b>0.42</b>, bird ≈ <b>0.155</b>. If it is a bird, loss = −ln 0.155 ≈ <b>1.86</b>.</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 6</div>
+  <p>Linear and logistic regression draw straight lines. Module 6 opens the classic machine learning toolbox: decision trees and random forests, k-nearest neighbours, clustering with k-means, regularisation to fight overfitting, and cross-validation to evaluate models honestly.</p>
+</div>
+</section>
+
+</body>
+</html>
