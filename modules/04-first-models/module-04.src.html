@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 4 · Your First Models</title>
+<link rel="stylesheet" href="../../assets/course.css">
+<style>
+  pre.code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; line-height: 1.5; background: #0f172a; color: #e2e8f0; border-radius: 6px; padding: 4mm 5mm; margin: 3mm 0 4mm; white-space: pre; break-inside: avoid; }
+  pre.code .c { color: #94a3b8; }
+  pre.code .k { color: #fb923c; }
+  .calc { white-space: pre-wrap; }
+  pre.out { font-family: "DejaVu Sans Mono", monospace; font-size: 8.8pt; background: #f6f8fb; border: 1px solid var(--line); border-radius: 6px; padding: 3mm 5mm; margin: 2mm 0 4mm; white-space: pre; break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 4<br>Your First<br>Models</h1>
+  <p class="sub">Linear regression to predict numbers, logistic regression to predict categories: built, trained and evaluated by hand, step by step.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#9fb6f7" stroke-opacity="0.35" stroke-width="1"><line x1="20" y1="230" x2="390" y2="230"/><line x1="40" y1="250" x2="40" y2="10"/></g>
+    {{COVERART}}
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 5 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>You now have every ingredient: the big picture (Module 1), the maths (Module 2) and clean data (Module 3). In this module you will cook. You will build the two most important models in machine learning, train them with gradient descent, and measure how good they are.</p>
+  <p>These two models are not toys. <strong>Linear regression</strong> and <strong>logistic regression</strong> are used every day in banks, hospitals and businesses, because they are fast, reliable and easy to explain. And they are the exact building blocks of neural networks: a neural network is, in large part, many logistic regressions stacked together (Module 7).</p>
+
+  <table>
+    <tr><th style="width:26%"></th><th>Linear regression</th><th>Logistic regression</th></tr>
+    <tr><td><b>Predicts</b></td><td>A number (regression)</td><td>A category (classification)</td></tr>
+    <tr><td><b>Example</b></td><td>How much juice will this orange give?</td><td>Is this fruit an orange or an apple?</td></tr>
+    <tr><td><b>Model</b></td><td><var>ŷ</var> = <var>w</var> · <var>x</var> + <var>b</var></td><td><var>p</var> = σ(<var>w</var> · <var>x</var> + <var>b</var>)</td></tr>
+    <tr><td><b>Loss</b></td><td>Mean squared error</td><td>Cross-entropy</td></tr>
+    <tr><td><b>Slope for each weight</b></td><td>(2/<var>n</var>) Σ (<var>ŷ</var> − <var>y</var>) · <var>x</var></td><td>(1/<var>n</var>) Σ (<var>p</var> − <var>y</var>) · <var>x</var></td></tr>
+  </table>
+  <p class="small">The hat in <var>ŷ</var> ("y-hat") means "predicted". <var>y</var> without a hat is the true value from the data.</p>
+
+  <h3>Contents of Module 4</h3>
+  <ul class="toc">
+    <li><span class="n">4.1</span><span>Linear regression: drawing the best line</span></li>
+    <li><span class="n">4.2</span><span>Measuring error: the mean squared error</span></li>
+    <li><span class="n">4.3</span><span>Training linear regression with gradient descent</span></li>
+    <li><span class="n">4.4</span><span>Logistic regression: from a number to a decision</span></li>
+    <li><span class="n">4.5</span><span>Cross-entropy: the loss for probabilities</span></li>
+    <li><span class="n">4.6</span><span>Training logistic regression on the fruit data</span></li>
+    <li><span class="n">4.7</span><span>Is the model any good? Evaluation metrics</span></li>
+    <li><span class="n">4.8</span><span>The same thing in code (optional)</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 4.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.1</div>
+  <h1>Linear regression: drawing the best line</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe what linear regression predicts and what its parameters mean.</li>
+    <li>Compute a prediction and a residual by hand.</li>
+  </ul>
+</div>
+
+<p>The fruit factory now also makes juice. The manager asks: <em>"Before we squeeze an orange, can we predict how many millilitres of juice it will give?"</em> The answer is a <strong>number</strong>, so this is a <strong>regression</strong> task (Module 1). We weigh and squeeze five oranges:</p>
+
+<table>
+  <tr><th>Orange</th><th>Weight (100 g)</th><th>Juice (ml)</th></tr>
+  <tr><td>1</td><td>1.0</td><td>35</td></tr>
+  <tr><td>2</td><td>1.5</td><td>50</td></tr>
+  <tr><td>3</td><td>2.0</td><td>62</td></tr>
+  <tr><td>4</td><td>2.5</td><td>80</td></tr>
+  <tr><td>5</td><td>3.0</td><td>93</td></tr>
+</table>
+
+<p>Heavier oranges give more juice, roughly in a straight line. <strong>Linear regression</strong> is the model that draws that line:</p>
+
+<div class="formula"><var>ŷ</var> = <var>w</var> × weight + <var>b</var><span class="note">w: extra ml of juice per extra 100 g · b: the starting value</span></div>
+
+<p>This is the function from Module 2, Lesson 2.3: <var>w</var> is the slope and <var>b</var> is the intercept. With several features (weight, ripeness, variety…), it becomes the weighted sum <var>ŷ</var> = <var>w</var> · <var>x</var> + <var>b</var>, and the "line" becomes a flat tilted surface. Everything in this module works the same way.</p>
+
+<h3>Residuals: how far off is each prediction?</h3>
+<p>Suppose we guess <var>w</var> = 20 and <var>b</var> = 20. For orange 4 (weight 2.5), the model predicts 20 × 2.5 + 20 = 70 ml, but the orange really gave 80 ml. The difference between prediction and truth is called the <strong>residual</strong> or <strong>error</strong>:</p>
+<div class="formula">error = <var>ŷ</var> − <var>y</var> = 70 − 80 = −10<span class="note">negative: we predicted too little</span></div>
+
+<figure>
+  <svg viewBox="0 0 680 290" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{REGFIT}}
+  </svg>
+  <figcaption><b>Figure 4.1</b> · Two candidate lines for the juice data. The red segments are the errors (residuals). The best line keeps every error small.</figcaption>
+</figure>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>"The best line" means the line whose errors are, overall, as small as possible. To find it, we first need one number that summarises all the errors at once. That number is the loss.</p>
+</div>
+
+<!-- ================= 4.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.2</div>
+  <h1>Measuring error: the mean squared error</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Compute the mean squared error (MSE) of a model by hand.</li>
+    <li>Explain why we square the errors.</li>
+  </ul>
+</div>
+
+<p>We can't just add the errors: +10 and −10 would cancel out and a terrible model could score 0. As with variance in Module 2, we <strong>square</strong> each error (so all are positive), then take the average. This is the <strong>mean squared error</strong>, the standard loss for regression:</p>
+
+<div class="formula">MSE = (1/<var>n</var>) × Σ (<var>ŷ</var> − <var>y</var>)²<span class="note">n: number of examples · Σ: add up over all examples</span></div>
+
+<div class="calc">Guess w = 20, b = 20:
+orange   weight   true y   predicted ŷ   error ŷ − y   error²
+  1       1.0       35         40            +5          25
+  2       1.5       50         50             0           0
+  3       2.0       62         60            −2           4
+  4       2.5       80         70           −10         100
+  5       3.0       93         80           −13         169
+                                               sum   =  298
+MSE = 298 ÷ 5 = 59.6</div>
+
+<p>The best line for this data turns out to be <var>w</var> = 29.2 and <var>b</var> = 5.6 (you will find it yourself in Lesson 4.3). Its errors are +0.2, +0.6, −2, +1.4 and −0.2, so its MSE is (0.04 + 0.36 + 4 + 1.96 + 0.04) ÷ 5 = <strong>1.28</strong>. Much better than 59.6.</p>
+
+<h3>Why squared?</h3>
+<ul>
+  <li><strong>It removes the sign</strong>, so errors can't cancel.</li>
+  <li><strong>It punishes big errors much more than small ones.</strong> One error of 10 costs 100, while two errors of 5 cost only 25 + 25 = 50. One big miss counts as worse than several small ones, which is usually what we want: a juice prediction that is off by 50 ml is a real problem.</li>
+  <li><strong>It is smooth</strong>, like the bowl in Module 2, so its slope always tells us which way to go.</li>
+</ul>
+
+<p>The MSE is in "squared millilitres", which is hard to picture. Taking its square root gives the <strong>root mean squared error (RMSE)</strong>, back in millilitres: √1.28 ≈ <strong>1.1 ml</strong>. You can tell the manager: "Our predictions are typically off by about 1 ml."</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Because squaring punishes big errors heavily, a single outlier (remember the 1,600 g orange in Module 3?) can drag the whole line towards it. This is one more reason to clean data before training.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Compute the MSE of the line <var>w</var> = 30, <var>b</var> = 5 on the five oranges. Is it better or worse than <var>w</var> = 20, <var>b</var> = 20? Than the best line?</p>
+</div>
+
+<!-- ================= 4.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.3</div>
+  <h1>Training linear regression with gradient descent</h1>
+  <div class="time">About 45 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Compute the slopes of the MSE for <var>w</var> and <var>b</var>.</li>
+    <li>Perform one full step of gradient descent and check that the loss goes down.</li>
+  </ul>
+</div>
+
+<p>In Module 2 you rolled down a bowl with one parameter. The MSE of linear regression is also a bowl, but in two directions at once (<var>w</var> and <var>b</var>), like a salad bowl seen from above. We need one slope per parameter. For the MSE, they are (you can take them on trust; the "For the curious" box explains where they come from):</p>
+
+<div class="formula">slope for <var>w</var> = (2/<var>n</var>) × Σ (<var>ŷ</var> − <var>y</var>) × <var>x</var>   ·   slope for <var>b</var> = (2/<var>n</var>) × Σ (<var>ŷ</var> − <var>y</var>)</div>
+
+<p>Read them in plain words: <em>"Each example pushes the parameter in proportion to its error. For the weight, the push is also proportional to the input."</em> An example with no error doesn't push at all. A heavy orange we badly under-predicted pushes <var>w</var> up strongly.</p>
+
+<h3>One step, by hand</h3>
+<div class="calc">Start: w = 20, b = 20.  Errors (ŷ − y): +5, 0, −2, −10, −13
+
+slope for b = (2/5) × (5 + 0 − 2 − 10 − 13)   = 0.4 × (−20) = −8
+slope for w = (2/5) × (5×1.0 + 0×1.5 − 2×2.0 − 10×2.5 − 13×3.0)
+            = 0.4 × (5 + 0 − 4 − 25 − 39) = 0.4 × (−63) = −25.2
+
+Both slopes are negative → increase both parameters.
+Learning rate 0.1:
+new w = 20 − 0.1 × (−25.2) = 22.52
+new b = 20 − 0.1 × (−8)    = 20.8
+
+New MSE = 26.98   (it was 59.6: more than halved in one step)</div>
+
+<figure>
+  <svg viewBox="0 0 680 280" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{GDLINES}}
+  </svg>
+  <figcaption><b>Figure 4.2</b> · Gradient descent at work. Left: the line after 0, 1, 10, 50 and 500 steps. Right: the MSE after each step falls fast, then flattens at the minimum, 1.28.</figcaption>
+</figure>
+
+<table>
+  <tr><th>Step</th><th><var>w</var></th><th><var>b</var></th><th>MSE</th></tr>
+  <tr><td>0</td><td>20.00</td><td>20.00</td><td>59.60</td></tr>
+  <tr><td>1</td><td>22.52</td><td>20.80</td><td>26.98</td></tr>
+  <tr><td>10</td><td>23.40</td><td>18.38</td><td>19.49</td></tr>
+  <tr><td>50</td><td>26.45</td><td>11.66</td><td>5.37</td></tr>
+  <tr><td>100</td><td>28.12</td><td>7.98</td><td>1.91</td></tr>
+  <tr><td>500</td><td>29.20</td><td>5.60</td><td>1.28</td></tr>
+</table>
+
+<p>After 500 steps the parameters stop changing: we have reached the bottom of the bowl. The trained model says: <em>"juice ≈ 29.2 ml per 100 g, plus 5.6 ml"</em>. A new 220 g orange is predicted to give 29.2 × 2.2 + 5.6 ≈ <strong>69.8 ml</strong>.</p>
+
+<div class="box key">
+  <div class="label">A shortcut for this model only</div>
+  <p>For linear regression (and almost nothing else), mathematicians found a direct formula for the bottom of the bowl, called <strong>least squares</strong>: slope = Σ(<var>x</var> − mean<sub>x</sub>)(<var>y</var> − mean<sub>y</sub>) ÷ Σ(<var>x</var> − mean<sub>x</sub>)². Here: means are 2 and 64, so slope = 73 ÷ 2.5 = 29.2 and <var>b</var> = 64 − 29.2 × 2 = 5.6. Same answer. We still learn gradient descent, because it is the method that works for every model, including neural networks.</p>
+</div>
+
+<div class="box analogy">
+  <div class="label">For the curious: where the slope comes from</div>
+  <p>For one example, the loss is (<var>ŷ</var> − <var>y</var>)² with <var>ŷ</var> = <var>w</var><var>x</var> + <var>b</var>. If <var>w</var> grows by a tiny amount, <var>ŷ</var> grows by <var>x</var> times that amount. And when something squared changes, it changes by 2 × (that something) × (its change). So the loss changes by 2 × (<var>ŷ</var> − <var>y</var>) × <var>x</var> per unit of <var>w</var>. Averaging over the <var>n</var> examples gives the formula. This "multiply the changes along the chain" idea is called the <strong>chain rule</strong>; it is the heart of backpropagation in Module 7.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Start from <var>w</var> = 30, <var>b</var> = 5. (a) Compute the five errors. (b) Compute the two slopes. (c) Which way will each parameter move?</p>
+</div>
+
+<!-- ================= 4.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.4</div>
+  <h1>Logistic regression: from a number to a decision</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how logistic regression turns a weighted sum into a probability and a decision.</li>
+    <li>Explain why linear regression is a poor choice for classification.</li>
+  </ul>
+</div>
+
+<p>Back to apples and oranges. The answer is now a category. We code it as a number: <var>y</var> = 1 for orange, <var>y</var> = 0 for apple. Could we use linear regression and predict "1-ish" or "0-ish"? We could, but it behaves badly: a line keeps going up forever, so a very orange fruit would get a "probability" of 1.8, and a single extreme example would tilt the whole line.</p>
+
+<p><strong>Logistic regression</strong> fixes this with the sigmoid you met in Module 2. It computes the same weighted sum, then squashes it into a probability:</p>
+
+<div class="formula"><var>z</var> = <var>w</var><sub>1</sub> × weight + <var>w</var><sub>2</sub> × colour + <var>b</var>    →    <var>p</var> = σ(<var>z</var>) = 1 ÷ (1 + <var>e</var><sup>−<var>z</var></sup>)<span class="note">p is the model's probability that the fruit is an orange</span></div>
+
+<p>To turn the probability into a decision, we pick a <strong>threshold</strong>, usually 0.5: if <var>p</var> &gt; 0.5, say "orange". Because σ(0) = 0.5, this is the same as "if <var>z</var> &gt; 0". The set of points where <var>z</var> = 0 is a straight line: the <strong>decision boundary</strong>. That is exactly the line you drew by hand in Module 1.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Despite its name, logistic <em>regression</em> is a <strong>classification</strong> model. The name comes from history: it regresses (fits) the logistic (sigmoid) curve. It is the simplest classifier and the model of one artificial neuron.</p>
+</div>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>A judge listens to evidence (features), gives each piece a weight (some clues matter more, some point the other way), adds it all up (the score <var>z</var>), and translates the total into a degree of conviction (the probability). The verdict comes only when conviction crosses a threshold. Logistic regression is that judge, with weights learned from past cases.</p>
+</div>
+
+<!-- ================= 4.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.5</div>
+  <h1>Cross-entropy: the loss for probabilities</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Compute the cross-entropy loss for one example and for a dataset.</li>
+    <li>Explain why it punishes confident mistakes so hard.</li>
+  </ul>
+</div>
+
+<p>Module 2 promised a loss that rewards confident correct answers and punishes confident wrong ones. Here it is. For each example, look at the probability the model gave to the <strong>true</strong> answer, and take minus its logarithm:</p>
+
+<div class="formula">loss = −ln(probability given to the true answer)<span class="note">ln is the natural logarithm, the "ln" key on a calculator</span></div>
+
+<p>If the fruit is an orange (<var>y</var> = 1), the probability given to the truth is <var>p</var>. If it is an apple (<var>y</var> = 0), it is 1 − <var>p</var>. Both cases fit in one formula, the <strong>binary cross-entropy</strong>:</p>
+
+<div class="formula">loss = −[ <var>y</var> × ln(<var>p</var>) + (1 − <var>y</var>) × ln(1 − <var>p</var>) ]<span class="note">when y = 1 only the first part counts; when y = 0 only the second</span></div>
+
+<figure>
+  <svg viewBox="0 0 640 280" width="580" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{CE}}
+  </svg>
+  <figcaption><b>Figure 4.3</b> · Cross-entropy for one example. Giving the true answer a high probability costs almost nothing; giving it a low probability costs a lot, and the cost explodes as the probability approaches 0.</figcaption>
+</figure>
+
+<table>
+  <tr><th>True answer</th><th>Model's <var>p</var>(orange)</th><th>Probability given to the truth</th><th>Loss</th><th>Verdict</th></tr>
+  <tr><td>orange</td><td>0.97</td><td>0.97</td><td>0.03</td><td>Confident and right: tiny cost</td></tr>
+  <tr><td>orange</td><td>0.50</td><td>0.50</td><td>0.69</td><td>Unsure: medium cost</td></tr>
+  <tr><td>orange</td><td>0.05</td><td>0.05</td><td>3.00</td><td>Confident and wrong: big cost</td></tr>
+  <tr><td>apple</td><td>0.05</td><td>0.95</td><td>0.05</td><td>Confident and right: tiny cost</td></tr>
+</table>
+
+<p>The loss for a whole dataset is the average over all examples. A model that knows nothing and always says 0.5 has a loss of 0.69 (that's ln 2). Any useful model must do better than 0.69.</p>
+
+<h3>The beautiful slope</h3>
+<p>Here is the reward for choosing sigmoid and cross-entropy together. When you compute the slope of this loss for each weight, almost everything cancels, and you are left with the formula promised in Module 2:</p>
+
+<div class="formula">slope for <var>w</var><sub><var>i</var></sub> = (1/<var>n</var>) Σ (<var>p</var> − <var>y</var>) × <var>x</var><sub><var>i</var></sub>    ·    slope for <var>b</var> = (1/<var>n</var>) Σ (<var>p</var> − <var>y</var>)</div>
+
+<p>It has exactly the same shape as linear regression's: <strong>(prediction − truth) × input</strong>. Each example pushes each weight in proportion to how wrong it is and how big its input is.</p>
+
+<div class="box analogy">
+  <div class="label">For the curious: why it simplifies</div>
+  <p>By the chain rule (Lesson 4.3), the slope is a product of three pieces: how the loss changes with <var>p</var>, which is −<var>y</var>/<var>p</var> + (1 − <var>y</var>)/(1 − <var>p</var>); how <var>p</var> changes with <var>z</var>, which for the sigmoid is <var>p</var>(1 − <var>p</var>); and how <var>z</var> changes with <var>w</var><sub><var>i</var></sub>, which is <var>x</var><sub><var>i</var></sub>. Multiply the first two: the <var>p</var>(1 − <var>p</var>) cancels the fractions and leaves exactly <var>p</var> − <var>y</var>. Try it with <var>y</var> = 1: (−1/<var>p</var>) × <var>p</var>(1 − <var>p</var>) = −(1 − <var>p</var>) = <var>p</var> − 1. ✓</p>
+</div>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Using MSE for classification. It works poorly with a sigmoid: when the model is confidently wrong, the sigmoid's curve is flat there, MSE's slope becomes tiny, and learning stalls exactly when it should be fastest. Cross-entropy's slope, <var>p</var> − <var>y</var>, stays large when the model is badly wrong.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Using ln 0.9 ≈ −0.105, ln 0.6 ≈ −0.511 and ln 0.2 ≈ −1.609: compute the average cross-entropy of a model on three fruits: an orange given <var>p</var> = 0.9, an apple given <var>p</var> = 0.4, and an orange given <var>p</var> = 0.2.</p>
+</div>
+
+<!-- ================= 4.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.6</div>
+  <h1>Training logistic regression on the fruit data</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Run the first step of training by hand on a real (small) dataset.</li>
+    <li>Read how the decision boundary and the loss evolve during training.</li>
+  </ul>
+</div>
+
+<p>We use the six clean fruits from Module 3, with weight in hundreds of grams. This time the model starts knowing nothing: <var>w</var><sub>1</sub> = <var>w</var><sub>2</sub> = <var>b</var> = 0. It must discover the rule on its own.</p>
+
+<table>
+  <tr><th>Fruit</th><th>weight <var>x</var><sub>1</sub></th><th>colour <var>x</var><sub>2</sub></th><th>label <var>y</var></th></tr>
+  <tr><td>1</td><td>1.50</td><td>0.20</td><td>0 (apple)</td></tr>
+  <tr><td>2</td><td>2.00</td><td>0.90</td><td>1 (orange)</td></tr>
+  <tr><td>5</td><td>1.60</td><td>0.85</td><td>1 (orange)</td></tr>
+  <tr><td>6</td><td>2.05</td><td>0.88</td><td>1 (orange)</td></tr>
+  <tr><td>7</td><td>1.38</td><td>0.31</td><td>0 (apple)</td></tr>
+  <tr><td>8</td><td>1.90</td><td>0.47</td><td>0 (apple)</td></tr>
+</table>
+
+<h3>Step 1, by hand</h3>
+<div class="calc">All weights are 0, so z = 0 and p = σ(0) = 0.5 for every fruit.
+Loss = 0.693 (ln 2): the model knows nothing yet.
+
+p − y for each fruit:     +0.5  −0.5  −0.5  −0.5  +0.5  +0.5
+
+slope w₂ (colour)
+  = (1/6) × 0.5 × (0.20 − 0.90 − 0.85 − 0.88 + 0.31 + 0.47)
+  = (1/6) × 0.5 × (−1.65) = −0.1375
+slope w₁ (weight)
+  = (1/6) × 0.5 × (1.50 − 2.00 − 1.60 − 2.05 + 1.38 + 1.90)
+  = (1/6) × 0.5 × (−0.87) = −0.0725
+slope b
+  = (1/6) × (0.5 − 0.5 − 0.5 − 0.5 + 0.5 + 0.5) = 0
+
+Learning rate 1:  w₁ = 0.0725   w₂ = 0.1375   b = 0      Loss → 0.675</div>
+
+<p>After one step, the colour weight is already the largest: from the very first step, the data says that colour is the best clue. Let's let the computer continue.</p>
+
+<figure>
+  <svg viewBox="0 0 680 290" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{LOGTRAIN}}
+  </svg>
+  <figcaption><b>Figure 4.4</b> · Training logistic regression. Left: the decision boundary after 10, 100 and 1,000 steps; it settles between the apples and the oranges. Right: the cross-entropy loss falls from 0.69 towards 0.</figcaption>
+</figure>
+
+<table>
+  <tr><th>Step</th><th><var>w</var><sub>1</sub> (weight)</th><th><var>w</var><sub>2</sub> (colour)</th><th><var>b</var></th><th>Loss</th></tr>
+  <tr><td>0</td><td>0</td><td>0</td><td>0</td><td>0.693</td></tr>
+  <tr><td>10</td><td>−0.03</td><td>1.03</td><td>−0.40</td><td>0.567</td></tr>
+  <tr><td>100</td><td>−0.66</td><td>6.15</td><td>−2.50</td><td>0.197</td></tr>
+  <tr><td>1,000</td><td>−2.34</td><td>15.94</td><td>−5.80</td><td>0.025</td></tr>
+</table>
+
+<p>Compare with the weights you used by hand in Module 2: −1 for weight, +10 for colour, −3.5 for the bias. The trained model discovered the <strong>same pattern</strong> on its own: a large positive weight on colour, a small negative weight on weight, and a negative bias. You did not tell it; the data did.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Notice that the weights keep growing and the loss keeps shrinking towards 0. When the training data can be perfectly separated, the model becomes more and more confident, which is a form of overfitting with only six fruits. In practice, we stop early (using the validation set) or add a penalty on large weights called <strong>regularisation</strong> (Module 6).</p>
+</div>
+
+<!-- ================= 4.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.7</div>
+  <h1>Is the model any good? Evaluation metrics</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Build a confusion matrix and compute accuracy, precision and recall.</li>
+    <li>Explain why accuracy alone can be misleading.</li>
+  </ul>
+</div>
+
+<p>The loss guides training, but it is not what people care about. A manager asks "how often is it right?" and "what kind of mistakes does it make?". We answer on the <strong>test set</strong> (Module 3), never on the training set.</p>
+
+<p>For regression, we usually report the <strong>RMSE</strong> (Lesson 4.2) or the <strong>mean absolute error</strong> (MAE, the average of the errors without their sign). For classification, we start by sorting every test prediction into one of four boxes.</p>
+
+<h3>The confusion matrix</h3>
+<p>Take a spam filter tested on 100 e-mails, of which 20 are really spam. The filter flags 18 e-mails as spam; 15 of those are really spam.</p>
+
+<figure>
+  <svg viewBox="0 0 640 270" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <text x="380" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#1e3a8a">What the model predicted</text>
+    <text x="290" y="44" text-anchor="middle" font-size="11.5" font-weight="700">spam</text>
+    <text x="470" y="44" text-anchor="middle" font-size="11.5" font-weight="700">not spam</text>
+    <text x="40" y="160" text-anchor="middle" font-size="12" font-weight="800" fill="#1e3a8a" transform="rotate(-90 40 160)">What was true</text>
+    <text x="150" y="110" text-anchor="end" font-size="11.5" font-weight="700">spam</text>
+    <text x="150" y="210" text-anchor="end" font-size="11.5" font-weight="700">not spam</text>
+    <rect x="200" y="56" width="180" height="96" rx="8" fill="#e3f5f2" stroke="#0f766e" stroke-width="2"/>
+    <text x="290" y="96" text-anchor="middle" font-size="26" font-weight="800" fill="#0f766e">15</text>
+    <text x="290" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">true positives (TP)</text>
+    <text x="290" y="134" text-anchor="middle" font-size="10" fill="#5b6577">spam caught</text>
+    <rect x="380" y="56" width="180" height="96" rx="8" fill="#fdecec" stroke="#c62828" stroke-width="2"/>
+    <text x="470" y="96" text-anchor="middle" font-size="26" font-weight="800" fill="#c62828">5</text>
+    <text x="470" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#c62828">false negatives (FN)</text>
+    <text x="470" y="134" text-anchor="middle" font-size="10" fill="#5b6577">spam that got through</text>
+    <rect x="200" y="152" width="180" height="96" rx="8" fill="#fdecec" stroke="#c62828" stroke-width="2"/>
+    <text x="290" y="192" text-anchor="middle" font-size="26" font-weight="800" fill="#c62828">3</text>
+    <text x="290" y="214" text-anchor="middle" font-size="11" font-weight="700" fill="#c62828">false positives (FP)</text>
+    <text x="290" y="230" text-anchor="middle" font-size="10" fill="#5b6577">good mail sent to spam</text>
+    <rect x="380" y="152" width="180" height="96" rx="8" fill="#e3f5f2" stroke="#0f766e" stroke-width="2"/>
+    <text x="470" y="192" text-anchor="middle" font-size="26" font-weight="800" fill="#0f766e">77</text>
+    <text x="470" y="214" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">true negatives (TN)</text>
+    <text x="470" y="230" text-anchor="middle" font-size="10" fill="#5b6577">good mail kept</text>
+  </svg>
+  <figcaption><b>Figure 4.5</b> · A confusion matrix. Green boxes are correct predictions; red boxes are the two kinds of mistakes.</figcaption>
+</figure>
+
+<h3>Three numbers from the matrix</h3>
+<div class="calc">Accuracy  = (TP + TN) ÷ total = (15 + 77) ÷ 100 = 0.92
+            "right 92% of the time"
+Precision = TP ÷ (TP + FP)    = 15 ÷ 18         = 0.83
+            "when it says spam, it is right 83% of the time"
+Recall    = TP ÷ (TP + FN)    = 15 ÷ 20         = 0.75
+            "it catches 75% of all spam"</div>
+
+<h3>Why accuracy is not enough</h3>
+<p>A lazy "model" that labels <em>every</em> e-mail "not spam" gets 80 out of 100 right: 80% accuracy, while catching zero spam (recall = 0). When one class is rare, accuracy hides failure. For a disease that affects 1 person in 1,000, always saying "healthy" gives 99.9% accuracy and is useless. Always look at the confusion matrix, or at precision and recall.</p>
+
+<h3>Choosing the threshold</h3>
+<p>Precision and recall pull against each other, and the <strong>threshold</strong> (Lesson 4.4) sets the balance. Lowering it from 0.5 to 0.3 flags more e-mails: recall goes up (more spam caught), precision goes down (more good mail lost). Which matters more depends on the cost of each mistake:</p>
+<ul>
+  <li><strong>Cancer screening:</strong> a missed case (FN) is very costly, so favour <strong>recall</strong>; a false alarm only means an extra test.</li>
+  <li><strong>Spam filter:</strong> losing an important e-mail (FP) is very annoying, so favour <strong>precision</strong>.</li>
+</ul>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>There is no single "best" metric. Choose the one that matches the real cost of each kind of mistake, decide it <em>before</em> looking at the test results, and always compare against a simple baseline such as "always predict the most common class".</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>A fruit sorter is tested on 50 fruits: 30 oranges and 20 apples. It calls 28 fruits "orange", and 26 of those really are oranges. Build the confusion matrix (orange = positive) and compute accuracy, precision and recall.</p>
+</div>
+
+<!-- ================= 4.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.8</div>
+  <h1>The same thing in code (optional)</h1>
+  <div class="time">About 20 minutes · no programming experience required to read it</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Recognise every idea of this module in a short Python program.</li>
+  </ul>
+</div>
+
+<p>Everything you did by hand fits in about 30 lines of Python, without any AI library. You don't need to run it to follow the course, but reading it shows that there is no magic: just the loop <em>predict → measure → slope → step</em>, repeated. Each grey comment links a line to a lesson.</p>
+
+<pre class="code">{{CODE}}</pre>
+
+<p>Running it (with Python installed, type <code>python train_fruit.py</code>) prints:</p>
+<pre class="out">{{OUTPUT}}</pre>
+
+<p>The numbers match Figure 4.4 and the table in Lesson 4.6. In real projects, libraries such as <em>scikit-learn</em> do all of this in two lines, and <em>PyTorch</em> computes the slopes automatically. But now you know exactly what they do inside. The file is in the course repository: <code>modules/04-first-models/train_fruit.py</code>.</p>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 4</div>
+  <h1>Summary</h1>
+</header>
+
+<ul>
+  <li><strong>Linear regression</strong> predicts a number with <var>ŷ</var> = <var>w</var> · <var>x</var> + <var>b</var>. Its loss is the <strong>mean squared error</strong>; the RMSE gives the typical error in the original units.</li>
+  <li>Both models are trained by <strong>gradient descent</strong>. The slope for each weight is always <strong>(prediction − truth) × input</strong>, averaged over the examples (times 2 for MSE).</li>
+  <li><strong>Logistic regression</strong> classifies with <var>p</var> = σ(<var>w</var> · <var>x</var> + <var>b</var>) and a threshold. Its decision boundary is a straight line where <var>z</var> = 0.</li>
+  <li><strong>Cross-entropy</strong> = −ln(probability given to the truth). It barely charges confident correct answers and heavily charges confident wrong ones.</li>
+  <li>Trained from zero on the fruit data, logistic regression rediscovered the rule we chose by hand: colour matters most.</li>
+  <li>Evaluate on the <strong>test set</strong>. Use the <strong>confusion matrix</strong>, <strong>precision</strong> and <strong>recall</strong>, not accuracy alone, and pick the threshold from the real cost of each mistake.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Accuracy</dt><dd>The share of predictions that are correct.</dd>
+  <dt>Baseline</dt><dd>A very simple reference model (such as "always predict the most common class") that a real model must beat.</dd>
+  <dt>Chain rule</dt><dd>The rule for slopes of chained functions: multiply the slopes of each link.</dd>
+  <dt>Confusion matrix</dt><dd>A table counting true positives, false positives, false negatives and true negatives.</dd>
+  <dt>Cross-entropy</dt><dd>The loss −ln(probability given to the true answer), averaged over examples.</dd>
+  <dt>Decision boundary</dt><dd>The line (or surface) where the model switches from one class to the other.</dd>
+  <dt>False positive / false negative</dt><dd>Predicting "yes" when the truth is "no" / predicting "no" when the truth is "yes".</dd>
+  <dt>Least squares</dt><dd>The direct formula for the best line in linear regression.</dd>
+  <dt>Linear regression</dt><dd>A model that predicts a number with a weighted sum plus bias.</dd>
+  <dt>Logistic regression</dt><dd>A classification model: weighted sum plus bias, passed through the sigmoid.</dd>
+  <dt>MAE</dt><dd>Mean absolute error: the average size of the errors, ignoring their sign.</dd>
+  <dt>Mean squared error (MSE)</dt><dd>The average of the squared errors; the standard regression loss.</dd>
+  <dt>Precision</dt><dd>Of the examples predicted positive, the share that really are positive.</dd>
+  <dt>Recall</dt><dd>Of the truly positive examples, the share the model found.</dd>
+  <dt>Regularisation</dt><dd>A penalty on large weights that reduces overfitting (Module 6).</dd>
+  <dt>Residual</dt><dd>The error of one prediction: ŷ − y.</dd>
+  <dt>RMSE</dt><dd>The square root of the MSE, in the same units as the target.</dd>
+  <dt>Threshold</dt><dd>The probability above which a classifier says "yes" (usually 0.5).</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 4</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>A linear regression has <var>w</var> = 4 and <var>b</var> = 10. What does it predict for <var>x</var> = 3? If the true value is 25, what is the error?</li>
+  <li>Three errors are +2, −2 and +4. Compute the MSE and the RMSE.</li>
+  <li>Why don't we simply average the errors without squaring them?</li>
+  <li>Two errors of size 3, or one error of size 6 and one of size 0: which has the larger MSE?</li>
+  <li>In gradient descent, the slope for <var>b</var> is −8 and the learning rate is 0.5. How does <var>b</var> change?</li>
+  <li>Logistic regression gives <var>z</var> = 0 for a fruit. What is <var>p</var>, and what does it say about the fruit's position?</li>
+  <li>The true answer is "apple" and the model says <var>p</var>(orange) = 0.9. Is the cross-entropy loss small or large? Why?</li>
+  <li>For logistic regression, <var>p</var> = 0.7, <var>y</var> = 1 and <var>x</var><sub>1</sub> = 2. What is this example's contribution (before averaging) to the slope of <var>w</var><sub>1</sub>? Will <var>w</var><sub>1</sub> go up or down?</li>
+  <li>A test for a rare fraud gets 99.5% accuracy. Why might it still be useless? Which metrics would you look at?</li>
+  <li>For a smoke detector, which matters more: precision or recall? Why?</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li>4 × 3 + 10 = <b>22</b>. Error = 22 − 25 = <b>−3</b> (predicted too low).</li>
+  <li>MSE = (4 + 4 + 16) ÷ 3 = <b>8</b>; RMSE = √8 ≈ <b>2.83</b>.</li>
+  <li>Positive and negative errors would <b>cancel out</b>: a model that is very wrong in both directions could average 0.</li>
+  <li>Errors 3 and 3: MSE = (9 + 9) ÷ 2 = 9. Errors 6 and 0: MSE = 36 ÷ 2 = <b>18</b>. The single big error costs more.</li>
+  <li>new <var>b</var> = <var>b</var> − 0.5 × (−8) = <var>b</var> <b>+ 4</b>: it increases by 4.</li>
+  <li><var>p</var> = σ(0) = <b>0.5</b>. The fruit lies exactly <b>on the decision boundary</b>.</li>
+  <li><b>Large:</b> the probability given to the truth (apple) is 1 − 0.9 = 0.1, and −ln 0.1 ≈ 2.3. It was confident and wrong.</li>
+  <li>(0.7 − 1) × 2 = <b>−0.6</b>. A negative slope means <var>w</var><sub>1</sub> goes <b>up</b>, pushing <var>p</var> closer to 1.</li>
+  <li>If only 0.5% of cases are fraud, "never fraud" also scores 99.5% while catching nothing. Look at the <b>confusion matrix</b>, <b>recall</b> and <b>precision</b> for the fraud class.</li>
+  <li><b>Recall:</b> missing a real fire (false negative) can be deadly, while a false alarm is only a nuisance.</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 4.2:</b> predictions 35, 50, 65, 80, 95; errors 0, 0, +3, 0, +2; MSE = (0 + 0 + 9 + 0 + 4) ÷ 5 = <b>2.6</b>. Much better than 59.6, a little worse than the best line (1.28).</p>
+<p><b>Lesson 4.3:</b> (a) errors 0, 0, +3, 0, +2. (b) slope for <var>b</var> = 0.4 × 5 = 2; slope for <var>w</var> = 0.4 × (3 × 2.0 + 2 × 3.0) = 0.4 × 12 = 4.8. (c) Both slopes are positive, so <b>both <var>w</var> and <var>b</var> decrease</b>, towards 29.2 and 5.6.</p>
+<p><b>Lesson 4.5:</b> orange with <var>p</var> = 0.9 → 0.105. Apple with <var>p</var> = 0.4: truth gets 0.6 → 0.511. Orange with <var>p</var> = 0.2 → 1.609. Average = (0.105 + 0.511 + 1.609) ÷ 3 ≈ <b>0.74</b>, worse than a know-nothing model's 0.69, because of the confident mistake.</p>
+<p><b>Lesson 4.7:</b> TP = 26, FP = 2, FN = 4, TN = 18. Accuracy = 44 ÷ 50 = <b>0.88</b>; precision = 26 ÷ 28 ≈ <b>0.93</b>; recall = 26 ÷ 30 ≈ <b>0.87</b>.</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 5</div>
+  <p>You have trained two models with gradient descent on tiny datasets. Module 5 looks at learning itself in depth: loss landscapes with many valleys, choosing the learning rate, mini-batches and stochastic gradient descent for millions of examples, and the tricks that make training fast and stable.</p>
+</div>
+</section>
+
+</body>
+</html>

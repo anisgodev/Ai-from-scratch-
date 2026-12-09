@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 4 · Your First Models</title>
+<link rel="stylesheet" href="../../assets/course.css">
+<style>
+  pre.code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; line-height: 1.5; background: #0f172a; color: #e2e8f0; border-radius: 6px; padding: 4mm 5mm; margin: 3mm 0 4mm; white-space: pre; break-inside: avoid; }
+  pre.code .c { color: #94a3b8; }
+  pre.code .k { color: #fb923c; }
+  .calc { white-space: pre-wrap; }
+  pre.out { font-family: "DejaVu Sans Mono", monospace; font-size: 8.8pt; background: #f6f8fb; border: 1px solid var(--line); border-radius: 6px; padding: 3mm 5mm; margin: 2mm 0 4mm; white-space: pre; break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 4<br>Your First<br>Models</h1>
+  <p class="sub">Linear regression to predict numbers, logistic regression to predict categories: built, trained and evaluated by hand, step by step.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#9fb6f7" stroke-opacity="0.35" stroke-width="1"><line x1="20" y1="230" x2="390" y2="230"/><line x1="40" y1="250" x2="40" y2="10"/></g>
+    <line x1="50" y1="215" x2="380" y2="45" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="70" cy="208" r="9" fill="#fb923c"/>
+    <circle cx="110" cy="193" r="9" fill="#fb923c"/>
+    <circle cx="150" cy="178" r="9" fill="#fb923c"/>
+    <circle cx="190" cy="148" r="9" fill="#fb923c"/>
+    <circle cx="230" cy="136" r="9" fill="#fb923c"/>
+    <circle cx="270" cy="108" r="9" fill="#fb923c"/>
+    <circle cx="310" cy="93" r="9" fill="#fb923c"/>
+    <circle cx="350" cy="68" r="9" fill="#fb923c"/>
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 5 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>You now have every ingredient: the big picture (Module 1), the maths (Module 2) and clean data (Module 3). In this module you will cook. You will build the two most important models in machine learning, train them with gradient descent, and measure how good they are.</p>
+  <p>These two models are not toys. <strong>Linear regression</strong> and <strong>logistic regression</strong> are used every day in banks, hospitals and businesses, because they are fast, reliable and easy to explain. And they are the exact building blocks of neural networks: a neural network is, in large part, many logistic regressions stacked together (Module 7).</p>
+
+  <table>
+    <tr><th style="width:26%"></th><th>Linear regression</th><th>Logistic regression</th></tr>
+    <tr><td><b>Predicts</b></td><td>A number (regression)</td><td>A category (classification)</td></tr>
+    <tr><td><b>Example</b></td><td>How much juice will this orange give?</td><td>Is this fruit an orange or an apple?</td></tr>
+    <tr><td><b>Model</b></td><td><var>ŷ</var> = <var>w</var> · <var>x</var> + <var>b</var></td><td><var>p</var> = σ(<var>w</var> · <var>x</var> + <var>b</var>)</td></tr>
+    <tr><td><b>Loss</b></td><td>Mean squared error</td><td>Cross-entropy</td></tr>
+    <tr><td><b>Slope for each weight</b></td><td>(2/<var>n</var>) Σ (<var>ŷ</var> − <var>y</var>) · <var>x</var></td><td>(1/<var>n</var>) Σ (<var>p</var> − <var>y</var>) · <var>x</var></td></tr>
+  </table>
+  <p class="small">The hat in <var>ŷ</var> ("y-hat") means "predicted". <var>y</var> without a hat is the true value from the data.</p>
+
+  <h3>Contents of Module 4</h3>
+  <ul class="toc">
+    <li><span class="n">4.1</span><span>Linear regression: drawing the best line</span></li>
+    <li><span class="n">4.2</span><span>Measuring error: the mean squared error</span></li>
+    <li><span class="n">4.3</span><span>Training linear regression with gradient descent</span></li>
+    <li><span class="n">4.4</span><span>Logistic regression: from a number to a decision</span></li>
+    <li><span class="n">4.5</span><span>Cross-entropy: the loss for probabilities</span></li>
+    <li><span class="n">4.6</span><span>Training logistic regression on the fruit data</span></li>
+    <li><span class="n">4.7</span><span>Is the model any good? Evaluation metrics</span></li>
+    <li><span class="n">4.8</span><span>The same thing in code (optional)</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 4.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.1</div>
+  <h1>Linear regression: drawing the best line</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe what linear regression predicts and what its parameters mean.</li>
+    <li>Compute a prediction and a residual by hand.</li>
+  </ul>
+</div>
+
+<p>The fruit factory now also makes juice. The manager asks: <em>"Before we squeeze an orange, can we predict how many millilitres of juice it will give?"</em> The answer is a <strong>number</strong>, so this is a <strong>regression</strong> task (Module 1). We weigh and squeeze five oranges:</p>
+
+<table>
+  <tr><th>Orange</th><th>Weight (100 g)</th><th>Juice (ml)</th></tr>
+  <tr><td>1</td><td>1.0</td><td>35</td></tr>
+  <tr><td>2</td><td>1.5</td><td>50</td></tr>
+  <tr><td>3</td><td>2.0</td><td>62</td></tr>
+  <tr><td>4</td><td>2.5</td><td>80</td></tr>
+  <tr><td>5</td><td>3.0</td><td>93</td></tr>
+</table>
+
+<p>Heavier oranges give more juice, roughly in a straight line. <strong>Linear regression</strong> is the model that draws that line:</p>
+
+<div class="formula"><var>ŷ</var> = <var>w</var> × weight + <var>b</var><span class="note">w: extra ml of juice per extra 100 g · b: the starting value</span></div>
+
+<p>This is the function from Module 2, Lesson 2.3: <var>w</var> is the slope and <var>b</var> is the intercept. With several features (weight, ripeness, variety…), it becomes the weighted sum <var>ŷ</var> = <var>w</var> · <var>x</var> + <var>b</var>, and the "line" becomes a flat tilted surface. Everything in this module works the same way.</p>
+
+<h3>Residuals: how far off is each prediction?</h3>
+<p>Suppose we guess <var>w</var> = 20 and <var>b</var> = 20. For orange 4 (weight 2.5), the model predicts 20 × 2.5 + 20 = 70 ml, but the orange really gave 80 ml. The difference between prediction and truth is called the <strong>residual</strong> or <strong>error</strong>:</p>
+<div class="formula">error = <var>ŷ</var> − <var>y</var> = 70 − 80 = −10<span class="note">negative: we predicted too little</span></div>
+
+<figure>
+  <svg viewBox="0 0 680 290" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <text x="175" y="16" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">A · Guess: w = 20, b = 20</text>
+    <text x="175" y="32" text-anchor="middle" font-size="10.5" fill="#1b2333">MSE = 59.6</text>
+    <line x1="50" y1="240" x2="350" y2="240" stroke="#1b2333" stroke-width="1.5"/>
+    <line x1="50" y1="240" x2="50" y2="50" stroke="#1b2333" stroke-width="1.5"/>
+    <text x="100.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">1</text>
+    <text x="150.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">1.5</text>
+    <text x="200.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">2</text>
+    <text x="250.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">2.5</text>
+    <text x="300.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">3</text>
+    <text x="350.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">3.5</text>
+    <text x="44" y="243.5" font-size="10" fill="#5b6577" text-anchor="end">20</text>
+    <text x="44" y="199.5" font-size="10" fill="#5b6577" text-anchor="end">40</text>
+    <text x="44" y="155.5" font-size="10" fill="#5b6577" text-anchor="end">60</text>
+    <text x="44" y="111.5" font-size="10" fill="#5b6577" text-anchor="end">80</text>
+    <text x="44" y="67.5" font-size="10" fill="#5b6577" text-anchor="end">100</text>
+    <text x="200.0" y="270" font-size="11" fill="#1b2333" text-anchor="middle">weight (100 g)</text>
+    <text x="16" y="145.0" font-size="11" fill="#1b2333" text-anchor="middle" transform="rotate(-90 16 145.0)">juice (ml)</text>
+    <line x1="60.0" y1="213.6" x2="320.0" y2="99.2" stroke="#1e3a8a" stroke-width="2.5"/>
+    <line x1="100.0" y1="207.0" x2="100.0" y2="196.0" stroke="#c62828" stroke-width="2"/>
+    <circle cx="100.0" cy="207.0" r="5.5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <line x1="150.0" y1="174.0" x2="150.0" y2="174.0" stroke="#c62828" stroke-width="2"/>
+    <circle cx="150.0" cy="174.0" r="5.5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <line x1="200.0" y1="147.6" x2="200.0" y2="152.0" stroke="#c62828" stroke-width="2"/>
+    <circle cx="200.0" cy="147.6" r="5.5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <line x1="250.0" y1="108.0" x2="250.0" y2="130.0" stroke="#c62828" stroke-width="2"/>
+    <circle cx="250.0" cy="108.0" r="5.5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <line x1="300.0" y1="79.4" x2="300.0" y2="108.0" stroke="#c62828" stroke-width="2"/>
+    <circle cx="300.0" cy="79.4" r="5.5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <text x="515" y="16" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">B · Best line: w = 29.2, b = 5.6</text>
+    <text x="515" y="32" text-anchor="middle" font-size="10.5" fill="#1b2333">MSE = 1.28</text>
+    <line x1="390" y1="240" x2="690" y2="240" stroke="#1b2333" stroke-width="1.5"/>
+    <line x1="390" y1="240" x2="390" y2="50" stroke="#1b2333" stroke-width="1.5"/>
+    <text x="440.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">1</text>
+    <text x="490.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">1.5</text>
+    <text x="540.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">2</text>
+    <text x="590.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">2.5</text>
+    <text x="640.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">3</text>
+    <text x="690.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">3.5</text>
+    <text x="384" y="243.5" font-size="10" fill="#5b6577" text-anchor="end">20</text>
+    <text x="384" y="199.5" font-size="10" fill="#5b6577" text-anchor="end">40</text>
+    <text x="384" y="155.5" font-size="10" fill="#5b6577" text-anchor="end">60</text>
+    <text x="384" y="111.5" font-size="10" fill="#5b6577" text-anchor="end">80</text>
+    <text x="384" y="67.5" font-size="10" fill="#5b6577" text-anchor="end">100</text>
+    <text x="540.0" y="270" font-size="11" fill="#1b2333" text-anchor="middle">weight (100 g)</text>
+    <text x="356" y="145.0" font-size="11" fill="#1b2333" text-anchor="middle" transform="rotate(-90 356 145.0)">juice (ml)</text>
+    <line x1="400.0" y1="233.1" x2="660.0" y2="66.1" stroke="#0f766e" stroke-width="2.5"/>
+    <line x1="440.0" y1="207.0" x2="440.0" y2="207.4" stroke="#c62828" stroke-width="2"/>
+    <circle cx="440.0" cy="207.0" r="5.5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <line x1="490.0" y1="174.0" x2="490.0" y2="175.3" stroke="#c62828" stroke-width="2"/>
+    <circle cx="490.0" cy="174.0" r="5.5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <line x1="540.0" y1="147.6" x2="540.0" y2="143.2" stroke="#c62828" stroke-width="2"/>
+    <circle cx="540.0" cy="147.6" r="5.5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <line x1="590.0" y1="108.0" x2="590.0" y2="111.1" stroke="#c62828" stroke-width="2"/>
+    <circle cx="590.0" cy="108.0" r="5.5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <line x1="640.0" y1="79.4" x2="640.0" y2="79.0" stroke="#c62828" stroke-width="2"/>
+    <circle cx="640.0" cy="79.4" r="5.5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+  </svg>
+  <figcaption><b>Figure 4.1</b> · Two candidate lines for the juice data. The red segments are the errors (residuals). The best line keeps every error small.</figcaption>
+</figure>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>"The best line" means the line whose errors are, overall, as small as possible. To find it, we first need one number that summarises all the errors at once. That number is the loss.</p>
+</div>
+
+<!-- ================= 4.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.2</div>
+  <h1>Measuring error: the mean squared error</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Compute the mean squared error (MSE) of a model by hand.</li>
+    <li>Explain why we square the errors.</li>
+  </ul>
+</div>
+
+<p>We can't just add the errors: +10 and −10 would cancel out and a terrible model could score 0. As with variance in Module 2, we <strong>square</strong> each error (so all are positive), then take the average. This is the <strong>mean squared error</strong>, the standard loss for regression:</p>
+
+<div class="formula">MSE = (1/<var>n</var>) × Σ (<var>ŷ</var> − <var>y</var>)²<span class="note">n: number of examples · Σ: add up over all examples</span></div>
+
+<div class="calc">Guess w = 20, b = 20:
+orange   weight   true y   predicted ŷ   error ŷ − y   error²
+  1       1.0       35         40            +5          25
+  2       1.5       50         50             0           0
+  3       2.0       62         60            −2           4
+  4       2.5       80         70           −10         100
+  5       3.0       93         80           −13         169
+                                               sum   =  298
+MSE = 298 ÷ 5 = 59.6</div>
+
+<p>The best line for this data turns out to be <var>w</var> = 29.2 and <var>b</var> = 5.6 (you will find it yourself in Lesson 4.3). Its errors are +0.2, +0.6, −2, +1.4 and −0.2, so its MSE is (0.04 + 0.36 + 4 + 1.96 + 0.04) ÷ 5 = <strong>1.28</strong>. Much better than 59.6.</p>
+
+<h3>Why squared?</h3>
+<ul>
+  <li><strong>It removes the sign</strong>, so errors can't cancel.</li>
+  <li><strong>It punishes big errors much more than small ones.</strong> One error of 10 costs 100, while two errors of 5 cost only 25 + 25 = 50. One big miss counts as worse than several small ones, which is usually what we want: a juice prediction that is off by 50 ml is a real problem.</li>
+  <li><strong>It is smooth</strong>, like the bowl in Module 2, so its slope always tells us which way to go.</li>
+</ul>
+
+<p>The MSE is in "squared millilitres", which is hard to picture. Taking its square root gives the <strong>root mean squared error (RMSE)</strong>, back in millilitres: √1.28 ≈ <strong>1.1 ml</strong>. You can tell the manager: "Our predictions are typically off by about 1 ml."</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Because squaring punishes big errors heavily, a single outlier (remember the 1,600 g orange in Module 3?) can drag the whole line towards it. This is one more reason to clean data before training.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Compute the MSE of the line <var>w</var> = 30, <var>b</var> = 5 on the five oranges. Is it better or worse than <var>w</var> = 20, <var>b</var> = 20? Than the best line?</p>
+</div>
+
+<!-- ================= 4.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.3</div>
+  <h1>Training linear regression with gradient descent</h1>
+  <div class="time">About 45 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Compute the slopes of the MSE for <var>w</var> and <var>b</var>.</li>
+    <li>Perform one full step of gradient descent and check that the loss goes down.</li>
+  </ul>
+</div>
+
+<p>In Module 2 you rolled down a bowl with one parameter. The MSE of linear regression is also a bowl, but in two directions at once (<var>w</var> and <var>b</var>), like a salad bowl seen from above. We need one slope per parameter. For the MSE, they are (you can take them on trust; the "For the curious" box explains where they come from):</p>
+
+<div class="formula">slope for <var>w</var> = (2/<var>n</var>) × Σ (<var>ŷ</var> − <var>y</var>) × <var>x</var>   ·   slope for <var>b</var> = (2/<var>n</var>) × Σ (<var>ŷ</var> − <var>y</var>)</div>
+
+<p>Read them in plain words: <em>"Each example pushes the parameter in proportion to its error. For the weight, the push is also proportional to the input."</em> An example with no error doesn't push at all. A heavy orange we badly under-predicted pushes <var>w</var> up strongly.</p>
+
+<h3>One step, by hand</h3>
+<div class="calc">Start: w = 20, b = 20.  Errors (ŷ − y): +5, 0, −2, −10, −13
+
+slope for b = (2/5) × (5 + 0 − 2 − 10 − 13)   = 0.4 × (−20) = −8
+slope for w = (2/5) × (5×1.0 + 0×1.5 − 2×2.0 − 10×2.5 − 13×3.0)
+            = 0.4 × (5 + 0 − 4 − 25 − 39) = 0.4 × (−63) = −25.2
+
+Both slopes are negative → increase both parameters.
+Learning rate 0.1:
+new w = 20 − 0.1 × (−25.2) = 22.52
+new b = 20 − 0.1 × (−8)    = 20.8
+
+New MSE = 26.98   (it was 59.6: more than halved in one step)</div>
+
+<figure>
+  <svg viewBox="0 0 680 280" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <text x="165" y="16" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">Lines during training</text>
+    <line x1="50" y1="240" x2="320" y2="240" stroke="#1b2333" stroke-width="1.5"/>
+    <line x1="50" y1="240" x2="50" y2="50" stroke="#1b2333" stroke-width="1.5"/>
+    <text x="95.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">1</text>
+    <text x="140.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">1.5</text>
+    <text x="185.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">2</text>
+    <text x="230.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">2.5</text>
+    <text x="275.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">3</text>
+    <text x="320.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">3.5</text>
+    <text x="44" y="243.5" font-size="10" fill="#5b6577" text-anchor="end">20</text>
+    <text x="44" y="199.5" font-size="10" fill="#5b6577" text-anchor="end">40</text>
+    <text x="44" y="155.5" font-size="10" fill="#5b6577" text-anchor="end">60</text>
+    <text x="44" y="111.5" font-size="10" fill="#5b6577" text-anchor="end">80</text>
+    <text x="44" y="67.5" font-size="10" fill="#5b6577" text-anchor="end">100</text>
+    <text x="185.0" y="270" font-size="11" fill="#1b2333" text-anchor="middle">weight (100 g)</text>
+    <text x="16" y="145.0" font-size="11" fill="#1b2333" text-anchor="middle" transform="rotate(-90 16 145.0)">juice (ml)</text>
+    <line x1="59.0" y1="213.6" x2="311.0" y2="90.4" stroke="#c9d3e3" stroke-width="2"/>
+    <text x="312.8" y="94.4" font-size="9.5" fill="#5b6577" font-weight="700">0</text>
+    <line x1="59.0" y1="208.5" x2="311.0" y2="69.8" stroke="#9fb6f7" stroke-width="2"/>
+    <text x="312.8" y="73.8" font-size="9.5" fill="#9fb6f7" font-weight="700">1</text>
+    <line x1="59.0" y1="212.7" x2="311.0" y2="68.5" stroke="#6b8be0" stroke-width="2"/>
+    <text x="312.8" y="72.5" font-size="9.5" fill="#6b8be0" font-weight="700">10</text>
+    <line x1="59.0" y1="223.4" x2="311.0" y2="60.5" stroke="#3657b8" stroke-width="2"/>
+    <text x="312.8" y="64.5" font-size="9.5" fill="#3657b8" font-weight="700">50</text>
+    <line x1="59.0" y1="233.1" x2="311.0" y2="53.3" stroke="#0f766e" stroke-width="3"/>
+    <text x="312.8" y="57.3" font-size="9.5" fill="#0f766e" font-weight="700">500</text>
+    <circle cx="95.0" cy="207.0" r="5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <circle cx="140.0" cy="174.0" r="5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <circle cx="185.0" cy="147.6" r="5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <circle cx="230.0" cy="108.0" r="5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <circle cx="275.0" cy="79.4" r="5" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <text x="535" y="16" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">MSE after each step</text>
+    <line x1="420" y1="240" x2="650" y2="240" stroke="#1b2333" stroke-width="1.5"/>
+    <line x1="420" y1="240" x2="420" y2="50" stroke="#1b2333" stroke-width="1.5"/>
+    <text x="420.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">0</text>
+    <text x="466.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">100</text>
+    <text x="512.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">200</text>
+    <text x="558.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">300</text>
+    <text x="604.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">400</text>
+    <text x="650.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">500</text>
+    <text x="414" y="243.5" font-size="10" fill="#5b6577" text-anchor="end">0</text>
+    <text x="414" y="180.2" font-size="10" fill="#5b6577" text-anchor="end">20</text>
+    <text x="414" y="116.8" font-size="10" fill="#5b6577" text-anchor="end">40</text>
+    <text x="414" y="53.5" font-size="10" fill="#5b6577" text-anchor="end">60</text>
+    <text x="535.0" y="270" font-size="11" fill="#1b2333" text-anchor="middle">step</text>
+    <text x="386" y="145.0" font-size="11" fill="#1b2333" text-anchor="middle" transform="rotate(-90 386 145.0)">MSE</text>
+    <path d="M420.0,51.3 L420.5,154.6 L420.9,158.2 L421.4,161.0 L421.8,163.8 L422.3,166.4 L422.8,169.0 L423.2,171.4 L423.7,173.8 L424.1,176.1 L424.6,178.3 L425.1,180.4 L425.5,182.4 L426.0,184.4 L426.4,186.3 L426.9,188.1 L427.4,189.8 L427.8,191.5 L428.3,193.2 L428.7,194.7 L429.2,196.2 L429.7,197.7 L430.1,199.1 L430.6,200.4 L431.0,201.7 L431.5,203.0 L432.0,204.2 L432.4,205.4 L432.9,206.5 L433.3,207.6 L433.8,208.6 L434.3,209.6 L434.7,210.6 L435.2,211.5 L435.6,212.4 L436.1,213.3 L436.6,214.1 L437.0,214.9 L437.5,215.7 L437.9,216.4 L438.4,217.1 L438.9,217.8 L439.3,218.5 L439.8,219.1 L440.2,219.7 L440.7,220.3 L441.2,220.9 L441.6,221.5 L442.1,222.0 L442.5,222.5 L443.0,223.0 L443.5,223.5 L443.9,223.9 L444.4,224.4 L444.8,224.8 L445.3,225.2 L445.8,225.6 L446.2,226.0 L446.7,226.3 L447.1,226.7 L447.6,227.0 L448.1,227.4 L448.5,227.7 L449.0,228.0 L449.4,228.3 L449.9,228.5 L450.4,228.8 L450.8,229.1 L451.3,229.3 L451.7,229.6 L452.2,229.8 L452.7,230.0 L453.1,230.2 L453.6,230.5 L454.0,230.7 L454.5,230.9 L455.0,231.0 L455.4,231.2 L455.9,231.4 L456.3,231.6 L456.8,231.7 L457.3,231.9 L457.7,232.0 L458.2,232.2 L458.6,232.3 L459.1,232.4 L459.6,232.6 L460.0,232.7 L460.5,232.8 L460.9,232.9 L461.4,233.0 L461.9,233.1 L462.3,233.2 L462.8,233.3 L463.2,233.4 L463.7,233.5 L464.2,233.6 L464.6,233.7 L465.1,233.8 L465.5,233.9 L466.0,233.9 L466.5,234.0 L466.9,234.1 L467.4,234.2 L467.8,234.2 L468.3,234.3 L468.8,234.3 L469.2,234.4 L469.7,234.5 L470.1,234.5 L470.6,234.6 L471.1,234.6 L471.5,234.7 L472.0,234.7 L472.4,234.8 L472.9,234.8 L473.4,234.8 L473.8,234.9 L474.3,234.9 L474.7,235.0 L475.2,235.0 L475.7,235.0 L476.1,235.1 L476.6,235.1 L477.0,235.1 L477.5,235.2 L478.0,235.2 L478.4,235.2 L478.9,235.2 L479.3,235.3 L479.8,235.3 L480.3,235.3 L480.7,235.3 L481.2,235.4 L481.6,235.4 L482.1,235.4 L482.6,235.4 L483.0,235.4 L483.5,235.5 L483.9,235.5 L484.4,235.5 L484.9,235.5 L485.3,235.5 L485.8,235.5 L486.2,235.6 L486.7,235.6 L487.2,235.6 L487.6,235.6 L488.1,235.6 L488.5,235.6 L489.0,235.6 L489.5,235.6 L489.9,235.7 L490.4,235.7 L490.8,235.7 L491.3,235.7 L491.8,235.7 L492.2,235.7 L492.7,235.7 L493.1,235.7 L493.6,235.7 L494.1,235.7 L494.5,235.7 L495.0,235.8 L495.4,235.8 L495.9,235.8 L496.4,235.8 L496.8,235.8 L497.3,235.8 L497.7,235.8 L498.2,235.8 L498.7,235.8 L499.1,235.8 L499.6,235.8 L500.0,235.8 L500.5,235.8 L501.0,235.8 L501.4,235.8 L501.9,235.8 L502.3,235.8 L502.8,235.8 L503.3,235.8 L503.7,235.9 L504.2,235.9 L504.6,235.9 L505.1,235.9 L505.6,235.9 L506.0,235.9 L506.5,235.9 L506.9,235.9 L507.4,235.9 L507.9,235.9 L508.3,235.9 L508.8,235.9 L509.2,235.9 L509.7,235.9 L510.2,235.9 L510.6,235.9 L511.1,235.9 L511.5,235.9 L512.0,235.9 L512.5,235.9 L512.9,235.9 L513.4,235.9 L513.8,235.9 L514.3,235.9 L514.8,235.9 L515.2,235.9 L515.7,235.9 L516.1,235.9 L516.6,235.9 L517.1,235.9 L517.5,235.9 L518.0,235.9 L518.4,235.9 L518.9,235.9 L519.4,235.9 L519.8,235.9 L520.3,235.9 L520.7,235.9 L521.2,235.9 L521.7,235.9 L522.1,235.9 L522.6,235.9 L523.0,235.9 L523.5,235.9 L524.0,235.9 L524.4,235.9 L524.9,235.9 L525.3,235.9 L525.8,235.9 L526.3,235.9 L526.7,235.9 L527.2,235.9 L527.6,235.9 L528.1,235.9 L528.6,235.9 L529.0,235.9 L529.5,235.9 L529.9,235.9 L530.4,235.9 L530.9,235.9 L531.3,235.9 L531.8,235.9 L532.2,235.9 L532.7,235.9 L533.2,235.9 L533.6,235.9 L534.1,235.9 L534.5,235.9 L535.0,235.9 L535.5,235.9 L535.9,235.9 L536.4,235.9 L536.8,235.9 L537.3,235.9 L537.8,235.9 L538.2,235.9 L538.7,235.9 L539.1,235.9 L539.6,235.9 L540.1,235.9 L540.5,235.9 L541.0,235.9 L541.4,235.9 L541.9,235.9 L542.4,235.9 L542.8,235.9 L543.3,235.9 L543.7,235.9 L544.2,235.9 L544.7,235.9 L545.1,235.9 L545.6,235.9 L546.0,235.9 L546.5,235.9 L547.0,235.9 L547.4,235.9 L547.9,235.9 L548.3,235.9 L548.8,235.9 L549.3,235.9 L549.7,235.9 L550.2,235.9 L550.6,235.9 L551.1,235.9 L551.6,235.9 L552.0,235.9 L552.5,235.9 L552.9,235.9 L553.4,235.9 L553.9,235.9 L554.3,235.9 L554.8,235.9 L555.2,235.9 L555.7,235.9 L556.2,235.9 L556.6,235.9 L557.1,235.9 L557.5,235.9 L558.0,235.9 L558.5,235.9 L558.9,235.9 L559.4,235.9 L559.8,235.9 L560.3,235.9 L560.8,235.9 L561.2,235.9 L561.7,235.9 L562.1,235.9 L562.6,235.9 L563.1,235.9 L563.5,235.9 L564.0,235.9 L564.4,235.9 L564.9,235.9 L565.4,235.9 L565.8,235.9 L566.3,235.9 L566.7,235.9 L567.2,235.9 L567.7,235.9 L568.1,235.9 L568.6,235.9 L569.0,235.9 L569.5,235.9 L570.0,235.9 L570.4,235.9 L570.9,235.9 L571.3,235.9 L571.8,235.9 L572.3,235.9 L572.7,235.9 L573.2,235.9 L573.6,235.9 L574.1,235.9 L574.6,235.9 L575.0,235.9 L575.5,235.9 L575.9,235.9 L576.4,235.9 L576.9,235.9 L577.3,235.9 L577.8,235.9 L578.2,235.9 L578.7,235.9 L579.2,235.9 L579.6,235.9 L580.1,235.9 L580.5,235.9 L581.0,235.9 L581.5,235.9 L581.9,235.9 L582.4,235.9 L582.8,235.9 L583.3,235.9 L583.8,235.9 L584.2,235.9 L584.7,235.9 L585.1,235.9 L585.6,235.9 L586.1,235.9 L586.5,235.9 L587.0,235.9 L587.4,235.9 L587.9,235.9 L588.4,235.9 L588.8,235.9 L589.3,235.9 L589.7,235.9 L590.2,235.9 L590.7,235.9 L591.1,235.9 L591.6,235.9 L592.0,235.9 L592.5,235.9 L593.0,235.9 L593.4,235.9 L593.9,235.9 L594.3,235.9 L594.8,235.9 L595.3,235.9 L595.7,235.9 L596.2,235.9 L596.6,235.9 L597.1,235.9 L597.6,235.9 L598.0,235.9 L598.5,235.9 L598.9,235.9 L599.4,235.9 L599.9,235.9 L600.3,235.9 L600.8,235.9 L601.2,235.9 L601.7,235.9 L602.2,235.9 L602.6,235.9 L603.1,235.9 L603.5,235.9 L604.0,235.9 L604.5,235.9 L604.9,235.9 L605.4,235.9 L605.8,235.9 L606.3,235.9 L606.8,235.9 L607.2,235.9 L607.7,235.9 L608.1,235.9 L608.6,235.9 L609.1,235.9 L609.5,235.9 L610.0,235.9 L610.4,235.9 L610.9,235.9 L611.4,235.9 L611.8,235.9 L612.3,235.9 L612.7,235.9 L613.2,235.9 L613.7,235.9 L614.1,235.9 L614.6,235.9 L615.0,235.9 L615.5,235.9 L616.0,235.9 L616.4,235.9 L616.9,235.9 L617.3,235.9 L617.8,235.9 L618.3,235.9 L618.7,235.9 L619.2,235.9 L619.6,235.9 L620.1,235.9 L620.6,235.9 L621.0,235.9 L621.5,235.9 L621.9,235.9 L622.4,235.9 L622.9,235.9 L623.3,235.9 L623.8,235.9 L624.2,235.9 L624.7,235.9 L625.2,235.9 L625.6,235.9 L626.1,235.9 L626.5,235.9 L627.0,235.9 L627.5,235.9 L627.9,235.9 L628.4,235.9 L628.8,235.9 L629.3,235.9 L629.8,235.9 L630.2,235.9 L630.7,235.9 L631.1,235.9 L631.6,235.9 L632.1,235.9 L632.5,235.9 L633.0,235.9 L633.4,235.9 L633.9,235.9 L634.4,235.9 L634.8,235.9 L635.3,235.9 L635.7,235.9 L636.2,235.9 L636.7,235.9 L637.1,235.9 L637.6,235.9 L638.0,235.9 L638.5,235.9 L639.0,235.9 L639.4,235.9 L639.9,235.9 L640.3,235.9 L640.8,235.9 L641.3,235.9 L641.7,235.9 L642.2,235.9 L642.6,235.9 L643.1,235.9 L643.6,235.9 L644.0,235.9 L644.5,235.9 L644.9,235.9 L645.4,235.9 L645.9,235.9 L646.3,235.9 L646.8,235.9 L647.2,235.9 L647.7,235.9 L648.2,235.9 L648.6,235.9 L649.1,235.9 L649.5,235.9 L650.0,235.9" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+    <text x="640.8" y="227.9" text-anchor="end" font-size="10" fill="#0f766e" font-weight="700">minimum 1.28</text>
+  </svg>
+  <figcaption><b>Figure 4.2</b> · Gradient descent at work. Left: the line after 0, 1, 10, 50 and 500 steps. Right: the MSE after each step falls fast, then flattens at the minimum, 1.28.</figcaption>
+</figure>
+
+<table>
+  <tr><th>Step</th><th><var>w</var></th><th><var>b</var></th><th>MSE</th></tr>
+  <tr><td>0</td><td>20.00</td><td>20.00</td><td>59.60</td></tr>
+  <tr><td>1</td><td>22.52</td><td>20.80</td><td>26.98</td></tr>
+  <tr><td>10</td><td>23.40</td><td>18.38</td><td>19.49</td></tr>
+  <tr><td>50</td><td>26.45</td><td>11.66</td><td>5.37</td></tr>
+  <tr><td>100</td><td>28.12</td><td>7.98</td><td>1.91</td></tr>
+  <tr><td>500</td><td>29.20</td><td>5.60</td><td>1.28</td></tr>
+</table>
+
+<p>After 500 steps the parameters stop changing: we have reached the bottom of the bowl. The trained model says: <em>"juice ≈ 29.2 ml per 100 g, plus 5.6 ml"</em>. A new 220 g orange is predicted to give 29.2 × 2.2 + 5.6 ≈ <strong>69.8 ml</strong>.</p>
+
+<div class="box key">
+  <div class="label">A shortcut for this model only</div>
+  <p>For linear regression (and almost nothing else), mathematicians found a direct formula for the bottom of the bowl, called <strong>least squares</strong>: slope = Σ(<var>x</var> − mean<sub>x</sub>)(<var>y</var> − mean<sub>y</sub>) ÷ Σ(<var>x</var> − mean<sub>x</sub>)². Here: means are 2 and 64, so slope = 73 ÷ 2.5 = 29.2 and <var>b</var> = 64 − 29.2 × 2 = 5.6. Same answer. We still learn gradient descent, because it is the method that works for every model, including neural networks.</p>
+</div>
+
+<div class="box analogy">
+  <div class="label">For the curious: where the slope comes from</div>
+  <p>For one example, the loss is (<var>ŷ</var> − <var>y</var>)² with <var>ŷ</var> = <var>w</var><var>x</var> + <var>b</var>. If <var>w</var> grows by a tiny amount, <var>ŷ</var> grows by <var>x</var> times that amount. And when something squared changes, it changes by 2 × (that something) × (its change). So the loss changes by 2 × (<var>ŷ</var> − <var>y</var>) × <var>x</var> per unit of <var>w</var>. Averaging over the <var>n</var> examples gives the formula. This "multiply the changes along the chain" idea is called the <strong>chain rule</strong>; it is the heart of backpropagation in Module 7.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Start from <var>w</var> = 30, <var>b</var> = 5. (a) Compute the five errors. (b) Compute the two slopes. (c) Which way will each parameter move?</p>
+</div>
+
+<!-- ================= 4.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.4</div>
+  <h1>Logistic regression: from a number to a decision</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how logistic regression turns a weighted sum into a probability and a decision.</li>
+    <li>Explain why linear regression is a poor choice for classification.</li>
+  </ul>
+</div>
+
+<p>Back to apples and oranges. The answer is now a category. We code it as a number: <var>y</var> = 1 for orange, <var>y</var> = 0 for apple. Could we use linear regression and predict "1-ish" or "0-ish"? We could, but it behaves badly: a line keeps going up forever, so a very orange fruit would get a "probability" of 1.8, and a single extreme example would tilt the whole line.</p>
+
+<p><strong>Logistic regression</strong> fixes this with the sigmoid you met in Module 2. It computes the same weighted sum, then squashes it into a probability:</p>
+
+<div class="formula"><var>z</var> = <var>w</var><sub>1</sub> × weight + <var>w</var><sub>2</sub> × colour + <var>b</var>    →    <var>p</var> = σ(<var>z</var>) = 1 ÷ (1 + <var>e</var><sup>−<var>z</var></sup>)<span class="note">p is the model's probability that the fruit is an orange</span></div>
+
+<p>To turn the probability into a decision, we pick a <strong>threshold</strong>, usually 0.5: if <var>p</var> &gt; 0.5, say "orange". Because σ(0) = 0.5, this is the same as "if <var>z</var> &gt; 0". The set of points where <var>z</var> = 0 is a straight line: the <strong>decision boundary</strong>. That is exactly the line you drew by hand in Module 1.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Despite its name, logistic <em>regression</em> is a <strong>classification</strong> model. The name comes from history: it regresses (fits) the logistic (sigmoid) curve. It is the simplest classifier and the model of one artificial neuron.</p>
+</div>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>A judge listens to evidence (features), gives each piece a weight (some clues matter more, some point the other way), adds it all up (the score <var>z</var>), and translates the total into a degree of conviction (the probability). The verdict comes only when conviction crosses a threshold. Logistic regression is that judge, with weights learned from past cases.</p>
+</div>
+
+<!-- ================= 4.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.5</div>
+  <h1>Cross-entropy: the loss for probabilities</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Compute the cross-entropy loss for one example and for a dataset.</li>
+    <li>Explain why it punishes confident mistakes so hard.</li>
+  </ul>
+</div>
+
+<p>Module 2 promised a loss that rewards confident correct answers and punishes confident wrong ones. Here it is. For each example, look at the probability the model gave to the <strong>true</strong> answer, and take minus its logarithm:</p>
+
+<div class="formula">loss = −ln(probability given to the true answer)<span class="note">ln is the natural logarithm, the "ln" key on a calculator</span></div>
+
+<p>If the fruit is an orange (<var>y</var> = 1), the probability given to the truth is <var>p</var>. If it is an apple (<var>y</var> = 0), it is 1 − <var>p</var>. Both cases fit in one formula, the <strong>binary cross-entropy</strong>:</p>
+
+<div class="formula">loss = −[ <var>y</var> × ln(<var>p</var>) + (1 − <var>y</var>) × ln(1 − <var>p</var>) ]<span class="note">when y = 1 only the first part counts; when y = 0 only the second</span></div>
+
+<figure>
+  <svg viewBox="0 0 640 280" width="580" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <line x1="70" y1="230" x2="560" y2="230" stroke="#1b2333" stroke-width="1.5"/>
+    <line x1="70" y1="230" x2="70" y2="30" stroke="#1b2333" stroke-width="1.5"/>
+    <text x="70.0" y="244" font-size="10" fill="#5b6577" text-anchor="middle">0.0</text>
+    <text x="166.0" y="244" font-size="10" fill="#5b6577" text-anchor="middle">0.2</text>
+    <text x="262.0" y="244" font-size="10" fill="#5b6577" text-anchor="middle">0.4</text>
+    <text x="358.0" y="244" font-size="10" fill="#5b6577" text-anchor="middle">0.6</text>
+    <text x="454.0" y="244" font-size="10" fill="#5b6577" text-anchor="middle">0.8</text>
+    <text x="550.0" y="244" font-size="10" fill="#5b6577" text-anchor="middle">1.0</text>
+    <text x="64" y="233.5" font-size="10" fill="#5b6577" text-anchor="end">0</text>
+    <text x="64" y="191.5" font-size="10" fill="#5b6577" text-anchor="end">1</text>
+    <text x="64" y="149.5" font-size="10" fill="#5b6577" text-anchor="end">2</text>
+    <text x="64" y="107.5" font-size="10" fill="#5b6577" text-anchor="end">3</text>
+    <text x="64" y="65.5" font-size="10" fill="#5b6577" text-anchor="end">4</text>
+    <text x="315.0" y="260" font-size="11" fill="#1b2333" text-anchor="middle">probability the model gave to the true answer</text>
+    <text x="36" y="130.0" font-size="11" fill="#1b2333" text-anchor="middle" transform="rotate(-90 36 130.0)">loss</text>
+    <path d="M77.2,53.6 L79.6,65.7 L82.0,75.1 L84.4,82.7 L86.8,89.2 L89.2,94.8 L91.6,99.8 L94.0,104.2 L96.4,108.2 L98.8,111.8 L101.2,115.2 L103.6,118.3 L106.0,121.2 L108.4,123.9 L110.8,126.5 L113.2,128.9 L115.6,131.1 L118.0,133.3 L120.4,135.3 L122.8,137.3 L125.2,139.2 L127.6,140.9 L130.0,142.7 L132.4,144.3 L134.8,145.9 L137.2,147.4 L139.6,148.9 L142.0,150.3 L144.4,151.7 L146.8,153.0 L149.2,154.3 L151.6,155.6 L154.0,156.8 L156.4,158.0 L158.8,159.1 L161.2,160.2 L163.6,161.3 L166.0,162.4 L168.4,163.4 L170.8,164.5 L173.2,165.4 L175.6,166.4 L178.0,167.4 L180.4,168.3 L182.8,169.2 L185.2,170.1 L187.6,170.9 L190.0,171.8 L192.4,172.6 L194.8,173.4 L197.2,174.2 L199.6,175.0 L202.0,175.8 L204.4,176.5 L206.8,177.3 L209.2,178.0 L211.6,178.7 L214.0,179.4 L216.4,180.1 L218.8,180.8 L221.2,181.5 L223.6,182.1 L226.0,182.8 L228.4,183.4 L230.8,184.1 L233.2,184.7 L235.6,185.3 L238.0,185.9 L240.4,186.5 L242.8,187.1 L245.2,187.7 L247.6,188.2 L250.0,188.8 L252.4,189.4 L254.8,189.9 L257.2,190.5 L259.6,191.0 L262.0,191.5 L264.4,192.0 L266.8,192.6 L269.2,193.1 L271.6,193.6 L274.0,194.1 L276.4,194.6 L278.8,195.0 L281.2,195.5 L283.6,196.0 L286.0,196.5 L288.4,196.9 L290.8,197.4 L293.2,197.8 L295.6,198.3 L298.0,198.7 L300.4,199.2 L302.8,199.6 L305.2,200.0 L307.6,200.5 L310.0,200.9 L312.4,201.3 L314.8,201.7 L317.2,202.1 L319.6,202.5 L322.0,202.9 L324.4,203.3 L326.8,203.7 L329.2,204.1 L331.6,204.5 L334.0,204.9 L336.4,205.3 L338.8,205.6 L341.2,206.0 L343.6,206.4 L346.0,206.8 L348.4,207.1 L350.8,207.5 L353.2,207.8 L355.6,208.2 L358.0,208.5 L360.4,208.9 L362.8,209.2 L365.2,209.6 L367.6,209.9 L370.0,210.3 L372.4,210.6 L374.8,210.9 L377.2,211.3 L379.6,211.6 L382.0,211.9 L384.4,212.2 L386.8,212.5 L389.2,212.9 L391.6,213.2 L394.0,213.5 L396.4,213.8 L398.8,214.1 L401.2,214.4 L403.6,214.7 L406.0,215.0 L408.4,215.3 L410.8,215.6 L413.2,215.9 L415.6,216.2 L418.0,216.5 L420.4,216.8 L422.8,217.1 L425.2,217.4 L427.6,217.6 L430.0,217.9 L432.4,218.2 L434.8,218.5 L437.2,218.7 L439.6,219.0 L442.0,219.3 L444.4,219.6 L446.8,219.8 L449.2,220.1 L451.6,220.4 L454.0,220.6 L456.4,220.9 L458.8,221.1 L461.2,221.4 L463.6,221.7 L466.0,221.9 L468.4,222.2 L470.8,222.4 L473.2,222.7 L475.6,222.9 L478.0,223.2 L480.4,223.4 L482.8,223.7 L485.2,223.9 L487.6,224.2 L490.0,224.4 L492.4,224.6 L494.8,224.9 L497.2,225.1 L499.6,225.3 L502.0,225.6 L504.4,225.8 L506.8,226.0 L509.2,226.3 L511.6,226.5 L514.0,226.7 L516.4,227.0 L518.8,227.2 L521.2,227.4 L523.6,227.6 L526.0,227.8 L528.4,228.1 L530.8,228.3 L533.2,228.5 L535.6,228.7 L538.0,228.9 L540.4,229.2 L542.8,229.4 L545.2,229.6 L547.6,229.8 L550.0,230.0" fill="none" stroke="#1e3a8a" stroke-width="3"/>
+    <circle cx="94.0" cy="104.2" r="6" fill="#ea580c"/>
+    <text x="104.0" y="94.2" text-anchor="start" font-size="11" font-weight="700" fill="#ea580c">0.05 → 3.00</text>
+    <circle cx="310.0" cy="200.9" r="6" fill="#ea580c"/>
+    <text x="320.0" y="190.9" text-anchor="start" font-size="11" font-weight="700" fill="#ea580c">0.5 → 0.69 (know-nothing)</text>
+    <circle cx="535.6" cy="228.7" r="6" fill="#ea580c"/>
+    <text x="527.6" y="218.7" text-anchor="end" font-size="11" font-weight="700" fill="#ea580c">0.97 → 0.03</text>
+    <text x="166.0" y="60" font-size="11" fill="#c62828" font-weight="700">confident and wrong: huge cost</text>
+    <text x="540.4" y="168" text-anchor="end" font-size="11" fill="#0f766e" font-weight="700">confident and right: almost free</text>
+  </svg>
+  <figcaption><b>Figure 4.3</b> · Cross-entropy for one example. Giving the true answer a high probability costs almost nothing; giving it a low probability costs a lot, and the cost explodes as the probability approaches 0.</figcaption>
+</figure>
+
+<table>
+  <tr><th>True answer</th><th>Model's <var>p</var>(orange)</th><th>Probability given to the truth</th><th>Loss</th><th>Verdict</th></tr>
+  <tr><td>orange</td><td>0.97</td><td>0.97</td><td>0.03</td><td>Confident and right: tiny cost</td></tr>
+  <tr><td>orange</td><td>0.50</td><td>0.50</td><td>0.69</td><td>Unsure: medium cost</td></tr>
+  <tr><td>orange</td><td>0.05</td><td>0.05</td><td>3.00</td><td>Confident and wrong: big cost</td></tr>
+  <tr><td>apple</td><td>0.05</td><td>0.95</td><td>0.05</td><td>Confident and right: tiny cost</td></tr>
+</table>
+
+<p>The loss for a whole dataset is the average over all examples. A model that knows nothing and always says 0.5 has a loss of 0.69 (that's ln 2). Any useful model must do better than 0.69.</p>
+
+<h3>The beautiful slope</h3>
+<p>Here is the reward for choosing sigmoid and cross-entropy together. When you compute the slope of this loss for each weight, almost everything cancels, and you are left with the formula promised in Module 2:</p>
+
+<div class="formula">slope for <var>w</var><sub><var>i</var></sub> = (1/<var>n</var>) Σ (<var>p</var> − <var>y</var>) × <var>x</var><sub><var>i</var></sub>    ·    slope for <var>b</var> = (1/<var>n</var>) Σ (<var>p</var> − <var>y</var>)</div>
+
+<p>It has exactly the same shape as linear regression's: <strong>(prediction − truth) × input</strong>. Each example pushes each weight in proportion to how wrong it is and how big its input is.</p>
+
+<div class="box analogy">
+  <div class="label">For the curious: why it simplifies</div>
+  <p>By the chain rule (Lesson 4.3), the slope is a product of three pieces: how the loss changes with <var>p</var>, which is −<var>y</var>/<var>p</var> + (1 − <var>y</var>)/(1 − <var>p</var>); how <var>p</var> changes with <var>z</var>, which for the sigmoid is <var>p</var>(1 − <var>p</var>); and how <var>z</var> changes with <var>w</var><sub><var>i</var></sub>, which is <var>x</var><sub><var>i</var></sub>. Multiply the first two: the <var>p</var>(1 − <var>p</var>) cancels the fractions and leaves exactly <var>p</var> − <var>y</var>. Try it with <var>y</var> = 1: (−1/<var>p</var>) × <var>p</var>(1 − <var>p</var>) = −(1 − <var>p</var>) = <var>p</var> − 1. ✓</p>
+</div>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Using MSE for classification. It works poorly with a sigmoid: when the model is confidently wrong, the sigmoid's curve is flat there, MSE's slope becomes tiny, and learning stalls exactly when it should be fastest. Cross-entropy's slope, <var>p</var> − <var>y</var>, stays large when the model is badly wrong.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Using ln 0.9 ≈ −0.105, ln 0.6 ≈ −0.511 and ln 0.2 ≈ −1.609: compute the average cross-entropy of a model on three fruits: an orange given <var>p</var> = 0.9, an apple given <var>p</var> = 0.4, and an orange given <var>p</var> = 0.2.</p>
+</div>
+
+<!-- ================= 4.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.6</div>
+  <h1>Training logistic regression on the fruit data</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Run the first step of training by hand on a real (small) dataset.</li>
+    <li>Read how the decision boundary and the loss evolve during training.</li>
+  </ul>
+</div>
+
+<p>We use the six clean fruits from Module 3, with weight in hundreds of grams. This time the model starts knowing nothing: <var>w</var><sub>1</sub> = <var>w</var><sub>2</sub> = <var>b</var> = 0. It must discover the rule on its own.</p>
+
+<table>
+  <tr><th>Fruit</th><th>weight <var>x</var><sub>1</sub></th><th>colour <var>x</var><sub>2</sub></th><th>label <var>y</var></th></tr>
+  <tr><td>1</td><td>1.50</td><td>0.20</td><td>0 (apple)</td></tr>
+  <tr><td>2</td><td>2.00</td><td>0.90</td><td>1 (orange)</td></tr>
+  <tr><td>5</td><td>1.60</td><td>0.85</td><td>1 (orange)</td></tr>
+  <tr><td>6</td><td>2.05</td><td>0.88</td><td>1 (orange)</td></tr>
+  <tr><td>7</td><td>1.38</td><td>0.31</td><td>0 (apple)</td></tr>
+  <tr><td>8</td><td>1.90</td><td>0.47</td><td>0 (apple)</td></tr>
+</table>
+
+<h3>Step 1, by hand</h3>
+<div class="calc">All weights are 0, so z = 0 and p = σ(0) = 0.5 for every fruit.
+Loss = 0.693 (ln 2): the model knows nothing yet.
+
+p − y for each fruit:     +0.5  −0.5  −0.5  −0.5  +0.5  +0.5
+
+slope w₂ (colour)
+  = (1/6) × 0.5 × (0.20 − 0.90 − 0.85 − 0.88 + 0.31 + 0.47)
+  = (1/6) × 0.5 × (−1.65) = −0.1375
+slope w₁ (weight)
+  = (1/6) × 0.5 × (1.50 − 2.00 − 1.60 − 2.05 + 1.38 + 1.90)
+  = (1/6) × 0.5 × (−0.87) = −0.0725
+slope b
+  = (1/6) × (0.5 − 0.5 − 0.5 − 0.5 + 0.5 + 0.5) = 0
+
+Learning rate 1:  w₁ = 0.0725   w₂ = 0.1375   b = 0      Loss → 0.675</div>
+
+<p>After one step, the colour weight is already the largest: from the very first step, the data says that colour is the best clue. Let's let the computer continue.</p>
+
+<figure>
+  <svg viewBox="0 0 680 290" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <text x="190" y="16" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">Decision boundary</text>
+    <line x1="60" y1="240" x2="350" y2="240" stroke="#1b2333" stroke-width="1.5"/>
+    <line x1="60" y1="240" x2="60" y2="50" stroke="#1b2333" stroke-width="1.5"/>
+    <text x="60.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">1.2</text>
+    <text x="118.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">1.4</text>
+    <text x="176.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">1.6</text>
+    <text x="234.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">1.8</text>
+    <text x="292.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">2.0</text>
+    <text x="350.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">2.2</text>
+    <text x="54" y="243.5" font-size="10" fill="#5b6577" text-anchor="end">0</text>
+    <text x="54" y="148.5" font-size="10" fill="#5b6577" text-anchor="end">0.5</text>
+    <text x="54" y="53.5" font-size="10" fill="#5b6577" text-anchor="end">1</text>
+    <text x="205.0" y="270" font-size="11" fill="#1b2333" text-anchor="middle">weight (100 g)</text>
+    <text x="26" y="145.0" font-size="11" fill="#1b2333" text-anchor="middle" transform="rotate(-90 26 145.0)">colour</text>
+    <line x1="60.0" y1="159.3" x2="350.0" y2="153.1" stroke="#9fb6f7" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="354.0" y="153.1" font-size="10" font-weight="700" fill="#9fb6f7">10</text>
+    <line x1="60.0" y1="138.1" x2="350.0" y2="117.6" stroke="#3657b8" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="354.0" y="127.6" font-size="10" font-weight="700" fill="#3657b8">100</text>
+    <line x1="60.0" y1="137.4" x2="350.0" y2="109.5" stroke="#0f766e" stroke-width="3" stroke-dasharray=""/>
+    <text x="354.0" y="109.5" font-size="10" font-weight="700" fill="#0f766e">1000</text>
+    <circle cx="147.0" cy="202.0" r="7" fill="#c62828"/>
+    <rect x="285.0" y="62.0" width="14" height="14" rx="2" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <rect x="169.0" y="71.5" width="14" height="14" rx="2" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <rect x="299.5" y="65.8" width="14" height="14" rx="2" fill="#f59e0b" stroke="#9a5b00" stroke-width="1.2"/>
+    <circle cx="112.2" cy="181.1" r="7" fill="#c62828"/>
+    <circle cx="263.0" cy="150.7" r="7" fill="#c62828"/>
+    <text x="550" y="16" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">Cross-entropy loss</text>
+    <line x1="450" y1="240" x2="650" y2="240" stroke="#1b2333" stroke-width="1.5"/>
+    <line x1="450" y1="240" x2="450" y2="50" stroke="#1b2333" stroke-width="1.5"/>
+    <text x="450.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">0</text>
+    <text x="500.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">250</text>
+    <text x="550.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">500</text>
+    <text x="600.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">750</text>
+    <text x="650.0" y="254" font-size="10" fill="#5b6577" text-anchor="middle">1000</text>
+    <text x="444" y="243.5" font-size="10" fill="#5b6577" text-anchor="end">0</text>
+    <text x="444" y="189.2" font-size="10" fill="#5b6577" text-anchor="end">0.2</text>
+    <text x="444" y="134.9" font-size="10" fill="#5b6577" text-anchor="end">0.4</text>
+    <text x="444" y="80.6" font-size="10" fill="#5b6577" text-anchor="end">0.6</text>
+    <text x="550.0" y="270" font-size="11" fill="#1b2333" text-anchor="middle">step</text>
+    <text x="416" y="145.0" font-size="11" fill="#1b2333" text-anchor="middle" transform="rotate(-90 416 145.0)">loss</text>
+    <path d="M450.0,51.9 L450.2,56.8 L450.4,60.5 L450.6,64.0 L450.8,67.5 L451.0,70.8 L451.2,74.0 L451.4,77.2 L451.6,80.2 L451.8,83.2 L452.0,86.0 L452.2,88.8 L452.4,91.5 L452.6,94.1 L452.8,96.7 L453.0,99.2 L453.2,101.6 L453.4,103.9 L453.6,106.2 L453.8,108.4 L454.0,110.5 L454.2,112.6 L454.4,114.7 L454.6,116.6 L454.8,118.6 L455.0,120.4 L455.2,122.3 L455.4,124.0 L455.6,125.8 L455.8,127.4 L456.0,129.1 L456.2,130.7 L456.4,132.2 L456.6,133.8 L456.8,135.2 L457.0,136.7 L457.2,138.1 L457.4,139.5 L457.6,140.8 L457.8,142.1 L458.0,143.4 L458.2,144.6 L458.4,145.8 L458.6,147.0 L458.8,148.2 L459.0,149.3 L459.2,150.4 L459.4,151.5 L459.6,152.6 L459.8,153.6 L460.0,154.6 L460.2,155.6 L460.4,156.6 L460.6,157.5 L460.8,158.4 L461.0,159.4 L461.2,160.2 L461.4,161.1 L461.6,162.0 L461.8,162.8 L462.0,163.6 L462.2,164.4 L462.4,165.2 L462.6,166.0 L462.8,166.7 L463.0,167.5 L463.2,168.2 L463.4,168.9 L463.6,169.6 L463.8,170.3 L464.0,171.0 L464.2,171.6 L464.4,172.3 L464.6,172.9 L464.8,173.6 L465.0,174.2 L465.2,174.8 L465.4,175.4 L465.6,175.9 L465.8,176.5 L466.0,177.1 L466.2,177.6 L466.4,178.2 L466.6,178.7 L466.8,179.2 L467.0,179.8 L467.2,180.3 L467.4,180.8 L467.6,181.3 L467.8,181.7 L468.0,182.2 L468.2,182.7 L468.4,183.1 L468.6,183.6 L468.8,184.0 L469.0,184.5 L469.2,184.9 L469.4,185.3 L469.6,185.8 L469.8,186.2 L470.0,186.6 L470.2,187.0 L470.4,187.4 L470.6,187.8 L470.8,188.2 L471.0,188.5 L471.2,188.9 L471.4,189.3 L471.6,189.6 L471.8,190.0 L472.0,190.4 L472.2,190.7 L472.4,191.0 L472.6,191.4 L472.8,191.7 L473.0,192.1 L473.2,192.4 L473.4,192.7 L473.6,193.0 L473.8,193.3 L474.0,193.6 L474.2,193.9 L474.4,194.2 L474.6,194.5 L474.8,194.8 L475.0,195.1 L475.2,195.4 L475.4,195.7 L475.6,196.0 L475.8,196.2 L476.0,196.5 L476.2,196.8 L476.4,197.0 L476.6,197.3 L476.8,197.6 L477.0,197.8 L477.2,198.1 L477.4,198.3 L477.6,198.6 L477.8,198.8 L478.0,199.1 L478.2,199.3 L478.4,199.5 L478.6,199.8 L478.8,200.0 L479.0,200.2 L479.2,200.4 L479.4,200.7 L479.6,200.9 L479.8,201.1 L480.0,201.3 L480.2,201.5 L480.4,201.7 L480.6,201.9 L480.8,202.1 L481.0,202.4 L481.2,202.6 L481.4,202.8 L481.6,202.9 L481.8,203.1 L482.0,203.3 L482.2,203.5 L482.4,203.7 L482.6,203.9 L482.8,204.1 L483.0,204.3 L483.2,204.5 L483.4,204.6 L483.6,204.8 L483.8,205.0 L484.0,205.2 L484.2,205.3 L484.4,205.5 L484.6,205.7 L484.8,205.8 L485.0,206.0 L485.2,206.2 L485.4,206.3 L485.6,206.5 L485.8,206.7 L486.0,206.8 L486.2,207.0 L486.4,207.1 L486.6,207.3 L486.8,207.4 L487.0,207.6 L487.2,207.7 L487.4,207.9 L487.6,208.0 L487.8,208.2 L488.0,208.3 L488.2,208.5 L488.4,208.6 L488.6,208.7 L488.8,208.9 L489.0,209.0 L489.2,209.2 L489.4,209.3 L489.6,209.4 L489.8,209.6 L490.0,209.7 L490.2,209.8 L490.4,210.0 L490.6,210.1 L490.8,210.2 L491.0,210.3 L491.2,210.5 L491.4,210.6 L491.6,210.7 L491.8,210.8 L492.0,210.9 L492.2,211.1 L492.4,211.2 L492.6,211.3 L492.8,211.4 L493.0,211.5 L493.2,211.7 L493.4,211.8 L493.6,211.9 L493.8,212.0 L494.0,212.1 L494.2,212.2 L494.4,212.3 L494.6,212.4 L494.8,212.5 L495.0,212.7 L495.2,212.8 L495.4,212.9 L495.6,213.0 L495.8,213.1 L496.0,213.2 L496.2,213.3 L496.4,213.4 L496.6,213.5 L496.8,213.6 L497.0,213.7 L497.2,213.8 L497.4,213.9 L497.6,214.0 L497.8,214.1 L498.0,214.2 L498.2,214.3 L498.4,214.4 L498.6,214.4 L498.8,214.5 L499.0,214.6 L499.2,214.7 L499.4,214.8 L499.6,214.9 L499.8,215.0 L500.0,215.1 L500.2,215.2 L500.4,215.3 L500.6,215.3 L500.8,215.4 L501.0,215.5 L501.2,215.6 L501.4,215.7 L501.6,215.8 L501.8,215.9 L502.0,215.9 L502.2,216.0 L502.4,216.1 L502.6,216.2 L502.8,216.3 L503.0,216.3 L503.2,216.4 L503.4,216.5 L503.6,216.6 L503.8,216.7 L504.0,216.7 L504.2,216.8 L504.4,216.9 L504.6,217.0 L504.8,217.0 L505.0,217.1 L505.2,217.2 L505.4,217.3 L505.6,217.3 L505.8,217.4 L506.0,217.5 L506.2,217.6 L506.4,217.6 L506.6,217.7 L506.8,217.8 L507.0,217.8 L507.2,217.9 L507.4,218.0 L507.6,218.1 L507.8,218.1 L508.0,218.2 L508.2,218.3 L508.4,218.3 L508.6,218.4 L508.8,218.5 L509.0,218.5 L509.2,218.6 L509.4,218.7 L509.6,218.7 L509.8,218.8 L510.0,218.8 L510.2,218.9 L510.4,219.0 L510.6,219.0 L510.8,219.1 L511.0,219.2 L511.2,219.2 L511.4,219.3 L511.6,219.3 L511.8,219.4 L512.0,219.5 L512.2,219.5 L512.4,219.6 L512.6,219.6 L512.8,219.7 L513.0,219.8 L513.2,219.8 L513.4,219.9 L513.6,219.9 L513.8,220.0 L514.0,220.0 L514.2,220.1 L514.4,220.2 L514.6,220.2 L514.8,220.3 L515.0,220.3 L515.2,220.4 L515.4,220.4 L515.6,220.5 L515.8,220.5 L516.0,220.6 L516.2,220.7 L516.4,220.7 L516.6,220.8 L516.8,220.8 L517.0,220.9 L517.2,220.9 L517.4,221.0 L517.6,221.0 L517.8,221.1 L518.0,221.1 L518.2,221.2 L518.4,221.2 L518.6,221.3 L518.8,221.3 L519.0,221.4 L519.2,221.4 L519.4,221.5 L519.6,221.5 L519.8,221.6 L520.0,221.6 L520.2,221.7 L520.4,221.7 L520.6,221.8 L520.8,221.8 L521.0,221.9 L521.2,221.9 L521.4,221.9 L521.6,222.0 L521.8,222.0 L522.0,222.1 L522.2,222.1 L522.4,222.2 L522.6,222.2 L522.8,222.3 L523.0,222.3 L523.2,222.4 L523.4,222.4 L523.6,222.4 L523.8,222.5 L524.0,222.5 L524.2,222.6 L524.4,222.6 L524.6,222.7 L524.8,222.7 L525.0,222.7 L525.2,222.8 L525.4,222.8 L525.6,222.9 L525.8,222.9 L526.0,223.0 L526.2,223.0 L526.4,223.0 L526.6,223.1 L526.8,223.1 L527.0,223.2 L527.2,223.2 L527.4,223.2 L527.6,223.3 L527.8,223.3 L528.0,223.4 L528.2,223.4 L528.4,223.4 L528.6,223.5 L528.8,223.5 L529.0,223.6 L529.2,223.6 L529.4,223.6 L529.6,223.7 L529.8,223.7 L530.0,223.7 L530.2,223.8 L530.4,223.8 L530.6,223.9 L530.8,223.9 L531.0,223.9 L531.2,224.0 L531.4,224.0 L531.6,224.0 L531.8,224.1 L532.0,224.1 L532.2,224.1 L532.4,224.2 L532.6,224.2 L532.8,224.3 L533.0,224.3 L533.2,224.3 L533.4,224.4 L533.6,224.4 L533.8,224.4 L534.0,224.5 L534.2,224.5 L534.4,224.5 L534.6,224.6 L534.8,224.6 L535.0,224.6 L535.2,224.7 L535.4,224.7 L535.6,224.7 L535.8,224.8 L536.0,224.8 L536.2,224.8 L536.4,224.9 L536.6,224.9 L536.8,224.9 L537.0,225.0 L537.2,225.0 L537.4,225.0 L537.6,225.1 L537.8,225.1 L538.0,225.1 L538.2,225.2 L538.4,225.2 L538.6,225.2 L538.8,225.2 L539.0,225.3 L539.2,225.3 L539.4,225.3 L539.6,225.4 L539.8,225.4 L540.0,225.4 L540.2,225.5 L540.4,225.5 L540.6,225.5 L540.8,225.5 L541.0,225.6 L541.2,225.6 L541.4,225.6 L541.6,225.7 L541.8,225.7 L542.0,225.7 L542.2,225.8 L542.4,225.8 L542.6,225.8 L542.8,225.8 L543.0,225.9 L543.2,225.9 L543.4,225.9 L543.6,226.0 L543.8,226.0 L544.0,226.0 L544.2,226.0 L544.4,226.1 L544.6,226.1 L544.8,226.1 L545.0,226.1 L545.2,226.2 L545.4,226.2 L545.6,226.2 L545.8,226.3 L546.0,226.3 L546.2,226.3 L546.4,226.3 L546.6,226.4 L546.8,226.4 L547.0,226.4 L547.2,226.4 L547.4,226.5 L547.6,226.5 L547.8,226.5 L548.0,226.5 L548.2,226.6 L548.4,226.6 L548.6,226.6 L548.8,226.6 L549.0,226.7 L549.2,226.7 L549.4,226.7 L549.6,226.7 L549.8,226.8 L550.0,226.8 L550.2,226.8 L550.4,226.8 L550.6,226.9 L550.8,226.9 L551.0,226.9 L551.2,226.9 L551.4,227.0 L551.6,227.0 L551.8,227.0 L552.0,227.0 L552.2,227.1 L552.4,227.1 L552.6,227.1 L552.8,227.1 L553.0,227.2 L553.2,227.2 L553.4,227.2 L553.6,227.2 L553.8,227.2 L554.0,227.3 L554.2,227.3 L554.4,227.3 L554.6,227.3 L554.8,227.4 L555.0,227.4 L555.2,227.4 L555.4,227.4 L555.6,227.5 L555.8,227.5 L556.0,227.5 L556.2,227.5 L556.4,227.5 L556.6,227.6 L556.8,227.6 L557.0,227.6 L557.2,227.6 L557.4,227.7 L557.6,227.7 L557.8,227.7 L558.0,227.7 L558.2,227.7 L558.4,227.8 L558.6,227.8 L558.8,227.8 L559.0,227.8 L559.2,227.8 L559.4,227.9 L559.6,227.9 L559.8,227.9 L560.0,227.9 L560.2,227.9 L560.4,228.0 L560.6,228.0 L560.8,228.0 L561.0,228.0 L561.2,228.0 L561.4,228.1 L561.6,228.1 L561.8,228.1 L562.0,228.1 L562.2,228.1 L562.4,228.2 L562.6,228.2 L562.8,228.2 L563.0,228.2 L563.2,228.2 L563.4,228.3 L563.6,228.3 L563.8,228.3 L564.0,228.3 L564.2,228.3 L564.4,228.4 L564.6,228.4 L564.8,228.4 L565.0,228.4 L565.2,228.4 L565.4,228.5 L565.6,228.5 L565.8,228.5 L566.0,228.5 L566.2,228.5 L566.4,228.6 L566.6,228.6 L566.8,228.6 L567.0,228.6 L567.2,228.6 L567.4,228.6 L567.6,228.7 L567.8,228.7 L568.0,228.7 L568.2,228.7 L568.4,228.7 L568.6,228.8 L568.8,228.8 L569.0,228.8 L569.2,228.8 L569.4,228.8 L569.6,228.8 L569.8,228.9 L570.0,228.9 L570.2,228.9 L570.4,228.9 L570.6,228.9 L570.8,228.9 L571.0,229.0 L571.2,229.0 L571.4,229.0 L571.6,229.0 L571.8,229.0 L572.0,229.0 L572.2,229.1 L572.4,229.1 L572.6,229.1 L572.8,229.1 L573.0,229.1 L573.2,229.2 L573.4,229.2 L573.6,229.2 L573.8,229.2 L574.0,229.2 L574.2,229.2 L574.4,229.2 L574.6,229.3 L574.8,229.3 L575.0,229.3 L575.2,229.3 L575.4,229.3 L575.6,229.3 L575.8,229.4 L576.0,229.4 L576.2,229.4 L576.4,229.4 L576.6,229.4 L576.8,229.4 L577.0,229.5 L577.2,229.5 L577.4,229.5 L577.6,229.5 L577.8,229.5 L578.0,229.5 L578.2,229.6 L578.4,229.6 L578.6,229.6 L578.8,229.6 L579.0,229.6 L579.2,229.6 L579.4,229.6 L579.6,229.7 L579.8,229.7 L580.0,229.7 L580.2,229.7 L580.4,229.7 L580.6,229.7 L580.8,229.7 L581.0,229.8 L581.2,229.8 L581.4,229.8 L581.6,229.8 L581.8,229.8 L582.0,229.8 L582.2,229.9 L582.4,229.9 L582.6,229.9 L582.8,229.9 L583.0,229.9 L583.2,229.9 L583.4,229.9 L583.6,230.0 L583.8,230.0 L584.0,230.0 L584.2,230.0 L584.4,230.0 L584.6,230.0 L584.8,230.0 L585.0,230.1 L585.2,230.1 L585.4,230.1 L585.6,230.1 L585.8,230.1 L586.0,230.1 L586.2,230.1 L586.4,230.1 L586.6,230.2 L586.8,230.2 L587.0,230.2 L587.2,230.2 L587.4,230.2 L587.6,230.2 L587.8,230.2 L588.0,230.3 L588.2,230.3 L588.4,230.3 L588.6,230.3 L588.8,230.3 L589.0,230.3 L589.2,230.3 L589.4,230.3 L589.6,230.4 L589.8,230.4 L590.0,230.4 L590.2,230.4 L590.4,230.4 L590.6,230.4 L590.8,230.4 L591.0,230.5 L591.2,230.5 L591.4,230.5 L591.6,230.5 L591.8,230.5 L592.0,230.5 L592.2,230.5 L592.4,230.5 L592.6,230.6 L592.8,230.6 L593.0,230.6 L593.2,230.6 L593.4,230.6 L593.6,230.6 L593.8,230.6 L594.0,230.6 L594.2,230.7 L594.4,230.7 L594.6,230.7 L594.8,230.7 L595.0,230.7 L595.2,230.7 L595.4,230.7 L595.6,230.7 L595.8,230.8 L596.0,230.8 L596.2,230.8 L596.4,230.8 L596.6,230.8 L596.8,230.8 L597.0,230.8 L597.2,230.8 L597.4,230.8 L597.6,230.9 L597.8,230.9 L598.0,230.9 L598.2,230.9 L598.4,230.9 L598.6,230.9 L598.8,230.9 L599.0,230.9 L599.2,231.0 L599.4,231.0 L599.6,231.0 L599.8,231.0 L600.0,231.0 L600.2,231.0 L600.4,231.0 L600.6,231.0 L600.8,231.0 L601.0,231.1 L601.2,231.1 L601.4,231.1 L601.6,231.1 L601.8,231.1 L602.0,231.1 L602.2,231.1 L602.4,231.1 L602.6,231.1 L602.8,231.2 L603.0,231.2 L603.2,231.2 L603.4,231.2 L603.6,231.2 L603.8,231.2 L604.0,231.2 L604.2,231.2 L604.4,231.2 L604.6,231.3 L604.8,231.3 L605.0,231.3 L605.2,231.3 L605.4,231.3 L605.6,231.3 L605.8,231.3 L606.0,231.3 L606.2,231.3 L606.4,231.4 L606.6,231.4 L606.8,231.4 L607.0,231.4 L607.2,231.4 L607.4,231.4 L607.6,231.4 L607.8,231.4 L608.0,231.4 L608.2,231.4 L608.4,231.5 L608.6,231.5 L608.8,231.5 L609.0,231.5 L609.2,231.5 L609.4,231.5 L609.6,231.5 L609.8,231.5 L610.0,231.5 L610.2,231.5 L610.4,231.6 L610.6,231.6 L610.8,231.6 L611.0,231.6 L611.2,231.6 L611.4,231.6 L611.6,231.6 L611.8,231.6 L612.0,231.6 L612.2,231.6 L612.4,231.7 L612.6,231.7 L612.8,231.7 L613.0,231.7 L613.2,231.7 L613.4,231.7 L613.6,231.7 L613.8,231.7 L614.0,231.7 L614.2,231.7 L614.4,231.8 L614.6,231.8 L614.8,231.8 L615.0,231.8 L615.2,231.8 L615.4,231.8 L615.6,231.8 L615.8,231.8 L616.0,231.8 L616.2,231.8 L616.4,231.8 L616.6,231.9 L616.8,231.9 L617.0,231.9 L617.2,231.9 L617.4,231.9 L617.6,231.9 L617.8,231.9 L618.0,231.9 L618.2,231.9 L618.4,231.9 L618.6,232.0 L618.8,232.0 L619.0,232.0 L619.2,232.0 L619.4,232.0 L619.6,232.0 L619.8,232.0 L620.0,232.0 L620.2,232.0 L620.4,232.0 L620.6,232.0 L620.8,232.0 L621.0,232.1 L621.2,232.1 L621.4,232.1 L621.6,232.1 L621.8,232.1 L622.0,232.1 L622.2,232.1 L622.4,232.1 L622.6,232.1 L622.8,232.1 L623.0,232.1 L623.2,232.2 L623.4,232.2 L623.6,232.2 L623.8,232.2 L624.0,232.2 L624.2,232.2 L624.4,232.2 L624.6,232.2 L624.8,232.2 L625.0,232.2 L625.2,232.2 L625.4,232.2 L625.6,232.3 L625.8,232.3 L626.0,232.3 L626.2,232.3 L626.4,232.3 L626.6,232.3 L626.8,232.3 L627.0,232.3 L627.2,232.3 L627.4,232.3 L627.6,232.3 L627.8,232.3 L628.0,232.4 L628.2,232.4 L628.4,232.4 L628.6,232.4 L628.8,232.4 L629.0,232.4 L629.2,232.4 L629.4,232.4 L629.6,232.4 L629.8,232.4 L630.0,232.4 L630.2,232.4 L630.4,232.5 L630.6,232.5 L630.8,232.5 L631.0,232.5 L631.2,232.5 L631.4,232.5 L631.6,232.5 L631.8,232.5 L632.0,232.5 L632.2,232.5 L632.4,232.5 L632.6,232.5 L632.8,232.5 L633.0,232.6 L633.2,232.6 L633.4,232.6 L633.6,232.6 L633.8,232.6 L634.0,232.6 L634.2,232.6 L634.4,232.6 L634.6,232.6 L634.8,232.6 L635.0,232.6 L635.2,232.6 L635.4,232.6 L635.6,232.7 L635.8,232.7 L636.0,232.7 L636.2,232.7 L636.4,232.7 L636.6,232.7 L636.8,232.7 L637.0,232.7 L637.2,232.7 L637.4,232.7 L637.6,232.7 L637.8,232.7 L638.0,232.7 L638.2,232.8 L638.4,232.8 L638.6,232.8 L638.8,232.8 L639.0,232.8 L639.2,232.8 L639.4,232.8 L639.6,232.8 L639.8,232.8 L640.0,232.8 L640.2,232.8 L640.4,232.8 L640.6,232.8 L640.8,232.8 L641.0,232.9 L641.2,232.9 L641.4,232.9 L641.6,232.9 L641.8,232.9 L642.0,232.9 L642.2,232.9 L642.4,232.9 L642.6,232.9 L642.8,232.9 L643.0,232.9 L643.2,232.9 L643.4,232.9 L643.6,232.9 L643.8,233.0 L644.0,233.0 L644.2,233.0 L644.4,233.0 L644.6,233.0 L644.8,233.0 L645.0,233.0 L645.2,233.0 L645.4,233.0 L645.6,233.0 L645.8,233.0 L646.0,233.0 L646.2,233.0 L646.4,233.0 L646.6,233.1 L646.8,233.1 L647.0,233.1 L647.2,233.1 L647.4,233.1 L647.6,233.1 L647.8,233.1 L648.0,233.1 L648.2,233.1 L648.4,233.1 L648.6,233.1 L648.8,233.1 L649.0,233.1 L649.2,233.1 L649.4,233.1 L649.6,233.2 L649.8,233.2 L650.0,233.2" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+    <text x="453.0" y="45.9" font-size="10" fill="#5b6577">0.69: knows nothing</text>
+  </svg>
+  <figcaption><b>Figure 4.4</b> · Training logistic regression. Left: the decision boundary after 10, 100 and 1,000 steps; it settles between the apples and the oranges. Right: the cross-entropy loss falls from 0.69 towards 0.</figcaption>
+</figure>
+
+<table>
+  <tr><th>Step</th><th><var>w</var><sub>1</sub> (weight)</th><th><var>w</var><sub>2</sub> (colour)</th><th><var>b</var></th><th>Loss</th></tr>
+  <tr><td>0</td><td>0</td><td>0</td><td>0</td><td>0.693</td></tr>
+  <tr><td>10</td><td>−0.03</td><td>1.03</td><td>−0.40</td><td>0.567</td></tr>
+  <tr><td>100</td><td>−0.66</td><td>6.15</td><td>−2.50</td><td>0.197</td></tr>
+  <tr><td>1,000</td><td>−2.34</td><td>15.94</td><td>−5.80</td><td>0.025</td></tr>
+</table>
+
+<p>Compare with the weights you used by hand in Module 2: −1 for weight, +10 for colour, −3.5 for the bias. The trained model discovered the <strong>same pattern</strong> on its own: a large positive weight on colour, a small negative weight on weight, and a negative bias. You did not tell it; the data did.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Notice that the weights keep growing and the loss keeps shrinking towards 0. When the training data can be perfectly separated, the model becomes more and more confident, which is a form of overfitting with only six fruits. In practice, we stop early (using the validation set) or add a penalty on large weights called <strong>regularisation</strong> (Module 6).</p>
+</div>
+
+<!-- ================= 4.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.7</div>
+  <h1>Is the model any good? Evaluation metrics</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Build a confusion matrix and compute accuracy, precision and recall.</li>
+    <li>Explain why accuracy alone can be misleading.</li>
+  </ul>
+</div>
+
+<p>The loss guides training, but it is not what people care about. A manager asks "how often is it right?" and "what kind of mistakes does it make?". We answer on the <strong>test set</strong> (Module 3), never on the training set.</p>
+
+<p>For regression, we usually report the <strong>RMSE</strong> (Lesson 4.2) or the <strong>mean absolute error</strong> (MAE, the average of the errors without their sign). For classification, we start by sorting every test prediction into one of four boxes.</p>
+
+<h3>The confusion matrix</h3>
+<p>Take a spam filter tested on 100 e-mails, of which 20 are really spam. The filter flags 18 e-mails as spam; 15 of those are really spam.</p>
+
+<figure>
+  <svg viewBox="0 0 640 270" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <text x="380" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#1e3a8a">What the model predicted</text>
+    <text x="290" y="44" text-anchor="middle" font-size="11.5" font-weight="700">spam</text>
+    <text x="470" y="44" text-anchor="middle" font-size="11.5" font-weight="700">not spam</text>
+    <text x="40" y="160" text-anchor="middle" font-size="12" font-weight="800" fill="#1e3a8a" transform="rotate(-90 40 160)">What was true</text>
+    <text x="150" y="110" text-anchor="end" font-size="11.5" font-weight="700">spam</text>
+    <text x="150" y="210" text-anchor="end" font-size="11.5" font-weight="700">not spam</text>
+    <rect x="200" y="56" width="180" height="96" rx="8" fill="#e3f5f2" stroke="#0f766e" stroke-width="2"/>
+    <text x="290" y="96" text-anchor="middle" font-size="26" font-weight="800" fill="#0f766e">15</text>
+    <text x="290" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">true positives (TP)</text>
+    <text x="290" y="134" text-anchor="middle" font-size="10" fill="#5b6577">spam caught</text>
+    <rect x="380" y="56" width="180" height="96" rx="8" fill="#fdecec" stroke="#c62828" stroke-width="2"/>
+    <text x="470" y="96" text-anchor="middle" font-size="26" font-weight="800" fill="#c62828">5</text>
+    <text x="470" y="118" text-anchor="middle" font-size="11" font-weight="700" fill="#c62828">false negatives (FN)</text>
+    <text x="470" y="134" text-anchor="middle" font-size="10" fill="#5b6577">spam that got through</text>
+    <rect x="200" y="152" width="180" height="96" rx="8" fill="#fdecec" stroke="#c62828" stroke-width="2"/>
+    <text x="290" y="192" text-anchor="middle" font-size="26" font-weight="800" fill="#c62828">3</text>
+    <text x="290" y="214" text-anchor="middle" font-size="11" font-weight="700" fill="#c62828">false positives (FP)</text>
+    <text x="290" y="230" text-anchor="middle" font-size="10" fill="#5b6577">good mail sent to spam</text>
+    <rect x="380" y="152" width="180" height="96" rx="8" fill="#e3f5f2" stroke="#0f766e" stroke-width="2"/>
+    <text x="470" y="192" text-anchor="middle" font-size="26" font-weight="800" fill="#0f766e">77</text>
+    <text x="470" y="214" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">true negatives (TN)</text>
+    <text x="470" y="230" text-anchor="middle" font-size="10" fill="#5b6577">good mail kept</text>
+  </svg>
+  <figcaption><b>Figure 4.5</b> · A confusion matrix. Green boxes are correct predictions; red boxes are the two kinds of mistakes.</figcaption>
+</figure>
+
+<h3>Three numbers from the matrix</h3>
+<div class="calc">Accuracy  = (TP + TN) ÷ total = (15 + 77) ÷ 100 = 0.92
+            "right 92% of the time"
+Precision = TP ÷ (TP + FP)    = 15 ÷ 18         = 0.83
+            "when it says spam, it is right 83% of the time"
+Recall    = TP ÷ (TP + FN)    = 15 ÷ 20         = 0.75
+            "it catches 75% of all spam"</div>
+
+<h3>Why accuracy is not enough</h3>
+<p>A lazy "model" that labels <em>every</em> e-mail "not spam" gets 80 out of 100 right: 80% accuracy, while catching zero spam (recall = 0). When one class is rare, accuracy hides failure. For a disease that affects 1 person in 1,000, always saying "healthy" gives 99.9% accuracy and is useless. Always look at the confusion matrix, or at precision and recall.</p>
+
+<h3>Choosing the threshold</h3>
+<p>Precision and recall pull against each other, and the <strong>threshold</strong> (Lesson 4.4) sets the balance. Lowering it from 0.5 to 0.3 flags more e-mails: recall goes up (more spam caught), precision goes down (more good mail lost). Which matters more depends on the cost of each mistake:</p>
+<ul>
+  <li><strong>Cancer screening:</strong> a missed case (FN) is very costly, so favour <strong>recall</strong>; a false alarm only means an extra test.</li>
+  <li><strong>Spam filter:</strong> losing an important e-mail (FP) is very annoying, so favour <strong>precision</strong>.</li>
+</ul>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>There is no single "best" metric. Choose the one that matches the real cost of each kind of mistake, decide it <em>before</em> looking at the test results, and always compare against a simple baseline such as "always predict the most common class".</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>A fruit sorter is tested on 50 fruits: 30 oranges and 20 apples. It calls 28 fruits "orange", and 26 of those really are oranges. Build the confusion matrix (orange = positive) and compute accuracy, precision and recall.</p>
+</div>
+
+<!-- ================= 4.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 4.8</div>
+  <h1>The same thing in code (optional)</h1>
+  <div class="time">About 20 minutes · no programming experience required to read it</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Recognise every idea of this module in a short Python program.</li>
+  </ul>
+</div>
+
+<p>Everything you did by hand fits in about 30 lines of Python, without any AI library. You don't need to run it to follow the course, but reading it shows that there is no magic: just the loop <em>predict → measure → slope → step</em>, repeated. Each grey comment links a line to a lesson.</p>
+
+<pre class="code">import math
+
+<span class="c"># Clean fruit data from Module 3</span>
+<span class="c"># (weight in 100 g, colour, label: 1 = orange, 0 = apple)</span>
+data = [(1.5, 0.20, 0), (2.0, 0.90, 1), (1.6, 0.85, 1),
+        (2.05, 0.88, 1), (1.38, 0.31, 0), (1.9, 0.47, 0)]
+
+def sigmoid(z):
+    return 1 / (1 + math.exp(-z))
+
+w1, w2, b = 0.0, 0.0, 0.0    <span class="c"># start knowing nothing</span>
+learning_rate = 1.0
+
+for step in range(1001):
+    g1 = g2 = gb = 0.0
+    loss = 0.0
+    for weight, colour, y in data:
+        p = sigmoid(w1 * weight + w2 * colour + b)   <span class="c"># predict (4.4)</span>
+        loss += -(y * math.log(p) + (1 - y) * math.log(1 - p))  <span class="c"># (4.5)</span>
+        g1 += (p - y) * weight          <span class="c"># slopes: (p - y) * x (4.5)</span>
+        g2 += (p - y) * colour
+        gb += (p - y)
+    n = len(data)
+    w1 -= learning_rate * g1 / n        <span class="c"># step downhill (4.6)</span>
+    w2 -= learning_rate * g2 / n
+    b  -= learning_rate * gb / n
+    if step in (0, 10, 100, 1000):
+        print(f&quot;step {step:4d}  loss {loss / n:.3f}&quot;)
+
+print(f&quot;w1 = {w1:.2f}, w2 = {w2:.2f}, b = {b:.2f}&quot;)
+p = sigmoid(w1 * 1.7 + w2 * 0.85 + b)
+print(f&quot;170 g, colour 0.85 -&gt; P(orange) = {p:.2f}&quot;)</pre>
+
+<p>Running it (with Python installed, type <code>python train_fruit.py</code>) prints:</p>
+<pre class="out">step    0  loss 0.693
+step   10  loss 0.567
+step  100  loss 0.197
+step 1000  loss 0.025
+w1 = -2.34, w2 = 15.95, b = -5.81
+170 g, colour 0.85 -&gt; P(orange) = 0.98</pre>
+
+<p>The numbers match Figure 4.4 and the table in Lesson 4.6. In real projects, libraries such as <em>scikit-learn</em> do all of this in two lines, and <em>PyTorch</em> computes the slopes automatically. But now you know exactly what they do inside. The file is in the course repository: <code>modules/04-first-models/train_fruit.py</code>.</p>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 4</div>
+  <h1>Summary</h1>
+</header>
+
+<ul>
+  <li><strong>Linear regression</strong> predicts a number with <var>ŷ</var> = <var>w</var> · <var>x</var> + <var>b</var>. Its loss is the <strong>mean squared error</strong>; the RMSE gives the typical error in the original units.</li>
+  <li>Both models are trained by <strong>gradient descent</strong>. The slope for each weight is always <strong>(prediction − truth) × input</strong>, averaged over the examples (times 2 for MSE).</li>
+  <li><strong>Logistic regression</strong> classifies with <var>p</var> = σ(<var>w</var> · <var>x</var> + <var>b</var>) and a threshold. Its decision boundary is a straight line where <var>z</var> = 0.</li>
+  <li><strong>Cross-entropy</strong> = −ln(probability given to the truth). It barely charges confident correct answers and heavily charges confident wrong ones.</li>
+  <li>Trained from zero on the fruit data, logistic regression rediscovered the rule we chose by hand: colour matters most.</li>
+  <li>Evaluate on the <strong>test set</strong>. Use the <strong>confusion matrix</strong>, <strong>precision</strong> and <strong>recall</strong>, not accuracy alone, and pick the threshold from the real cost of each mistake.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Accuracy</dt><dd>The share of predictions that are correct.</dd>
+  <dt>Baseline</dt><dd>A very simple reference model (such as "always predict the most common class") that a real model must beat.</dd>
+  <dt>Chain rule</dt><dd>The rule for slopes of chained functions: multiply the slopes of each link.</dd>
+  <dt>Confusion matrix</dt><dd>A table counting true positives, false positives, false negatives and true negatives.</dd>
+  <dt>Cross-entropy</dt><dd>The loss −ln(probability given to the true answer), averaged over examples.</dd>
+  <dt>Decision boundary</dt><dd>The line (or surface) where the model switches from one class to the other.</dd>
+  <dt>False positive / false negative</dt><dd>Predicting "yes" when the truth is "no" / predicting "no" when the truth is "yes".</dd>
+  <dt>Least squares</dt><dd>The direct formula for the best line in linear regression.</dd>
+  <dt>Linear regression</dt><dd>A model that predicts a number with a weighted sum plus bias.</dd>
+  <dt>Logistic regression</dt><dd>A classification model: weighted sum plus bias, passed through the sigmoid.</dd>
+  <dt>MAE</dt><dd>Mean absolute error: the average size of the errors, ignoring their sign.</dd>
+  <dt>Mean squared error (MSE)</dt><dd>The average of the squared errors; the standard regression loss.</dd>
+  <dt>Precision</dt><dd>Of the examples predicted positive, the share that really are positive.</dd>
+  <dt>Recall</dt><dd>Of the truly positive examples, the share the model found.</dd>
+  <dt>Regularisation</dt><dd>A penalty on large weights that reduces overfitting (Module 6).</dd>
+  <dt>Residual</dt><dd>The error of one prediction: ŷ − y.</dd>
+  <dt>RMSE</dt><dd>The square root of the MSE, in the same units as the target.</dd>
+  <dt>Threshold</dt><dd>The probability above which a classifier says "yes" (usually 0.5).</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 4</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>A linear regression has <var>w</var> = 4 and <var>b</var> = 10. What does it predict for <var>x</var> = 3? If the true value is 25, what is the error?</li>
+  <li>Three errors are +2, −2 and +4. Compute the MSE and the RMSE.</li>
+  <li>Why don't we simply average the errors without squaring them?</li>
+  <li>Two errors of size 3, or one error of size 6 and one of size 0: which has the larger MSE?</li>
+  <li>In gradient descent, the slope for <var>b</var> is −8 and the learning rate is 0.5. How does <var>b</var> change?</li>
+  <li>Logistic regression gives <var>z</var> = 0 for a fruit. What is <var>p</var>, and what does it say about the fruit's position?</li>
+  <li>The true answer is "apple" and the model says <var>p</var>(orange) = 0.9. Is the cross-entropy loss small or large? Why?</li>
+  <li>For logistic regression, <var>p</var> = 0.7, <var>y</var> = 1 and <var>x</var><sub>1</sub> = 2. What is this example's contribution (before averaging) to the slope of <var>w</var><sub>1</sub>? Will <var>w</var><sub>1</sub> go up or down?</li>
+  <li>A test for a rare fraud gets 99.5% accuracy. Why might it still be useless? Which metrics would you look at?</li>
+  <li>For a smoke detector, which matters more: precision or recall? Why?</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li>4 × 3 + 10 = <b>22</b>. Error = 22 − 25 = <b>−3</b> (predicted too low).</li>
+  <li>MSE = (4 + 4 + 16) ÷ 3 = <b>8</b>; RMSE = √8 ≈ <b>2.83</b>.</li>
+  <li>Positive and negative errors would <b>cancel out</b>: a model that is very wrong in both directions could average 0.</li>
+  <li>Errors 3 and 3: MSE = (9 + 9) ÷ 2 = 9. Errors 6 and 0: MSE = 36 ÷ 2 = <b>18</b>. The single big error costs more.</li>
+  <li>new <var>b</var> = <var>b</var> − 0.5 × (−8) = <var>b</var> <b>+ 4</b>: it increases by 4.</li>
+  <li><var>p</var> = σ(0) = <b>0.5</b>. The fruit lies exactly <b>on the decision boundary</b>.</li>
+  <li><b>Large:</b> the probability given to the truth (apple) is 1 − 0.9 = 0.1, and −ln 0.1 ≈ 2.3. It was confident and wrong.</li>
+  <li>(0.7 − 1) × 2 = <b>−0.6</b>. A negative slope means <var>w</var><sub>1</sub> goes <b>up</b>, pushing <var>p</var> closer to 1.</li>
+  <li>If only 0.5% of cases are fraud, "never fraud" also scores 99.5% while catching nothing. Look at the <b>confusion matrix</b>, <b>recall</b> and <b>precision</b> for the fraud class.</li>
+  <li><b>Recall:</b> missing a real fire (false negative) can be deadly, while a false alarm is only a nuisance.</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 4.2:</b> predictions 35, 50, 65, 80, 95; errors 0, 0, +3, 0, +2; MSE = (0 + 0 + 9 + 0 + 4) ÷ 5 = <b>2.6</b>. Much better than 59.6, a little worse than the best line (1.28).</p>
+<p><b>Lesson 4.3:</b> (a) errors 0, 0, +3, 0, +2. (b) slope for <var>b</var> = 0.4 × 5 = 2; slope for <var>w</var> = 0.4 × (3 × 2.0 + 2 × 3.0) = 0.4 × 12 = 4.8. (c) Both slopes are positive, so <b>both <var>w</var> and <var>b</var> decrease</b>, towards 29.2 and 5.6.</p>
+<p><b>Lesson 4.5:</b> orange with <var>p</var> = 0.9 → 0.105. Apple with <var>p</var> = 0.4: truth gets 0.6 → 0.511. Orange with <var>p</var> = 0.2 → 1.609. Average = (0.105 + 0.511 + 1.609) ÷ 3 ≈ <b>0.74</b>, worse than a know-nothing model's 0.69, because of the confident mistake.</p>
+<p><b>Lesson 4.7:</b> TP = 26, FP = 2, FN = 4, TN = 18. Accuracy = 44 ÷ 50 = <b>0.88</b>; precision = 26 ÷ 28 ≈ <b>0.93</b>; recall = 26 ÷ 30 ≈ <b>0.87</b>.</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 5</div>
+  <p>You have trained two models with gradient descent on tiny datasets. Module 5 looks at learning itself in depth: loss landscapes with many valleys, choosing the learning rate, mini-batches and stochastic gradient descent for millions of examples, and the tricks that make training fast and stable.</p>
+</div>
+</section>
+
+</body>
+</html>
