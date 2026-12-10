@@ -11,6 +11,7 @@ A university-level course that explains artificial intelligence from the ground 
 | 3 | Data: The Fuel of AI | [dist/Module-03-Data.pdf](dist/Module-03-Data.pdf) |
 | 4 | Your First Models | [dist/Module-04-Your-First-Models.pdf](dist/Module-04-Your-First-Models.pdf) |
 | 5 | How Machines Learn | [dist/Module-05-How-Machines-Learn.pdf](dist/Module-05-How-Machines-Learn.pdf) |
+| 6 | The Classic ML Toolbox | [dist/Module-06-Classic-ML-Toolbox.pdf](dist/Module-06-Classic-ML-Toolbox.pdf) |
 
 The full 12-module roadmap is on page 2 of Module 1.
 
@@ -25,7 +26,7 @@ The full 12-module roadmap is on page 2 of Module 1.
 
 Requires Node.js, Playwright with Chromium, the Inter font, and `pdfunite` (poppler-utils).
 
-Modules 2 to 5 have plotted figures computed by a script (`build/gen-module-0N-figures.py`), so their HTML is generated from `module-0N.src.html` first. For example:
+Modules 2 to 6 have plotted figures computed by a script (`build/gen-module-0N-figures.py`), so their HTML is generated from `module-0N.src.html` first. For example:
 
 ```sh
 python3 build/gen-module-02-figures.py modules/02-maths/module-02.src.html modules/02-maths/module-02.html

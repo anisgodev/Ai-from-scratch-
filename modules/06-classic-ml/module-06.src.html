@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 6 · The Classic ML Toolbox</title>
+<link rel="stylesheet" href="../../assets/course.css">
+<style>.calc { white-space: pre-wrap; }</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 6<br>The Classic ML<br>Toolbox</h1>
+  <p class="sub">Nearest neighbours, decision trees, random forests and k-means, plus the two habits that keep every model honest: regularisation and cross-validation.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    {{COVERART}}
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 5 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>Linear and logistic regression (Module 4) draw straight lines. Many real problems need curved or step-shaped boundaries, and many real datasets are tables of mixed features where other methods simply work better. This module opens the <strong>classic machine learning toolbox</strong>: the methods data scientists reach for every day, long before they consider a neural network.</p>
+
+  <p>We extend the fruit data a little. A new supplier sends us an <strong>unripe orange</strong> (heavy but still greenish) and a <strong>heavy apple</strong>, so colour alone no longer separates the two fruits perfectly. Weight is in hundreds of grams, as before.</p>
+
+  <table>
+    <tr><th>#</th><th>weight</th><th>colour</th><th>label</th><th>#</th><th>weight</th><th>colour</th><th>label</th></tr>
+    <tr><td>1</td><td>1.50</td><td>0.20</td><td>apple</td><td>6</td><td>2.00</td><td>0.90</td><td>orange</td></tr>
+    <tr><td>2</td><td>1.38</td><td>0.31</td><td>apple</td><td>7</td><td>1.60</td><td>0.85</td><td>orange</td></tr>
+    <tr><td>3</td><td>2.10</td><td>0.47</td><td>apple</td><td>8</td><td>2.05</td><td>0.88</td><td>orange</td></tr>
+    <tr><td>4</td><td>1.70</td><td>0.55</td><td>apple</td><td>9</td><td>2.30</td><td>0.45</td><td>orange (unripe)</td></tr>
+    <tr><td>5</td><td>1.45</td><td>0.62</td><td>apple</td><td>10</td><td>2.20</td><td>0.70</td><td>orange</td></tr>
+  </table>
+
+  <h3>Contents of Module 6</h3>
+  <ul class="toc">
+    <li><span class="n">6.1</span><span>k-nearest neighbours: ask the neighbours</span></li>
+    <li><span class="n">6.2</span><span>Decision trees: twenty questions</span></li>
+    <li><span class="n">6.3</span><span>Random forests and boosting: the wisdom of crowds</span></li>
+    <li><span class="n">6.4</span><span>k-means: finding groups without labels</span></li>
+    <li><span class="n">6.5</span><span>Regularisation: keeping models simple</span></li>
+    <li><span class="n">6.6</span><span>Cross-validation: honest evaluation</span></li>
+    <li><span class="n">6.7</span><span>Tuning hyperparameters</span></li>
+    <li><span class="n">6.8</span><span>Choosing a model</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 6.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 6.1</div>
+  <h1>k-nearest neighbours: ask the neighbours</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Classify a new example by hand with k-nearest neighbours.</li>
+    <li>Explain how the choice of k affects overfitting and underfitting.</li>
+  </ul>
+</div>
+
+<p>The simplest idea in machine learning: <strong>things that are similar have the same label</strong>. To classify a new fruit, find the <var>k</var> training fruits closest to it (using the distance from Module 2) and let them vote. This is <strong>k-nearest neighbours</strong>, or <strong>k-NN</strong>.</p>
+
+<p>k-NN has a surprising property: there is no training at all. The "model" is just the stored training data. All the work happens at prediction time, when we compute distances to every stored example. That is why it is called a <strong>lazy</strong> learner.</p>
+
+<h3>A worked example</h3>
+<p>A new fruit arrives: 185 g, colour 0.70, so <var>x</var> = [1.85, 0.70]. Here are its five nearest neighbours:</p>
+
+<div class="calc">Neighbour      weight  colour  distance                       label
+#4             1.70    0.55    √(0.15² + 0.15²) ≈ 0.21        apple
+#6             2.00    0.90    √(0.15² + 0.20²) = 0.25        orange
+#8             2.05    0.88    √(0.20² + 0.18²) ≈ 0.27        orange
+#7             1.60    0.85    √(0.25² + 0.15²) ≈ 0.29        orange
+#3             2.10    0.47    √(0.25² + 0.23²) ≈ 0.34        apple
+
+k = 1:  apple                      (1 vote to 0)
+k = 3:  orange                     (2 votes to 1)
+k = 5:  orange                     (3 votes to 2)</div>
+
+<figure>
+  <svg viewBox="0 0 640 300" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{KNN}}
+  </svg>
+  <figcaption><b>Figure 6.1</b> · k-NN for the new fruit (star). The inner circle holds its single nearest neighbour (an apple); the outer circle holds its 3 nearest neighbours (two oranges, one apple). The answer depends on k.</figcaption>
+</figure>
+
+<h3>Choosing k</h3>
+<p><var>k</var> is a hyperparameter. With <var>k</var> = 1, the model follows every single training example, including noisy or mislabelled ones: it <strong>overfits</strong>. With a very large <var>k</var> (say, all 10 fruits), every new fruit gets the majority label of the whole dataset: it <strong>underfits</strong>. Good values are in between, and we choose them with cross-validation (Lesson 6.6). An odd <var>k</var> avoids ties between two classes.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Forgetting to scale the features. k-NN is entirely built on distances, so a feature measured in grams (100 to 250) would drown one measured from 0 to 1, exactly as in Module 3, Lesson 3.6. Here we measure weight in hundreds of grams so both features have similar ranges.</p>
+</div>
+
+<table>
+  <tr><th style="width:50%">Strengths</th><th>Weaknesses</th></tr>
+  <tr><td>Very simple to understand and explain ("these similar cases were…").</td><td>Slow to predict on big datasets: it compares with every stored example.</td></tr>
+  <tr><td>Draws curved boundaries without any training.</td><td>Needs scaled features; struggles when there are many features, because in high dimensions everything is far from everything.</td></tr>
+</table>
+
+<!-- ================= 6.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 6.2</div>
+  <h1>Decision trees: twenty questions</h1>
+  <div class="time">About 45 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Read a decision tree and use it to classify.</li>
+    <li>Compute Gini impurity and choose the best split by hand.</li>
+  </ul>
+</div>
+
+<p>A <strong>decision tree</strong> classifies by asking a series of yes/no questions about the features, like the game "twenty questions". Each question splits the data in two; each final answer, a <strong>leaf</strong>, gives a label. Trees are popular because anyone can read them, even without knowing any maths.</p>
+
+<figure>
+  <svg viewBox="0 0 680 300" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{TREE}}
+  </svg>
+  <figcaption><b>Figure 6.2</b> · Left: the decision tree learned from the 10 fruits. Right: the same tree as regions of the feature space. Each question draws a straight cut parallel to an axis, so the boundary is made of steps.</figcaption>
+</figure>
+
+<h3>How does the tree choose its questions?</h3>
+<p>At each node, the tree tries every feature and every possible threshold, and keeps the split that makes the two groups <strong>purest</strong>: as close as possible to "all apples" or "all oranges". Purity is measured with the <strong>Gini impurity</strong>:</p>
+
+<div class="formula">Gini = 1 − (share of class 1)² − (share of class 2)²<span class="note">0 means pure (one class only); 0.5 is the worst for two classes (50/50)</span></div>
+
+<p>The quality of a split is the Gini of each side, weighted by how many examples go to each side. Lower is better.</p>
+
+<div class="calc">Root: 5 apples, 5 oranges   Gini = 1 − 0.5² − 0.5² = 0.50
+
+Split A: "colour &lt; 0.66?"
+  yes: 5 apples + 1 orange (#9)  Gini = 1 − (5/6)² − (1/6)²
+                                      = 1 − 0.694 − 0.028 ≈ 0.28
+  no:  4 oranges                 Gini = 0
+  weighted = 6/10 × 0.28 + 4/10 × 0 ≈ 0.17
+
+Split B: "weight &lt; 1.55?"  (the best split on weight)
+  yes: 3 apples (#1, #2, #5)     Gini = 0
+  no:  2 apples + 5 oranges      Gini = 1 − (2/7)² − (5/7)² ≈ 0.41
+  weighted = 3/10 × 0 + 7/10 × 0.41 ≈ 0.29
+
+Split A wins (0.17 &lt; 0.29): the first question is about colour.</div>
+
+<p>The "no" side is pure, so it becomes a leaf: orange. The "yes" side still mixes 5 apples and the unripe orange, so we repeat the search on it alone. The best question is "weight &lt; 2.2?": all 5 apples weigh less, the unripe orange weighs 2.3. Both sides are now pure, and the tree is finished.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall: trees love to overfit</div>
+  <p>A tree can keep splitting until every leaf holds one single example, reaching zero training error, like the wiggly curve in Module 3. That tree has memorised the data. We limit its growth with hyperparameters such as the <strong>maximum depth</strong> (number of questions in a row) or the <strong>minimum number of examples per leaf</strong>.</p>
+</div>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Decision trees handle numerical and categorical features, need no scaling, and are easy to explain. Their weakness is instability: changing a few training examples can produce a completely different tree. The next lesson turns this weakness into a strength.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>(a) Use the tree in Figure 6.2 to classify a 200 g fruit with colour 0.50, and a 240 g fruit with colour 0.40. (b) Compute the weighted Gini of the split "colour &lt; 0.775?", which puts 5 apples and 2 oranges on the "yes" side and 3 oranges on the "no" side.</p>
+</div>
+
+<!-- ================= 6.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 6.3</div>
+  <h1>Random forests and boosting: the wisdom of crowds</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how a random forest combines many trees.</li>
+    <li>Tell bagging and boosting apart.</li>
+  </ul>
+</div>
+
+<p>Ask one person to guess the number of sweets in a jar, and the answer may be far off. Ask a thousand people and average their guesses, and the result is often remarkably close, because individual errors in different directions cancel out. Machine learning uses the same trick: combine many models into an <strong>ensemble</strong>.</p>
+
+<h3>Random forests</h3>
+<p>A <strong>random forest</strong> trains many decision trees (often hundreds), each one deliberately a little different:</p>
+<ol>
+  <li><strong>Different data:</strong> each tree is trained on a random sample of the training examples, drawn <em>with replacement</em> (some examples appear twice, others not at all). This is called <strong>bootstrapping</strong>.</li>
+  <li><strong>Different questions:</strong> at each split, each tree may only consider a random subset of the features.</li>
+  <li><strong>Vote:</strong> to classify, every tree votes and the majority wins. For regression, the trees' predictions are averaged.</li>
+</ol>
+<p>Training on bootstrap samples and then aggregating is called <strong>bagging</strong> (bootstrap aggregating). Each tree overfits in its own way; the vote cancels much of that noise.</p>
+
+<figure>
+  <svg viewBox="0 0 660 250" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{FOREST}}
+  </svg>
+  <figcaption><b>Figure 6.3</b> · A random forest. Each tree sees a different random sample of the data and features, gives its own answer, and the forest takes the majority vote.</figcaption>
+</figure>
+
+<h3>Boosting</h3>
+<p><strong>Boosting</strong> builds the ensemble differently: <em>one tree at a time, each new tree focusing on the mistakes of the trees before it</em>. The first tree makes rough predictions; the second is trained to correct the first one's errors; the third corrects what remains, and so on. In the most common form, <strong>gradient boosting</strong>, each new small tree is trained to predict the remaining errors, a close cousin of the gradient descent you know.</p>
+
+<table>
+  <tr><th style="width:22%"></th><th>Random forest (bagging)</th><th>Gradient boosting</th></tr>
+  <tr><td><b>Trees built</b></td><td>Independently, in parallel</td><td>One after another, each fixing the last</td></tr>
+  <tr><td><b>Each tree</b></td><td>Deep, overfits on its own</td><td>Small and weak on its own</td></tr>
+  <tr><td><b>Main effect</b></td><td>Reduces variance (instability)</td><td>Reduces errors step by step</td></tr>
+  <tr><td><b>In practice</b></td><td>Robust, few settings to tune</td><td>Often the most accurate, needs more tuning</td></tr>
+</table>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>On ordinary tables of data (customers, transactions, sensors), tree ensembles such as random forests and gradient boosting libraries (XGBoost, LightGBM, CatBoost) are very hard to beat, often even by neural networks. They are a data scientist's first choice for structured data.</p>
+</div>
+
+<!-- ================= 6.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 6.4</div>
+  <h1>k-means: finding groups without labels</h1>
+  <div class="time">About 35 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Run the k-means algorithm by hand.</li>
+    <li>Explain its limits and how to choose k.</li>
+  </ul>
+</div>
+
+<p>Everything so far was <strong>supervised</strong>: every example had a label. In Module 1 you met <strong>unsupervised</strong> learning: finding structure in data with no labels at all. The most famous method is <strong>k-means clustering</strong>, which splits the data into <var>k</var> groups (clusters) of similar examples.</p>
+
+<h3>The algorithm</h3>
+<ol>
+  <li><strong>Start:</strong> pick <var>k</var> starting points, called <strong>centroids</strong> (often <var>k</var> random examples).</li>
+  <li><strong>Assign:</strong> give every example to its nearest centroid.</li>
+  <li><strong>Update:</strong> move each centroid to the average (mean) of the examples assigned to it.</li>
+  <li><strong>Repeat</strong> steps 2 and 3 until nothing changes.</li>
+</ol>
+
+<h3>A worked example</h3>
+<p>A shop describes seven customers by visits per month and average basket (in tens of euros): P1 (1, 1), P2 (1.5, 2), P3 (3, 4), P4 (5, 7), P5 (3.5, 5), P6 (4.5, 5), P7 (3.5, 4.5). We look for <var>k</var> = 2 groups, starting from P1 and P6 as centroids.</p>
+
+<div class="calc">Assign (distance to C1 = (1, 1) and to C2 = (4.5, 5)):
+P1: 0.00 vs 5.32 → C1     P2: 1.12 vs 4.24 → C1
+P3: 3.61 vs 1.80 → C2     P4: 7.21 vs 2.06 → C2
+P5: 4.72 vs 1.00 → C2     P6: 5.32 vs 0.00 → C2
+P7: 4.30 vs 1.12 → C2
+
+Update:
+C1 = mean of P1, P2 = ((1 + 1.5)/2, (1 + 2)/2) = (1.25, 1.5)
+C2 = mean of P3..P7 = (19.5/5, 25.5/5)        = (3.9, 5.1)
+
+Assign again with the new centroids: nobody changes group.
+→ Converged after one round: 2 occasional customers,
+  5 regular big spenders.</div>
+
+<figure>
+  <svg viewBox="0 0 680 280" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{KMEANS}}
+  </svg>
+  <figcaption><b>Figure 6.4</b> · k-means on seven customers. Left: starting centroids (crosses) and the first assignment. Right: after moving each centroid to the mean of its group, the assignment no longer changes.</figcaption>
+</figure>
+
+<h3>Choosing k, and the limits</h3>
+<ul>
+  <li><strong>k</strong> must be chosen by us. A common approach is to try several values and plot how tight the clusters are; the improvement usually slows down sharply at a good <var>k</var> (the "elbow"). Often the right <var>k</var> comes from the business question: "we want 4 marketing segments".</li>
+  <li><strong>Starting points matter:</strong> different starting centroids can give different results. In practice we run k-means several times and keep the best.</li>
+  <li><strong>Shape:</strong> k-means finds round, similar-sized groups. It struggles with long, curved or very unequal clusters.</li>
+  <li><strong>Scaling:</strong> again built on distances, so features must be scaled.</li>
+</ul>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Treating clusters as truth. k-means will always return <var>k</var> groups, even in data with no real groups at all. A cluster is a suggestion that a human must interpret and check: "are these really two kinds of customers?"</p>
+</div>
+
+<!-- ================= 6.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 6.5</div>
+  <h1>Regularisation: keeping models simple</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how a penalty on large weights reduces overfitting.</li>
+    <li>Tell L2 (ridge) and L1 (lasso) regularisation apart.</li>
+  </ul>
+</div>
+
+<p>In Module 4, logistic regression's weights kept growing on separable data, and the model became overconfident. In Module 3, a very flexible curve went through every training point and failed on new data. Both are overfitting, and both come with <strong>large weights</strong>: to wiggle through every point, a model needs big numbers that pull in opposite directions.</p>
+
+<p><strong>Regularisation</strong> adds a penalty for large weights to the loss. The model must now balance two goals: fit the data, and keep the weights small.</p>
+
+<div class="formula">new loss = data loss + λ × (penalty on the weights)<span class="note">λ ("lambda") is a hyperparameter: 0 means no penalty; larger means simpler models</span></div>
+
+<table>
+  <tr><th style="width:24%">Type</th><th>Penalty</th><th>Effect</th></tr>
+  <tr><td><b>L2 (ridge, weight decay)</b></td><td>λ × (<var>w</var><sub>1</sub>² + <var>w</var><sub>2</sub>² + …)</td><td>Shrinks all weights smoothly towards zero. The slope gains a term 2λ<var>w</var>, so each step also shrinks every weight a little: "weight decay".</td></tr>
+  <tr><td><b>L1 (lasso)</b></td><td>λ × (|<var>w</var><sub>1</sub>| + |<var>w</var><sub>2</sub>| + …)</td><td>Pushes many weights to exactly zero, which removes those features: automatic feature selection.</td></tr>
+</table>
+
+<figure>
+  <svg viewBox="0 0 680 250" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{REG}}
+  </svg>
+  <figcaption><b>Figure 6.5</b> · The same flexible model (a degree-7 polynomial with 8 weights) fitted to the 8 points from Module 3. Without regularisation it passes through every point and swings wildly between them. With a small L2 penalty it follows the pattern instead.</figcaption>
+</figure>
+
+<p>Regularisation is not only for regression. The limits on tree depth (Lesson 6.2) play the same role for trees. In neural networks, L2 weight decay is standard, alongside other techniques such as <strong>dropout</strong> (Module 7) and the early stopping you met in Module 5.</p>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>A student preparing for an exam can memorise every answer in last year's paper, or learn the general method. A teacher who gives marks for "simple, clear reasoning" (the penalty) pushes students towards the method, which works on new questions.</p>
+</div>
+
+<!-- ================= 6.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 6.6</div>
+  <h1>Cross-validation: honest evaluation</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Run k-fold cross-validation and report its result.</li>
+    <li>Explain when cross-validation is better than a single validation set.</li>
+  </ul>
+</div>
+
+<p>In Module 3 we split the data once into training, validation and test sets. With a small dataset, that single split is fragile: by chance, the validation set may be unusually easy or hard. And 15% of the data sits unused for training.</p>
+
+<p><strong>k-fold cross-validation</strong> uses every example for both training and validation. Cut the training data into <var>k</var> equal parts called <strong>folds</strong> (often 5 or 10). Train <var>k</var> times; each time, hold out a different fold for validation and train on the others. Report the average score, and how much it varies.</p>
+
+<figure>
+  <svg viewBox="0 0 640 250" width="580" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{CV}}
+  </svg>
+  <figcaption><b>Figure 6.6</b> · 5-fold cross-validation. Each round validates on a different fold (orange) and trains on the other four (blue). Every example is used for validation exactly once.</figcaption>
+</figure>
+
+<div class="calc">Accuracy per round:  0.90  0.85  0.95  0.80  0.90
+Mean      = 4.40 ÷ 5 = 0.88
+Spread    = from 0.80 to 0.95
+→ Report: "88% accuracy (5-fold cross-validation),
+           between 80% and 95% across folds"</div>
+
+<p>The spread matters as much as the mean: a model scoring 0.88 ± 0.02 is more trustworthy than one scoring 0.88 ± 0.15. The test set (Module 3) is still kept aside and used once at the very end: cross-validation replaces the <em>validation</em> set, not the test set.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Leakage inside the folds. Scaling, filling in missing values or choosing features must be done <em>inside</em> each round, using only that round's training folds. Doing them once on all the data before cross-validation leaks information, exactly like the leakage of Module 3.</p>
+</div>
+
+<!-- ================= 6.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 6.7</div>
+  <h1>Tuning hyperparameters</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Tune a hyperparameter with grid search and cross-validation.</li>
+    <li>Read a validation curve to spot under- and overfitting.</li>
+  </ul>
+</div>
+
+<p>Every model in this module has hyperparameters: <var>k</var> for k-NN, the maximum depth for trees, the number of trees for forests, λ for regularisation. We choose them by trying several values and keeping the one with the best cross-validation score. Trying every combination from a list of values is called <strong>grid search</strong>; trying random combinations, <strong>random search</strong>, is often just as good and cheaper.</p>
+
+<figure>
+  <svg viewBox="0 0 640 260" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{TUNE}}
+  </svg>
+  <figcaption><b>Figure 6.7</b> · A validation curve for a decision tree (illustrative). Training accuracy keeps rising with depth; cross-validation accuracy peaks, then falls as the tree starts to overfit.</figcaption>
+</figure>
+
+<p>On the left, both scores are low: the tree is too shallow, it <strong>underfits</strong>. On the right, training accuracy approaches 100% while validation accuracy drops: the tree <strong>overfits</strong>. The best depth is at the peak of the validation curve, here 4. This picture is the same for every hyperparameter that controls flexibility: small <var>k</var> in k-NN, small λ in regularisation, many epochs in Module 5.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Every model has a <strong>flexibility dial</strong>. Too low: it misses the pattern (underfitting, high <em>bias</em>). Too high: it learns the noise (overfitting, high <em>variance</em>). Tuning means finding the middle, and cross-validation is how we see it. This balance is called the <strong>bias–variance trade-off</strong>.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>You test k-NN with <var>k</var> = 1, 3, 5, 11 and 25. Cross-validation accuracies are 0.81, 0.87, 0.89, 0.86 and 0.78. Which <var>k</var> do you choose? Which values underfit, and which overfit?</p>
+</div>
+
+<!-- ================= 6.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 6.8</div>
+  <h1>Choosing a model</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Compare the classic models and pick sensible candidates for a problem.</li>
+  </ul>
+</div>
+
+<p>There is no single best model for every problem; this is sometimes called the <strong>"no free lunch"</strong> principle. But experience gives good starting points.</p>
+
+<table>
+  <tr><th style="width:18%">Model</th><th style="width:27%">Good at</th><th style="width:27%">Weak at</th><th>Explainable?</th></tr>
+  <tr><td><b>Linear / logistic regression</b></td><td>Fast, stable, strong baseline, gives probabilities</td><td>Straight boundaries only (unless you build features)</td><td>Yes: one weight per feature</td></tr>
+  <tr><td><b>k-NN</b></td><td>Simple, curved boundaries, no training</td><td>Slow predictions, many features, needs scaling</td><td>Yes: "similar cases"</td></tr>
+  <tr><td><b>Decision tree</b></td><td>Mixed features, no scaling, readable rules</td><td>Overfits, unstable</td><td>Very: a flowchart</td></tr>
+  <tr><td><b>Random forest</b></td><td>Robust, accurate, little tuning</td><td>Bigger and slower, less readable</td><td>Partly: feature importance</td></tr>
+  <tr><td><b>Gradient boosting</b></td><td>Often the most accurate on tables</td><td>Needs careful tuning, can overfit</td><td>Partly: feature importance</td></tr>
+  <tr><td><b>k-means</b></td><td>Finding groups without labels</td><td>Round clusters only; k must be chosen</td><td>Yes: cluster centres</td></tr>
+  <tr><td><b>Neural networks</b> (Modules 7 to 10)</td><td>Images, sound, text, huge datasets</td><td>Need lots of data and computing; hard to explain</td><td>Hard</td></tr>
+</table>
+
+<figure>
+  <svg viewBox="0 0 660 280" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{FLOW}}
+  </svg>
+  <figcaption><b>Figure 6.8</b> · A simple guide for a first choice. It is a starting point, not a law: always compare a few candidates with cross-validation.</figcaption>
+</figure>
+
+<div class="box key">
+  <div class="label">A good workflow</div>
+  <ol>
+    <li>Start with a <strong>baseline</strong>: "most common class" and a logistic or linear regression.</li>
+    <li>Try one or two stronger candidates, such as a random forest and gradient boosting.</li>
+    <li>Tune each with cross-validation on the training data.</li>
+    <li>Pick the best by validation score, <em>and</em> by what matters in practice: speed, explainability, fairness.</li>
+    <li>Report its score on the untouched test set, once.</li>
+  </ol>
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 6</div>
+  <h1>Summary</h1>
+</header>
+
+<ul>
+  <li><strong>k-NN</strong> classifies by a vote of the <var>k</var> closest training examples. No training; small <var>k</var> overfits, large <var>k</var> underfits.</li>
+  <li><strong>Decision trees</strong> ask yes/no questions, chosen to minimise <strong>Gini impurity</strong>. Readable, but they overfit unless depth is limited.</li>
+  <li><strong>Random forests</strong> average many randomised trees (<strong>bagging</strong>); <strong>gradient boosting</strong> adds small trees that fix earlier errors. Both excel on tabular data.</li>
+  <li><strong>k-means</strong> finds <var>k</var> clusters without labels by alternating "assign to nearest centroid" and "move centroid to the mean".</li>
+  <li><strong>Regularisation</strong> penalises large weights (L2 shrinks, L1 zeroes) to reduce overfitting.</li>
+  <li><strong>k-fold cross-validation</strong> gives a more reliable score than a single split; use it to tune hyperparameters and find the balance between bias and variance.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Bagging</dt><dd>Training many models on bootstrap samples and combining their predictions.</dd>
+  <dt>Bias–variance trade-off</dt><dd>The balance between a model too simple to fit (bias) and one so flexible it fits noise (variance).</dd>
+  <dt>Bootstrap sample</dt><dd>A random sample of the data drawn with replacement, the same size as the original.</dd>
+  <dt>Centroid</dt><dd>The centre (mean) of a cluster.</dd>
+  <dt>Cluster</dt><dd>A group of similar examples found without labels.</dd>
+  <dt>Cross-validation (k-fold)</dt><dd>Training k times, each time validating on a different fold, and averaging the scores.</dd>
+  <dt>Decision tree</dt><dd>A model that classifies by a sequence of yes/no questions about features.</dd>
+  <dt>Ensemble</dt><dd>A combination of several models whose predictions are merged.</dd>
+  <dt>Fold</dt><dd>One of the k equal parts of the data in cross-validation.</dd>
+  <dt>Gini impurity</dt><dd>A measure of how mixed a group is: 0 when pure.</dd>
+  <dt>Gradient boosting</dt><dd>An ensemble built by adding small trees, each correcting the remaining errors.</dd>
+  <dt>Grid search</dt><dd>Trying every combination from a list of hyperparameter values.</dd>
+  <dt>k-means</dt><dd>A clustering algorithm alternating assignment to the nearest centroid and centroid updates.</dd>
+  <dt>k-nearest neighbours (k-NN)</dt><dd>Predicting by a vote (or average) of the k closest training examples.</dd>
+  <dt>L1 / L2 regularisation</dt><dd>Penalties on the absolute values / squares of the weights.</dd>
+  <dt>Leaf</dt><dd>A final node of a decision tree, which gives the prediction.</dd>
+  <dt>Random forest</dt><dd>An ensemble of decision trees trained on bootstrap samples with random feature choices.</dd>
+  <dt>Regularisation</dt><dd>Any technique that discourages overly complex models, such as a weight penalty.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 6</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>Why is k-NN called a "lazy" learner?</li>
+  <li>A new point's 5 nearest neighbours are: orange, apple, orange, apple, apple. What does k-NN predict with <var>k</var> = 3? With <var>k</var> = 5?</li>
+  <li>A node holds 8 examples: 6 of class A and 2 of class B. What is its Gini impurity?</li>
+  <li>Why does a decision tree not need feature scaling, while k-NN does?</li>
+  <li>Name the two sources of randomness in a random forest.</li>
+  <li>In one sentence, how does boosting differ from bagging?</li>
+  <li>In k-means, three points (2, 2), (4, 2) and (3, 5) are assigned to the same cluster. Where does its centroid move?</li>
+  <li>What happens to a model as λ in L2 regularisation becomes very large?</li>
+  <li>With 1,000 examples and 10-fold cross-validation, how many examples are in each validation fold, and how many models are trained?</li>
+  <li>Training accuracy 99%, cross-validation accuracy 70%. Is the model's flexibility dial too high or too low?</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li>It does <b>no work at training time</b>: it just stores the data, and does all its computing when asked to predict.</li>
+  <li><var>k</var> = 3: orange, apple, orange → <b>orange</b>. <var>k</var> = 5: 2 oranges vs 3 apples → <b>apple</b>.</li>
+  <li>1 − (6/8)² − (2/8)² = 1 − 0.5625 − 0.0625 = <b>0.375</b>.</li>
+  <li>A tree compares <b>one feature at a time</b> with a threshold, so units don't matter. k-NN <b>adds up differences across features</b> in a distance, so a feature with large numbers dominates.</li>
+  <li>Each tree gets a <b>random bootstrap sample</b> of the examples, and considers a <b>random subset of features</b> at each split.</li>
+  <li>Bagging trains models <b>independently</b> and averages them; boosting trains them <b>one after another</b>, each correcting the previous ones' errors.</li>
+  <li>((2 + 4 + 3)/3, (2 + 2 + 5)/3) = <b>(3, 3)</b>.</li>
+  <li>The weights are pushed towards zero, so the model becomes <b>too simple</b> and underfits.</li>
+  <li><b>100</b> examples per fold; <b>10</b> models trained.</li>
+  <li><b>Too high:</b> it is overfitting. Reduce flexibility (shallower tree, larger <var>k</var>, more regularisation) or get more data.</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 6.2:</b> (a) 200 g, colour 0.50: colour &lt; 0.66 → yes; weight 2.0 &lt; 2.2 → yes → <b>apple</b>. 240 g, colour 0.40: colour &lt; 0.66 → yes; weight 2.4 ≥ 2.2 → <b>orange</b>. (b) "yes" side: 1 − (5/7)² − (2/7)² ≈ 0.41; "no" side: 0. Weighted: 7/10 × 0.41 ≈ <b>0.29</b>, worse than 0.17.</p>
+<p><b>Lesson 6.7:</b> choose <b><var>k</var> = 5</b> (0.89). <var>k</var> = 1 (and to a lesser degree 3) <b>overfit</b>: too flexible. <var>k</var> = 11 and especially 25 <b>underfit</b>: too smooth.</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 7</div>
+  <p>Stage 3 begins: deep learning. In Module 7 you will stack logistic regressions into layers to build a <strong>neural network</strong>, see why non-linear "bends" let it learn any shape, and follow the slopes backwards through the layers with <strong>backpropagation</strong>, the chain rule you met in Module 4.</p>
+</div>
+</section>
+
+</body>
+</html>
