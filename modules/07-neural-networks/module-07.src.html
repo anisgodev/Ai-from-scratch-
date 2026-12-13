@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 7 · Neural Networks</title>
+<link rel="stylesheet" href="../../assets/course.css">
+<style>.calc { white-space: pre-wrap; }</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 7<br>Neural<br>Networks</h1>
+  <p class="sub">From one artificial neuron to a deep network: layers, activation functions, the forward pass, and backpropagation, the algorithm that trains every modern AI system.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    {{COVERART}}
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 5 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>Stage 3 of the course begins here: <strong>deep learning</strong>. Everything you see in the news, from face unlock to chatbots, is built from the ideas in this module. The good news: you already know almost all of them. A neural network is made of logistic regressions (Module 4), trained by gradient descent (Module 5), with one new trick to compute the slopes: <strong>backpropagation</strong>.</p>
+
+  <p>We keep our fruit model as a guide. Remember it from Module 4:</p>
+  <div class="formula">P(orange) = σ(−1 · weight + 10 · colour − 3.5)<span class="note">weight in hundreds of grams, colour from 0 (green) to 1 (orange); σ is the sigmoid</span></div>
+  <p>In this module you will see that this formula is already a tiny neural network, with exactly one neuron.</p>
+
+  <h3>What you need from earlier modules</h3>
+  <ul>
+    <li>The weighted sum <var>z</var> = <var>w</var><sub>1</sub><var>x</var><sub>1</sub> + <var>w</var><sub>2</sub><var>x</var><sub>2</sub> + <var>b</var> and the sigmoid σ (Modules 2 and 4).</li>
+    <li>The log loss and its slope <var>p</var> − <var>y</var> (Module 4).</li>
+    <li>Gradient descent, learning rate, mini-batches and Adam (Module 5).</li>
+    <li>Overfitting, regularisation and validation (Modules 3 and 6).</li>
+  </ul>
+
+  <h3>Contents of Module 7</h3>
+  <ul class="toc">
+    <li><span class="n">7.1</span><span>The artificial neuron</span></li>
+    <li><span class="n">7.2</span><span>Why one neuron is not enough</span></li>
+    <li><span class="n">7.3</span><span>Activation functions: the bends</span></li>
+    <li><span class="n">7.4</span><span>Layers and the forward pass</span></li>
+    <li><span class="n">7.5</span><span>Backpropagation: blame flows backwards</span></li>
+    <li><span class="n">7.6</span><span>Training a network in practice</span></li>
+    <li><span class="n">7.7</span><span>Why networks can learn any shape</span></li>
+    <li><span class="n">7.8</span><span>A neural network in code</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 7.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 7.1</div>
+  <h1>The artificial neuron</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe the three steps an artificial neuron performs.</li>
+    <li>Recognise the Module 4 fruit model as a single neuron.</li>
+  </ul>
+</div>
+
+<p>A brain cell (a biological neuron) receives signals from other cells, adds them up, and "fires" if the total is strong enough. In 1958, Frank Rosenblatt turned this idea into a machine, the <strong>perceptron</strong> (Module 1). Today's <strong>artificial neuron</strong> works the same way, in three steps:</p>
+
+<ol>
+  <li><strong>Weigh</strong> each input: multiply input <var>x</var><sub><var>i</var></sub> by its weight <var>w</var><sub><var>i</var></sub>. A large weight means "this input matters a lot"; a negative weight means "this input argues against".</li>
+  <li><strong>Sum</strong> the weighted inputs and add the bias <var>b</var>: <var>z</var> = <var>w</var><sub>1</sub><var>x</var><sub>1</sub> + <var>w</var><sub>2</sub><var>x</var><sub>2</sub> + … + <var>b</var>.</li>
+  <li><strong>Activate</strong>: pass <var>z</var> through an <strong>activation function</strong>, such as the sigmoid, to get the neuron's output <var>a</var> = σ(<var>z</var>).</li>
+</ol>
+
+<figure>
+  <svg viewBox="0 0 660 230" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{NEURON}}
+  </svg>
+  <figcaption><b>Figure 7.1</b> · An artificial neuron. Inputs are multiplied by weights, summed with the bias, and passed through an activation function. With these weights, it is exactly the Module 4 fruit model, here looking at orange #6.</figcaption>
+</figure>
+
+<h3>A worked example</h3>
+<p>Take the neuron of Figure 7.1 with weights −1 (weight) and 10 (colour) and bias −3.5. Feed it two fruits from Module 6:</p>
+
+<div class="calc">Apple #1  (1.50, 0.20):
+  z = −1 × 1.50 + 10 × 0.20 − 3.5 = −3.0
+  a = σ(−3.0) ≈ 0.05   → "5% orange": apple
+
+Orange #6 (2.00, 0.90):
+  z = −1 × 2.00 + 10 × 0.90 − 3.5 = 3.5
+  a = σ(3.5)  ≈ 0.97   → "97% orange": orange</div>
+
+<p>So logistic regression <em>is</em> a neuron. A <strong>neural network</strong> is simply many of these neurons connected together, the outputs of some becoming the inputs of others.</p>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>A neuron is like a committee member who listens to several advisers (the inputs), trusts some more than others (the weights), has a personal bias (the bias), and then gives a soft yes/no opinion (the activation). A network is a whole organisation of such members, where each level reports to the next.</p>
+</div>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Taking the brain analogy too literally. Artificial neurons are a very loose inspiration: real neurons send timed electrical spikes, have thousands of connections and change in ways we still don't fully understand. An artificial neuron is just a weighted sum followed by a simple function.</p>
+</div>
+
+<!-- ================= 7.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 7.2</div>
+  <h1>Why one neuron is not enough</h1>
+  <div class="time">About 35 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain why a single neuron can only draw a straight boundary.</li>
+    <li>Solve the XOR problem by hand with a network of three neurons.</li>
+  </ul>
+</div>
+
+<p>A single sigmoid neuron says "yes" when <var>z</var> &gt; 0 and "no" when <var>z</var> &lt; 0. The border <var>z</var> = 0 is the equation of a <strong>straight line</strong> (Module 4). So a single neuron can only separate classes that a straight line can separate.</p>
+
+<p>The most famous counter-example is <strong>XOR</strong> ("exclusive or"): the answer is 1 when exactly one of two inputs is 1. Think of a juice bar where a drink is popular if it has ginger <em>or</em> chili, but not both, and not neither.</p>
+
+<table>
+  <tr><th><var>x</var><sub>1</sub> (ginger)</th><th><var>x</var><sub>2</sub> (chili)</th><th>XOR (popular?)</th></tr>
+  <tr><td>0</td><td>0</td><td>0</td></tr>
+  <tr><td>0</td><td>1</td><td>1</td></tr>
+  <tr><td>1</td><td>0</td><td>1</td></tr>
+  <tr><td>1</td><td>1</td><td>0</td></tr>
+</table>
+
+<p>Draw the four points: the two 1s sit on one diagonal, the two 0s on the other. No straight line puts both 1s on one side and both 0s on the other. In 1969, Marvin Minsky and Seymour Papert showed in their book <em>Perceptrons</em> that a single neuron cannot solve such problems, and enthusiasm for neural networks collapsed for years (the first AI winter of Module 1).</p>
+
+<h3>The fix: hidden neurons</h3>
+<p>The solution is to add neurons in between, called <strong>hidden neurons</strong>, because we never see their outputs directly. Here is a hand-made network with two hidden neurons and one output neuron. The large weights (20) make each sigmoid behave almost like an on/off switch.</p>
+
+<div class="calc">Hidden h1 = σ(20 x1 + 20 x2 − 10)    "at least one"  (OR)
+Hidden h2 = σ(20 x1 + 20 x2 − 30)    "both"          (AND)
+Output  y = σ(20 h1 − 20 h2 − 10)    "OR but not AND"
+
+x1  x2 │ h1     h2     │ y
+0   0  │ 0.00   0.00   │ σ(−10)        ≈ 0.00
+0   1  │ 1.00   0.00   │ σ(20 − 10)    ≈ 1.00
+1   0  │ 1.00   0.00   │ σ(20 − 10)    ≈ 1.00
+1   1  │ 1.00   1.00   │ σ(20 − 20 − 10) ≈ 0.00   ✓ XOR</div>
+
+<figure>
+  <svg viewBox="0 0 680 270" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{XOR}}
+  </svg>
+  <figcaption><b>Figure 7.2</b> · Left: the four XOR points in the input space; no straight line separates them. Right: the same points described by the hidden neurons (<var>h</var><sub>1</sub>, <var>h</var><sub>2</sub>). In this new space, one straight line (the output neuron) separates them easily.</figcaption>
+</figure>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Hidden layers <strong>transform the data</strong> into a new representation in which the problem becomes easy. This is the core of deep learning: the network learns its own features, instead of us designing them by hand (Module 3, feature engineering).</p>
+</div>
+
+<!-- ================= 7.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 7.3</div>
+  <h1>Activation functions: the bends</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain why a network needs non-linear activation functions.</li>
+    <li>Compare sigmoid, tanh and ReLU, and their slopes.</li>
+  </ul>
+</div>
+
+<p>What if we removed the activation function and just passed <var>z</var> along? Then every neuron computes a weighted sum, and a weighted sum of weighted sums is… still a weighted sum. For example, if <var>h</var> = 2<var>x</var> + 1 and <var>y</var> = 3<var>h</var> − 4, then <var>y</var> = 6<var>x</var> − 1: one straight line. Stacking a hundred such layers would still only give a straight line. The activation function is what puts the <strong>bends</strong> in, and bends are what let a network draw curved shapes. A function that is not a straight line is called <strong>non-linear</strong>.</p>
+
+<figure>
+  <svg viewBox="0 0 680 230" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{ACT}}
+  </svg>
+  <figcaption><b>Figure 7.3</b> · The three most common activation functions (solid) and their slopes (dashed). The sigmoid's slope is never larger than 0.25; tanh's reaches 1; ReLU's is exactly 0 or 1.</figcaption>
+</figure>
+
+<table>
+  <tr><th style="width:16%">Name</th><th style="width:26%">Formula</th><th style="width:22%">Output range</th><th>Typical use</th></tr>
+  <tr><td><b>Sigmoid</b></td><td>σ(<var>z</var>) = 1 / (1 + e<sup>−<var>z</var></sup>)</td><td>0 to 1</td><td>Output neuron for yes/no questions (a probability).</td></tr>
+  <tr><td><b>Tanh</b></td><td>tanh(<var>z</var>) = 2σ(2<var>z</var>) − 1</td><td>−1 to 1</td><td>Hidden layers of small networks; centred on 0.</td></tr>
+  <tr><td><b>ReLU</b></td><td>ReLU(<var>z</var>) = max(0, <var>z</var>)</td><td>0 to +∞</td><td>The default for hidden layers of deep networks: simple and fast.</td></tr>
+</table>
+
+<h3>Why slopes matter: vanishing gradients</h3>
+<p>Training needs slopes (Module 5). In the next lessons you will see that the slope for an early layer is a <em>product</em> of the activation slopes of all the layers above it. With the sigmoid, each factor is at most 0.25, so after 10 layers the slope can shrink to 0.25<sup>10</sup> ≈ 0.000001: the early layers barely learn. This is the <strong>vanishing gradient</strong> problem. ReLU's slope is exactly 1 for positive inputs, so the signal passes through unchanged. Switching to ReLU (around 2010 to 2012) was one of the simple ideas that made deep networks trainable.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>"Dead" ReLU neurons. If a ReLU neuron's <var>z</var> is negative for every training example, its output and its slope are always 0, so it can never learn again. A learning rate that is too high often causes this. Variants such as <strong>Leaky ReLU</strong> (a small slope, like 0.01, for negative inputs) avoid it.</p>
+</div>
+
+<!-- ================= 7.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 7.4</div>
+  <h1>Layers and the forward pass</h1>
+  <div class="time">About 35 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Name the parts of a network: input, hidden and output layers.</li>
+    <li>Compute a forward pass by hand and count a network's parameters.</li>
+  </ul>
+</div>
+
+<p>Neurons are organised in <strong>layers</strong>. The <strong>input layer</strong> is just the features (it computes nothing). Each <strong>hidden layer</strong> takes the outputs of the previous layer as its inputs. The <strong>output layer</strong> gives the prediction. When every neuron of a layer is connected to every neuron of the next, the layers are <strong>fully connected</strong> (also called dense), and the network is a <strong>multilayer perceptron (MLP)</strong>. Computing the output from the input, layer by layer, is the <strong>forward pass</strong>.</p>
+
+<figure>
+  <svg viewBox="0 0 680 290" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{NET}}
+  </svg>
+  <figcaption><b>Figure 7.4</b> · A 2-2-1 network for fruit: 2 inputs, 2 hidden ReLU neurons, 1 sigmoid output. Weights are written on the connections; the values in the circles are the forward pass for orange #6.</figcaption>
+</figure>
+
+<h3>A worked forward pass</h3>
+<p>The first hidden neuron uses the weights of our Module 4 fruit model; the second one uses other weights. Input: orange #6, <var>x</var> = (2.00, 0.90).</p>
+
+<div class="calc">Hidden layer (ReLU):
+  z1 = −1 × 2.00 + 10 × 0.90 − 3.5 = 3.5    → h1 = max(0, 3.5)  = 3.5
+  z2 =  2 × 2.00 −  4 × 0.90 − 1.0 = −0.6   → h2 = max(0, −0.6) = 0
+Output layer (sigmoid):
+  z  = 1.2 × 3.5 − 0.8 × 0 − 1.0  = 3.2
+  p  = σ(3.2) ≈ 0.96                        → orange ✓</div>
+
+<h3>The same thing with matrices</h3>
+<p>Writing every sum by hand gets long. With the matrices of Module 2, a whole layer is one line: <var>h</var> = ReLU(<var>W</var><sub>1</sub><var>x</var> + <var>b</var><sub>1</sub>), where row <var>j</var> of <var>W</var><sub>1</sub> holds the weights of hidden neuron <var>j</var>. Computers (and especially graphics cards, GPUs) multiply matrices extremely fast, which is why deep learning took off when GPUs became cheap.</p>
+
+<div class="formula">h = ReLU(W₁ x + b₁)     p = σ(W₂ h + b₂)<span class="note">W₁ = [[−1, 10], [2, −4]], b₁ = [−3.5, −1], W₂ = [1.2, −0.8], b₂ = −1</span></div>
+
+<h3>Counting parameters</h3>
+<p>Each connection has a weight and each neuron (outside the input layer) has a bias. A layer with <var>n</var> inputs and <var>m</var> neurons has <var>n</var> × <var>m</var> weights and <var>m</var> biases.</p>
+
+<div class="calc">Our 2-2-1 network:   (2×2 + 2) + (2×1 + 1)       = 9 parameters
+Digit reader 784-128-10 (a 28×28 image, 10 digits):
+  (784×128 + 128) + (128×10 + 10)                  = 101,770 parameters</div>
+
+<p>Large language models have hundreds of billions of parameters, but every one of them is a weight or a bias like these.</p>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Run the forward pass of Figure 7.4 for the unripe orange #9, <var>x</var> = (2.30, 0.45). What does the network predict? Is it right?</p>
+</div>
+
+<!-- ================= 7.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 7.5</div>
+  <h1>Backpropagation: blame flows backwards</h1>
+  <div class="time">About 50 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain backpropagation as the chain rule applied layer by layer.</li>
+    <li>Compute every slope of a small network by hand and make one training step.</li>
+  </ul>
+</div>
+
+<p>To train a network with gradient descent we need the slope of the loss with respect to <em>every</em> weight and bias. For the output neuron that is easy: it is a logistic regression whose inputs are the hidden outputs, so its slopes are (<var>p</var> − <var>y</var>) × input, as in Module 4. But what about a weight deep inside the network? Changing it changes a hidden output, which changes the output, which changes the loss: a <strong>chain</strong> of effects.</p>
+
+<p>The <strong>chain rule</strong> (Module 4) says: to find how the loss changes with a weight, multiply the slopes of each link of the chain. <strong>Backpropagation</strong> ("backprop") organises this calculation cleverly. It starts at the loss and walks <strong>backwards</strong> through the network, layer by layer, reusing what it has already computed. The slope for each value tells us how much "blame" it carries for the error.</p>
+
+<h3>A worked example</h3>
+<p>Take the smallest possible network: one input, one hidden sigmoid neuron, one sigmoid output. Input: weight <var>x</var> = 2.0 (200 g), true label <var>y</var> = 1 (orange). Starting weights: <var>w</var><sub>1</sub> = 0.5, <var>b</var><sub>1</sub> = −0.5, <var>w</var><sub>2</sub> = 2, <var>b</var><sub>2</sub> = −1.</p>
+
+<figure>
+  <svg viewBox="0 0 680 220" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{BACKPROP}}
+  </svg>
+  <figcaption><b>Figure 7.5</b> · The computation as a chain. The forward pass (blue, top) computes each value from left to right. The backward pass (orange, bottom) computes each slope from right to left, multiplying by one local slope at each step.</figcaption>
+</figure>
+
+<div class="calc">Forward pass (left to right):
+  z1 = w1·x + b1  = 0.5 × 2.0 − 0.5        = 0.5
+  h  = σ(z1)      = σ(0.5)                 ≈ 0.6225
+  z2 = w2·h + b2  = 2 × 0.6225 − 1         ≈ 0.2449
+  p  = σ(z2)                               ≈ 0.5609
+  L  = −ln(p)     (log loss, y = 1)        ≈ 0.5782
+
+Backward pass (right to left):
+  dL/dz2 = p − y                 = 0.5609 − 1         ≈ −0.4391
+  dL/dw2 = dL/dz2 × h            = −0.4391 × 0.6225   ≈ −0.2733
+  dL/db2 = dL/dz2                                     ≈ −0.4391
+  dL/dh  = dL/dz2 × w2           = −0.4391 × 2        ≈ −0.8781
+  dL/dz1 = dL/dh × h(1 − h)      = −0.8781 × 0.2350   ≈ −0.2064
+  dL/dw1 = dL/dz1 × x            = −0.2064 × 2.0      ≈ −0.4127
+  dL/db1 = dL/dz1                                     ≈ −0.2064</div>
+
+<p>Read the backward pass line by line: each new slope is the slope just above it, times one <strong>local slope</strong> (how one value changes with the one before it). The sigmoid's local slope is <var>h</var>(1 − <var>h</var>), from Module 4. All slopes are negative, which means "increase this parameter to reduce the loss".</p>
+
+<h3>One training step</h3>
+<p>Now apply gradient descent (Module 5) with learning rate 0.5: new value = old value − 0.5 × slope.</p>
+
+<div class="calc">w1: 0.5  − 0.5 × (−0.4127) ≈ 0.7064     b1: −0.5 − 0.5 × (−0.2064) ≈ −0.3968
+w2: 2.0  − 0.5 × (−0.2733) ≈ 2.1367     b2: −1.0 − 0.5 × (−0.4391) ≈ −0.7805
+
+New forward pass: h ≈ 0.7342, p ≈ 0.6874, loss ≈ 0.3748
+→ the loss fell from 0.578 to 0.375 in one step.</div>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Backpropagation is not a new learning method: it is a fast way to compute the slopes that gradient descent needs. One backward pass costs about as much as one forward pass, whatever the number of weights. Without it, training networks with millions or billions of weights would be impossible. It was popularised in 1986 by David Rumelhart, Geoffrey Hinton and Ronald Williams.</p>
+</div>
+
+<p>Real networks have many neurons per layer, so a hidden value usually feeds several neurons above it. Its slope is then the <strong>sum</strong> of the blame coming back from each of them. Frameworks such as PyTorch do all this automatically (<strong>automatic differentiation</strong>), but the calculation is exactly the one you just did.</p>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Suppose the same 200 g fruit were an apple (<var>y</var> = 0). Using the same forward pass, compute <var>dL</var>/<var>dz</var><sub>2</sub> and <var>dL</var>/<var>dw</var><sub>2</sub>. Does <var>w</var><sub>2</sub> go up or down after one step with learning rate 0.5?</p>
+</div>
+
+<!-- ================= 7.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 7.6</div>
+  <h1>Training a network in practice</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe the full training loop of a neural network.</li>
+    <li>Explain initialisation, and three ways to fight overfitting.</li>
+  </ul>
+</div>
+
+<p>Training a network repeats the loop you know from Module 5, with backpropagation computing the slopes:</p>
+
+<ol>
+  <li>Take a <strong>mini-batch</strong> of examples (for example 32).</li>
+  <li><strong>Forward pass:</strong> compute the predictions and the loss.</li>
+  <li><strong>Backward pass:</strong> backpropagate to get the slope of every parameter.</li>
+  <li><strong>Update:</strong> one step of an optimiser, usually Adam (Module 5).</li>
+  <li>Repeat; one pass over all the training data is an <strong>epoch</strong>.</li>
+</ol>
+
+<h3>A curved boundary</h3>
+<p>Here is a dataset that no straight line can separate: class A in the middle, class B in a ring around it. We trained two models on the same 160 points: a logistic regression (one neuron) and a small network with one hidden layer of 8 tanh neurons, trained with Adam for 1,500 epochs.</p>
+
+<figure>
+  <svg viewBox="0 0 680 290" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{BOUND}}
+  </svg>
+  <figcaption><b>Figure 7.6</b> · Left: logistic regression can only draw a straight line. Right: a network with 8 hidden neurons learns a closed, curved boundary. The shading shows each model's predicted probability of class B.</figcaption>
+</figure>
+
+<h3>Starting weights: random, never all equal</h3>
+<p>If all weights start at 0, every hidden neuron computes the same thing, receives the same slope, and makes the same update. They stay identical forever, and 8 neurons behave like 1. This is the <strong>symmetry</strong> problem. So we start from small <strong>random</strong> weights. Their size matters too: too large and the sigmoid or tanh saturates (slopes near 0); too small and the signal fades layer after layer. Standard recipes (<em>Xavier</em> and <em>He</em> initialisation) choose a spread of about 1 / √(number of inputs) for each layer.</p>
+
+<h3>Fighting overfitting</h3>
+<p>Networks have many parameters, so they overfit easily. Besides getting more data, three tools are standard:</p>
+<ul>
+  <li><strong>Weight decay</strong>: L2 regularisation from Module 6, which keeps the weights small.</li>
+  <li><strong>Early stopping</strong>: stop when the validation loss stops improving (Module 5).</li>
+  <li><strong>Dropout</strong>: during training, switch off each hidden neuron at random (for example with probability 0.5) at every step. No neuron can rely on one particular partner, so the network learns more robust, redundant features. At prediction time all neurons are used.</li>
+</ul>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>Dropout is like a football team that trains with random players missing each day. Nobody can depend on a single star, so every player learns to cover several roles, and the team plays better on match day.</p>
+</div>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Forgetting to scale the inputs (Module 3). If one feature is in grams (100 to 250) and another between 0 and 1, the first one dominates every weighted sum, saturates the activations and slows training. Always standardise inputs before training a network.</p>
+</div>
+
+<!-- ================= 7.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 7.7</div>
+  <h1>Why networks can learn any shape</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how a sum of simple ReLU pieces can draw any curve.</li>
+    <li>Say what "deep" adds compared with "wide".</li>
+  </ul>
+</div>
+
+<p>Each ReLU neuron draws a "hinge": flat, then rising from a chosen point. Adding hinges with different positions and slopes builds a line made of straight segments that can follow any curve. With more neurons, the segments get shorter and the fit gets closer.</p>
+
+<figure>
+  <svg viewBox="0 0 680 250" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{RELU}}
+  </svg>
+  <figcaption><b>Figure 7.7</b> · A wave (dashed) approximated by one hidden layer of ReLU neurons: each neuron adds one bend. With 4 neurons the shape is rough; with 12 it is already close.</figcaption>
+</figure>
+
+<p>This is the idea behind the <strong>universal approximation theorem</strong> (George Cybenko, 1989; Kurt Hornik, 1991): a network with a single hidden layer and enough neurons can approximate any continuous function on a bounded range as closely as we want. It is a statement about what a network <em>can</em> represent. It does not say how many neurons are needed, nor that training will find the right weights.</p>
+
+<h3>Deep versus wide</h3>
+<p>In practice, many layers of moderate size (a <strong>deep</strong> network) work much better than one huge layer (a <strong>wide</strong> network). Each layer builds on the features of the previous one, so complex patterns are made by combining simpler ones. In a face detector, the first layer finds edges, the next combines edges into eyes and noses, and the next combines those into faces. Module 8 will show this with images.</p>
+
+<p>A neural network is a <strong>flexible function</strong> whose shape is set by its weights. Gradient descent with backpropagation adjusts those weights until the shape matches the data. Depth lets the network reuse simple features to build complex ones.</p>
+
+<!-- ================= 7.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 7.8</div>
+  <h1>A neural network in code</h1>
+  <div class="time">About 25 minutes · optional, for curious readers</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Read a complete neural network training loop written from scratch.</li>
+    <li>Recognise the same steps in a deep learning framework.</li>
+  </ul>
+</div>
+
+<p>This program trains a network with 3 hidden tanh neurons on XOR, in plain Python, without any AI library. It updates the weights after every example (stochastic gradient descent, Module 5). The slope of tanh is 1 − tanh², which appears in the backward pass.</p>
+
+<pre class="code">{{CODE}}</pre>
+
+<p>Running it (type <code>python xor_network.py</code>) prints:</p>
+<pre class="out">{{OUTPUT}}</pre>
+
+<p>The network found XOR on its own: we never told it to build "OR" and "AND" neurons. The file is in the course repository: <code>modules/07-neural-networks/xor_network.py</code>.</p>
+
+<h3>The same in PyTorch</h3>
+<p>Real projects use a framework such as <strong>PyTorch</strong>, which builds layers for you and runs backpropagation automatically, on a GPU if you have one. The network of Lesson 7.6 looks like this (with <code>X</code> holding the 160 points and <code>y</code> their labels):</p>
+
+<pre class="code" style="break-inside: avoid">import torch
+from torch import nn
+
+model = nn.Sequential(nn.Linear(2, 8), nn.Tanh(), nn.Linear(8, 1))
+loss_fn = nn.BCEWithLogitsLoss()    <span class="c"># sigmoid + log loss in one</span>
+opt = torch.optim.Adam(model.parameters(), lr=0.1)
+
+for epoch in range(1500):
+    opt.zero_grad()                 <span class="c"># clear old slopes</span>
+    loss = loss_fn(model(X), y)     <span class="c"># forward pass</span>
+    loss.backward()                 <span class="c"># backpropagation</span>
+    opt.step()                      <span class="c"># one Adam step</span></pre>
+
+<p>Every line maps to something you have learned: <code>nn.Linear</code> is a layer of weighted sums (Lesson 7.4), <code>nn.Tanh</code> the activation (7.3), <code>backward</code> the backward pass (7.5), and <code>Adam</code> the optimiser from Module 5.</p>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 7</div>
+  <h1>Summary</h1>
+</header>
+
+<ul>
+  <li>An <strong>artificial neuron</strong> weighs its inputs, adds a bias and applies an <strong>activation function</strong>. Logistic regression is one neuron.</li>
+  <li>One neuron only draws a straight boundary (it cannot solve <strong>XOR</strong>). <strong>Hidden layers</strong> transform the data into a representation where the problem becomes easy.</li>
+  <li>Without non-linear activations, any stack of layers collapses into one linear model. <strong>ReLU</strong> is the default for hidden layers; the <strong>sigmoid</strong> suits a yes/no output.</li>
+  <li>The <strong>forward pass</strong> computes layer by layer: <var>h</var> = activation(<var>W</var><var>x</var> + <var>b</var>). A layer with <var>n</var> inputs and <var>m</var> neurons has <var>n</var><var>m</var> + <var>m</var> parameters.</li>
+  <li><strong>Backpropagation</strong> applies the chain rule from the loss backwards, giving every slope for about the cost of one forward pass.</li>
+  <li>Training uses mini-batches, Adam, <strong>random initialisation</strong>, and weight decay, early stopping or <strong>dropout</strong> against overfitting.</li>
+  <li>With enough neurons, a network can approximate any continuous function; <strong>depth</strong> lets it build complex features from simple ones.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Activation function</dt><dd>The non-linear function a neuron applies to its weighted sum, such as sigmoid, tanh or ReLU.</dd>
+  <dt>Automatic differentiation</dt><dd>Software that computes slopes (by backpropagation) automatically.</dd>
+  <dt>Backpropagation</dt><dd>Computing the slope of the loss for every parameter by applying the chain rule backwards through the network.</dd>
+  <dt>Deep network</dt><dd>A neural network with several hidden layers.</dd>
+  <dt>Dropout</dt><dd>Randomly switching off neurons during training to reduce overfitting.</dd>
+  <dt>Forward pass</dt><dd>Computing a network's output from its input, layer by layer.</dd>
+  <dt>Fully connected (dense) layer</dt><dd>A layer in which every neuron receives every output of the previous layer.</dd>
+  <dt>Hidden layer</dt><dd>A layer between input and output, whose values are not directly observed.</dd>
+  <dt>Initialisation</dt><dd>The choice of starting weights; small random values break symmetry.</dd>
+  <dt>Multilayer perceptron (MLP)</dt><dd>A network of fully connected layers.</dd>
+  <dt>Neuron (artificial)</dt><dd>A unit computing activation(weighted sum of inputs + bias).</dd>
+  <dt>ReLU</dt><dd>Rectified linear unit: max(0, <var>z</var>).</dd>
+  <dt>Tanh</dt><dd>An S-shaped activation with outputs between −1 and 1.</dd>
+  <dt>Universal approximation</dt><dd>The theorem that one wide enough hidden layer can approximate any continuous function.</dd>
+  <dt>Vanishing gradient</dt><dd>Slopes shrinking towards zero through many layers, so early layers stop learning.</dd>
+  <dt>XOR</dt><dd>"Exclusive or": 1 when exactly one of two inputs is 1. Not solvable by a single neuron.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 7</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>What are the three steps an artificial neuron performs?</li>
+  <li>Why can a single neuron not solve XOR?</li>
+  <li>You stack three layers with no activation function. What kind of model do you get?</li>
+  <li>What are ReLU(−2) and ReLU(3)? What are the slopes of ReLU at those two points?</li>
+  <li>How many parameters does a 3-5-2 fully connected network have?</li>
+  <li>Run the forward pass of Figure 7.4 for apple #1, <var>x</var> = (1.50, 0.20). What is <var>p</var>?</li>
+  <li>Why must the starting weights not all be zero?</li>
+  <li>What is the largest possible slope of the sigmoid, and why is that a problem in deep networks?</li>
+  <li>You have 1,000 training examples and mini-batches of 50. How many update steps make one epoch?</li>
+  <li>In one sentence: what does backpropagation compute, and why is it efficient?</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li><b>Weigh</b> each input, <b>sum</b> them with the bias, apply the <b>activation</b> function.</li>
+  <li>Its decision border (<var>z</var> = 0) is a <b>straight line</b>, and no straight line separates the XOR points.</li>
+  <li>A single <b>linear</b> model: weighted sums of weighted sums are still a weighted sum.</li>
+  <li>ReLU(−2) = <b>0</b>, ReLU(3) = <b>3</b>. Slopes: <b>0</b> and <b>1</b>.</li>
+  <li>(3×5 + 5) + (5×2 + 2) = 20 + 12 = <b>32</b>.</li>
+  <li><var>z</var><sub>1</sub> = −1.5 + 2 − 3.5 = −3.0 → <var>h</var><sub>1</sub> = 0; <var>z</var><sub>2</sub> = 3 − 0.8 − 1 = 1.2 → <var>h</var><sub>2</sub> = 1.2; <var>z</var> = 0 − 0.96 − 1 = −1.96 → <var>p</var> = σ(−1.96) ≈ <b>0.12</b>: apple ✓.</li>
+  <li>All hidden neurons would compute the same values and receive the same updates (<b>symmetry</b>), so they would stay identical and act like one neuron.</li>
+  <li><b>0.25</b> (at <var>z</var> = 0). Backprop multiplies these slopes layer after layer, so they shrink towards zero: <b>vanishing gradients</b>.</li>
+  <li>1,000 ÷ 50 = <b>20</b> steps.</li>
+  <li>It computes the <b>slope of the loss for every parameter</b>, walking backwards and <b>reusing</b> each layer's result, for about the cost of one forward pass.</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 7.4:</b> <var>z</var><sub>1</sub> = −2.3 + 4.5 − 3.5 = −1.3 → <var>h</var><sub>1</sub> = 0; <var>z</var><sub>2</sub> = 4.6 − 1.8 − 1 = 1.8 → <var>h</var><sub>2</sub> = 1.8; <var>z</var> = −1.44 − 1 = −2.44 → <var>p</var> ≈ <b>0.08</b>: the network says apple, which is <b>wrong</b>. Its weights were chosen by hand, not trained: training on the 10 fruits would fix this.</p>
+<p><b>Lesson 7.5:</b> <var>dL</var>/<var>dz</var><sub>2</sub> = <var>p</var> − <var>y</var> ≈ 0.5609 − 0 = <b>0.5609</b>; <var>dL</var>/<var>dw</var><sub>2</sub> ≈ 0.5609 × 0.6225 ≈ <b>0.3492</b>. New <var>w</var><sub>2</sub> ≈ 2 − 0.5 × 0.3492 ≈ 1.825: it goes <b>down</b>, which lowers <var>p</var>, as it should for an apple.</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 8</div>
+  <p>Seeing and hearing. A photo has millions of pixels, far too many for fully connected layers. In Module 8 you will meet <strong>convolutional neural networks</strong>, which slide small pattern detectors over an image, and see how the same idea works for sound.</p>
+</div>
+</section>
+
+</body>
+</html>
