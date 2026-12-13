@@ -19,6 +19,8 @@ A university-level course that explains artificial intelligence from the ground 
 | 11 | Agents and Reinforcement Learning | [dist/Module-11-Agents-and-RL.pdf](dist/Module-11-Agents-and-RL.pdf) |
 | 12 | Responsible AI and Your Project | [dist/Module-12-Responsible-AI-and-Your-Project.pdf](dist/Module-12-Responsible-AI-and-Your-Project.pdf) |
 
+The whole course in one PDF (259 pages, with a bookmark per module): [dist/AI-from-Scratch-Complete-Course.pdf](dist/AI-from-Scratch-Complete-Course.pdf). Rebuild it with `python build/combine-pdf.py`.
+
 The full 12-module roadmap is on page 2 of Module 1.
 
 ## Layout
