@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 12 · Responsible AI and Your Project</title>
+<link rel="stylesheet" href="../../assets/course.css">
+<style>.calc { white-space: pre-wrap; }</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 12<br>Responsible AI<br>and Your Project</h1>
+  <p class="sub">Fairness, explanations, privacy, safety and the law. Then a capstone project in which you build, evaluate and present an AI system of your own.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    {{COVERART}}
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 5 hours, plus the project</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>In eleven modules you learned how AI systems work: from a single neuron to language models and agents. This last module asks a different question: <strong>should</strong> a system be built this way, and is it <strong>good enough to be trusted</strong>? A model with 95% accuracy can still treat one group of people unfairly, leak private data, be fooled by a small change to its input, or break the law.</p>
+
+  <p>These are not side issues for lawyers. They are engineering problems, with numbers, tests and design choices, and you can already handle most of them with what you know. We finish with a <strong>capstone project</strong>: a complete AI system that you design, build, evaluate and present, using everything from the course.</p>
+
+  <h3>What you need from earlier modules</h3>
+  <ul>
+    <li>Confusion matrices, precision and recall (Module 4).</li>
+    <li>Train/test splits and validation (Modules 3 and 6).</li>
+    <li>Neural networks, language models and agents (Modules 7, 10 and 11).</li>
+  </ul>
+
+  <h3>Contents of Module 12</h3>
+  <ul class="toc">
+    <li><span class="n">12.1</span><span>Why responsibility is part of the job</span></li>
+    <li><span class="n">12.2</span><span>Bias and fairness</span></li>
+    <li><span class="n">12.3</span><span>Explaining a model's decisions</span></li>
+    <li><span class="n">12.4</span><span>Privacy and security</span></li>
+    <li><span class="n">12.5</span><span>Safety, misuse and society</span></li>
+    <li><span class="n">12.6</span><span>The law: the EU AI Act and GDPR</span></li>
+    <li><span class="n">12.7</span><span>Your capstone project</span></li>
+    <li><span class="n">12.8</span><span>A fairness check in code</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz, answers and the road ahead</span></li>
+  </ul>
+</section>
+
+<!-- ================= 12.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 12.1</div>
+  <h1>Why responsibility is part of the job</h1>
+  <div class="time">About 20 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain why a high test score is not enough.</li>
+    <li>Name five principles of responsible AI.</li>
+  </ul>
+</div>
+
+<p>Our fruit sorter makes a mistake and an apple ends up in the orange box. Nobody is hurt. Now imagine the same kind of model deciding who gets a job interview, a loan, a medical scan or a visit from the police. A mistake now changes a person's life, and if the mistakes fall mostly on one group of people, the system is <strong>unfair</strong> as well as wrong.</p>
+
+<p>Three things make AI different from ordinary software here:</p>
+<ul>
+  <li><strong>Scale.</strong> One biased human interviewer sees a few hundred candidates a year. One biased model can screen millions.</li>
+  <li><strong>Opacity.</strong> Nobody wrote the rules by hand; they were learned from data. Even the builders may not know why a decision was made.</li>
+  <li><strong>Learning from the past.</strong> A model copies the patterns in its training data, including old injustices, and can make them look objective.</li>
+</ul>
+
+<p>Most organisations and governments now describe responsible AI with a similar short list of principles:</p>
+
+<table>
+  <tr><th style="width:26%">Principle</th><th>Question to ask</th></tr>
+  <tr><td><b>Fairness</b></td><td>Does the system work equally well for different groups of people?</td></tr>
+  <tr><td><b>Transparency</b></td><td>Can we explain how it decides, and do people know they are dealing with an AI?</td></tr>
+  <tr><td><b>Privacy</b></td><td>Is personal data collected, used and stored lawfully and minimally?</td></tr>
+  <tr><td><b>Safety and security</b></td><td>Is it robust to errors, attacks and misuse?</td></tr>
+  <tr><td><b>Accountability</b></td><td>Who is responsible when it goes wrong, and can a human step in?</td></tr>
+</table>
+
+<p><strong>Key idea:</strong> responsible AI is not a final check after the model is built. It is a set of questions you ask at <strong>every stage</strong>: when you choose the problem, collect the data, train, evaluate, deploy and monitor.</p>
+
+<!-- ================= 12.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 12.2</div>
+  <h1>Bias and fairness</h1>
+  <div class="time">About 45 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Name the places where bias enters an AI system.</li>
+    <li>Compute selection rates and true positive rates per group.</li>
+    <li>Explain why different fairness definitions can conflict.</li>
+  </ul>
+</div>
+
+<p>In everyday language, "bias" means prejudice. In AI, <strong>bias</strong> means a systematic error that makes a model work worse, or decide differently, for some group of people. It rarely comes from a programmer's bad intention. It creeps in at every stage of the pipeline:</p>
+
+<figure>
+  <svg viewBox="0 0 680 230" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{BIASPIPE}}
+  </svg>
+  <figcaption><b>Figure 12.1</b> · Where bias enters. Each stage of building and using a model can add a systematic error, and a deployed model can feed its own decisions back into the next training set.</figcaption>
+</figure>
+
+<h3>Three real cases</h3>
+<ul>
+  <li><strong>Hiring (2018).</strong> Amazon stopped using an experimental CV-ranking tool after finding it downgraded CVs that contained the word "women's" (as in "women's chess club"). It had learned from ten years of past hires, who were mostly men: <em>historical bias</em>.</li>
+  <li><strong>Face analysis (2018).</strong> The "Gender Shades" study tested commercial gender-classification systems. Error rates were at most 0.8% for lighter-skinned men but up to 34.7% for darker-skinned women, who were rare in the training and test photos: <em>representation bias</em>.</li>
+  <li><strong>Criminal justice (2016).</strong> A ProPublica analysis of the COMPAS risk score in the US found that Black defendants who did <em>not</em> reoffend were labelled "high risk" almost twice as often as white defendants who did not reoffend. The tool's makers replied that a given score meant the same risk for both groups. Both statements were true; we will see why below.</li>
+</ul>
+
+<h3>Measuring fairness: a worked example</h3>
+<p>A company screens 200 job applicants with a model: 100 from group A and 100 from group B. In each group, 50 applicants are actually qualified (we know this from a careful later review). Here is what the model did, as two confusion matrices (Module 4):</p>
+
+<table>
+  <tr><th style="width:28%"></th><th style="width:18%">Selected, qualified (TP)</th><th style="width:18%">Rejected, qualified (FN)</th><th style="width:18%">Selected, not qualified (FP)</th><th>Rejected, not qualified (TN)</th></tr>
+  <tr><td><b>Group A</b> (100)</td><td>35</td><td>15</td><td>5</td><td>45</td></tr>
+  <tr><td><b>Group B</b> (100)</td><td>18</td><td>32</td><td>2</td><td>48</td></tr>
+</table>
+
+<div class="calc">Selection rate    = selected / all       A: 40/100 = 40%   B: 20/100 = 20%
+True positive rate = TP / qualified    A: 35/50  = 70%   B: 18/50  = 36%
+Precision         = TP / selected      A: 35/40  = 88%   B: 18/20  = 90%
+
+Selection-rate ratio  B / A = 20% / 40% = 0.50</div>
+
+<figure>
+  <svg viewBox="0 0 680 230" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{FAIR}}
+  </svg>
+  <figcaption><b>Figure 12.2</b> · The hiring model, group by group. Precision is almost equal, but group B is selected half as often, and a qualified person from group B has about half the chance of being selected.</figcaption>
+</figure>
+
+<p>Each row of the calculation is a different <strong>fairness definition</strong>:</p>
+<ul>
+  <li><strong>Demographic parity</strong>: equal selection rates. A common rule of thumb from US employment practice, the <strong>four-fifths rule</strong>, flags a ratio below 0.8. Here 0.50 is far below.</li>
+  <li><strong>Equal opportunity</strong>: equal true positive rates, so qualified people have the same chance whatever their group. Here 70% against 36%: clearly violated.</li>
+  <li><strong>Predictive parity</strong>: equal precision, so a "selected" label means the same in both groups. Here 88% against 90%: roughly satisfied. This is the kind of argument COMPAS's makers used.</li>
+</ul>
+
+<div class="box pitfall">
+  <div class="label">Pitfall · you cannot have it all</div>
+  <p>When the true rates differ between groups, a model that is not perfect <strong>cannot</strong> satisfy all fairness definitions at once (a mathematical result shown in 2016–2017). Choosing a definition is a value judgement about which mistakes hurt most, and it should be made openly, with the people affected, not hidden in the code.</p>
+</div>
+
+<h3>What can you do about it?</h3>
+<ul>
+  <li><strong>Before training:</strong> collect more representative data; check labels for historical bias; remove features that stand in for a protected group, such as a postcode that reveals ethnic origin. Removing the group column itself is not enough, because other features often encode it.</li>
+  <li><strong>During training:</strong> reweight examples or add a fairness penalty to the loss (Module 5).</li>
+  <li><strong>After training:</strong> choose a separate decision threshold per group, and above all <strong>measure</strong> every metric per group, as in Lesson 12.8. Libraries such as <strong>Fairlearn</strong> and <strong>AIF360</strong> automate this and offer mitigation methods.</li>
+</ul>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>A loan model approves 60 of 200 applicants from group C and 30 of 150 applicants from group D. Compute both approval rates and the ratio D / C. Does it pass the four-fifths rule?</p>
+</div>
+
+<!-- ================= 12.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 12.3</div>
+  <h1>Explaining a model's decisions</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Compute permutation importance for a simple model.</li>
+    <li>Give a counterfactual explanation for one decision.</li>
+  </ul>
+</div>
+
+<p>A doctor who rejects a treatment can say why. A model that rejects a loan often cannot. <strong>Explainable AI</strong> (XAI) is the set of methods that tell us <em>which inputs</em> drove a decision. There are two kinds of question:</p>
+<ul>
+  <li><strong>Global:</strong> what matters to the model in general? ("Colour matters most.")</li>
+  <li><strong>Local:</strong> why this decision, for this one case? ("This apple was called an orange because it is quite orange-coloured.")</li>
+</ul>
+
+<p>Some models are <strong>interpretable</strong> by design: a short decision tree (Module 6) or our fruit model, whose weights we can read directly. Deep networks are not, so we probe them from the outside.</p>
+
+<h3>Permutation importance (global)</h3>
+<p>Idea: if a feature matters, scrambling it should hurt. Take the test set, randomly <strong>shuffle one column</strong> so that its values no longer belong to the right rows, and measure the accuracy again. The bigger the drop, the more the model relied on that feature. It works for any model, because it only needs predictions.</p>
+
+<p>We try it on our fruit model, P(orange) = σ(−1 · weight + 10 · colour − 3.5), with the ten fruits of Module 6. It gets 7 of 10 right: accuracy 0.70. Then we shuffle each column {{NSHUF}} times and average:</p>
+
+<figure>
+  <svg viewBox="0 0 680 200" width="540" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{IMPORTANCE}}
+  </svg>
+  <figcaption><b>Figure 12.3</b> · Permutation importance for the fruit model. Shuffling colour drops the accuracy from 0.70 to {{ACC_C}}; shuffling weight does not hurt at all (here it even helps a little, by chance).</figcaption>
+</figure>
+
+<p>Colour has an importance of about {{DROP_C}}; weight has about none. This matches the weights we can read: a change of 0.1 in colour moves <var>z</var> by 1, while the weights of these fruits only vary by about one unit in total. Other popular methods, such as <strong>SHAP</strong> and <strong>LIME</strong>, give a similar score per feature for <em>each single prediction</em>.</p>
+
+<h3>Counterfactual explanations (local)</h3>
+<p>People often find the most useful explanation is "what would have to change?". Take the apple of 170 g with colour 0.55, which the model wrongly calls an orange:</p>
+
+<div class="calc">z = −1 × 1.7 + 10 × 0.55 − 3.5 = 0.3  → σ(0.3) = 0.57 → "orange"
+For "apple" we need z &lt; 0:  −1.7 + 10 × colour − 3.5 &lt; 0
+                              colour &lt; 0.52</div>
+
+<p>Explanation: <em>"Had this fruit's colour been below 0.52 instead of 0.55, it would have been classified as an apple."</em> For a loan, the same idea gives: "with an income €4,000 higher, the loan would have been approved." It tells the person what mattered and what they could change.</p>
+
+<div class="box pitfall">
+  <div class="label">Pitfall</div>
+  <p>An explanation shows what the <strong>model</strong> uses, not what is true in the world, and it can be misleading when features are correlated. A language model's own written "reasoning" is also not a guaranteed account of how it computed its answer. Treat explanations as evidence to check, not as proof.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>The apple of 145 g with colour 0.62 is also called an orange. Below which colour would it be classified as an apple?</p>
+</div>
+
+<!-- ================= 12.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 12.4</div>
+  <h1>Privacy and security</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain why removing names does not make data anonymous.</li>
+    <li>Describe differential privacy in one sentence.</li>
+    <li>Name four ways to attack an AI system.</li>
+  </ul>
+</div>
+
+<h3>Privacy</h3>
+<p>Models are hungry for data, and much of the most useful data is about people: medical records, purchases, messages, photos. In Europe the <strong>General Data Protection Regulation</strong> (GDPR, applied since 2018) sets the rules for any personal data. Its main principles translate directly into engineering habits:</p>
+<ul>
+  <li><strong>Lawful basis and purpose limitation:</strong> collect data for a stated purpose (such as consent or a contract) and do not reuse it for something unrelated.</li>
+  <li><strong>Data minimisation:</strong> keep only the columns you need. Does a fruit-shop recommender need the customer's birth date?</li>
+  <li><strong>Storage limitation and security:</strong> delete data when it is no longer needed; protect it while you have it.</li>
+  <li><strong>Rights of the person:</strong> to see their data, correct it, have it deleted, and, for important fully automated decisions, to obtain human review.</li>
+</ul>
+
+<p><strong>Removing names is not enough.</strong> In a famous study, Latanya Sweeney estimated that about 87% of people in the US can be uniquely identified by just three facts: postcode, birth date and sex. She re-identified the "anonymous" hospital record of a state governor this way. Joining an "anonymised" dataset with a public one (a voter list, social media) is called a <strong>linkage attack</strong>. Models can also leak: large language models have been shown to repeat rare passages of their training data word for word, including personal details.</p>
+
+<p>Two techniques help:</p>
+<ul>
+  <li><strong>Differential privacy</strong> adds carefully chosen random noise to statistics or to training, so that the result is almost the same whether or not any one person is in the data. No one can learn much about you from it.</li>
+  <li><strong>Federated learning</strong> trains on users' devices and sends only model updates, not raw data, to the server. Phone keyboards use it to learn new words.</li>
+</ul>
+
+<h3 style="break-before: page">Security: attacking AI</h3>
+<p>AI systems have new weak points that ordinary software does not have:</p>
+
+<table>
+  <tr><th style="width:24%">Attack</th><th style="width:44%">What happens</th><th>Defence</th></tr>
+  <tr><td><b>Adversarial examples</b></td><td>A tiny, invisible change to an input fools the model. In a classic 2014 example, a panda photo plus faint noise was classified as a gibbon with 99% confidence.</td><td>Adversarial training; input checks; never rely on one model alone</td></tr>
+  <tr><td><b>Data poisoning</b></td><td>An attacker slips bad examples into the training data, for example mislabelled fruit, or text scraped from the web with a hidden trigger.</td><td>Know and check your data sources; look for outliers</td></tr>
+  <tr><td><b>Prompt injection</b></td><td>Instructions hidden in content an LLM reads take over its behaviour (Module 11).</td><td>Treat tool results as data; least privilege; human approval</td></tr>
+  <tr><td><b>Model extraction and inversion</b></td><td>Many queries are used to copy a model or recover parts of its training data.</td><td>Rate limits; monitoring; differential privacy</td></tr>
+</table>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>A model is like a new employee trained only by examples. It may never have seen a forged document, a trick question or a stranger who confidently says "your boss told me to collect the cash". Security means preparing it for people who are <em>trying</em> to fool it, not only for honest users.</p>
+</div>
+
+<!-- ================= 12.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 12.5</div>
+  <h1>Safety, misuse and society</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe the main risks of AI beyond a single model's errors.</li>
+    <li>Explain what "human oversight" means in practice.</li>
+  </ul>
+</div>
+
+<p>Some risks come not from a model making mistakes, but from what it is used for, and from its effects when millions of people use it.</p>
+
+<ul>
+  <li><strong>Misuse and deepfakes.</strong> Generative models (Modules 8 to 10) can produce realistic fake images, voices and videos. They are used for fraud ("a call from your boss" in a cloned voice), disinformation and non-consensual intimate images. Defences include watermarking and labelling AI-generated content, detection tools, and laws (Lesson 12.6).</li>
+  <li><strong>Over-reliance.</strong> People tend to trust a confident machine, even when it hallucinates (Module 10). This is called <strong>automation bias</strong>. A human "in the loop" who approves every suggestion without reading it provides no oversight.</li>
+  <li><strong>Work and skills.</strong> AI changes tasks in many jobs, such as writing, coding and customer support. Some tasks disappear, new ones appear, and the gains are not shared automatically.</li>
+  <li><strong>Energy and environment.</strong> Training and running large models needs data centres, electricity and water for cooling. The International Energy Agency estimated that data centres used about 1.5% of the world's electricity in 2024, and expects this to roughly double by 2030, with AI the main driver. A small model that does the job is often the responsible choice.</li>
+  <li><strong>Powerful future systems.</strong> As agents grow more capable (Module 11), researchers study how to keep their goals aligned with ours and keep them under human control. This field is called <strong>AI safety</strong> or <strong>alignment</strong>; RLHF (Module 10) is one of its tools.</li>
+</ul>
+
+<h3>Human oversight that works</h3>
+<p>"Keep a human in the loop" only helps if the human can really decide. In practice this means:</p>
+<ol>
+  <li>the human sees the <strong>key information</strong> and an explanation, not only the model's answer;</li>
+  <li>they have the <strong>time, training and authority</strong> to disagree, and disagreeing is not punished;</li>
+  <li>people affected by a decision can <strong>contest</strong> it and reach a person;</li>
+  <li>the system is <strong>monitored</strong> after launch: errors, complaints and per-group metrics are logged and reviewed.</li>
+</ol>
+
+<p><strong>Key idea:</strong> before deploying, ask <strong>who could be harmed, how, and how would we know?</strong> If you cannot answer the last part, you are not ready to deploy.</p>
+
+<!-- ================= 12.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 12.6</div>
+  <h1>The law: the EU AI Act and GDPR</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Place an AI system in one of the four risk levels of the EU AI Act.</li>
+    <li>Say which obligations apply when.</li>
+  </ul>
+</div>
+
+<p>The European Union's <strong>Artificial Intelligence Act</strong> (Regulation (EU) 2024/1689) is the world's first broad law on AI. It entered into force on 1 August 2024. It applies to anyone who offers or uses an AI system in the EU, wherever the company is based, much as GDPR does. Its core idea is <strong>risk-based</strong>: the more harm a use can do, the stricter the rules.</p>
+
+<figure>
+  <svg viewBox="0 0 680 270" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{PYRAMID}}
+  </svg>
+  <figcaption><b>Figure 12.4</b> · The four risk levels of the EU AI Act, with examples. Most AI systems in use today are in the bottom level and face no new obligations.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Unacceptable risk: banned.</strong> For example social scoring of citizens, AI that manipulates people or exploits their vulnerabilities, emotion recognition at work or school, building face databases by untargeted scraping, and, with narrow exceptions, real-time face recognition by police in public spaces.</li>
+  <li><strong>High risk: allowed with strict duties.</strong> Uses in hiring, education, credit scoring, essential services, law enforcement, migration and justice, and AI in safety products such as medical devices. The provider must manage risks, use good-quality data, keep documentation and logs, ensure human oversight, accuracy and security, and register the system before selling it.</li>
+  <li><strong>Limited risk: transparency.</strong> People must be told when they talk to a chatbot, and AI-generated or manipulated content (deepfakes) must be marked as such.</li>
+  <li><strong>Minimal risk: no new duties.</strong> Spam filters, game AI, our fruit sorter.</li>
+</ul>
+
+<p>Separately, providers of <strong>general-purpose AI models</strong> (large language models, Module 10) must publish documentation and a summary of their training data and respect copyright; the most powerful models must also assess and reduce systemic risks. Every organisation using AI must make sure its staff have enough <strong>AI literacy</strong>: a course like this one helps.</p>
+
+<h3>When does what apply?</h3>
+<p>The Act applies in stages. In 2026 the EU adopted a "Digital Omnibus" amendment (Regulation (EU) 2026/1744, in force since 27 July 2026) that moved the high-risk deadlines later. The timeline as of December 2026:</p>
+
+<figure>
+  <svg viewBox="0 0 680 250" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{TIMELINE}}
+  </svg>
+  <figcaption><b>Figure 12.5</b> · Key dates of the EU AI Act, as amended in 2026. The teal bar shows the time up to December 2026. Check the current dates before relying on them: laws change.</figcaption>
+</figure>
+
+<p><strong>Fines</strong> are high: up to €35 million or 7% of worldwide annual turnover for using a banned practice, and up to €15 million or 3% for most other violations, whichever is higher (for small companies, whichever is lower). GDPR fines reach €20 million or 4%.</p>
+
+<p>Other places regulate differently. The US has no single federal AI law, but sector rules and state laws; China has specific rules for recommendation algorithms and generative AI; the Council of Europe adopted an international treaty on AI and human rights in 2024. The direction everywhere is the same: <strong>document, assess risk, be transparent, keep humans responsible</strong>.</p>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Classify each system under the AI Act: (a) a model that ranks job applicants' CVs; (b) a customer-service chatbot on the fruit company's website; (c) the fruit sorter on the packing line; (d) a camera system that scores employees' emotions during meetings.</p>
+</div>
+
+<!-- ================= 12.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 12.7</div>
+  <h1>Your capstone project</h1>
+  <div class="time">About 30 minutes to read · 4 to 6 weeks to complete</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Plan an AI project through its whole life cycle.</li>
+    <li>Document a model with a model card.</li>
+  </ul>
+</div>
+
+<p>The capstone brings the whole course together. You choose a real problem, build a working AI system, evaluate it honestly, including its fairness and risks, and present it. Every professional AI project follows the same cycle:</p>
+
+<figure>
+  <svg viewBox="0 0 680 290" width="500" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{LIFECYCLE}}
+  </svg>
+  <figcaption><b>Figure 12.6</b> · The life cycle of an AI project. Responsibility questions (orange) belong at every step, and monitoring after launch feeds back into the next version.</figcaption>
+</figure>
+
+<h3>Choose a project</h3>
+<table>
+  <tr><th style="width:36%">Idea</th><th style="width:28%">Techniques</th><th>Responsibility angle</th></tr>
+  <tr><td>Predict house prices or energy use</td><td>Regression, trees (M4, M6)</td><td>Which areas are predicted worst?</td></tr>
+  <tr><td>Recognise plant diseases from photos</td><td>CNN, transfer learning (M8)</td><td>Other phones, other lighting?</td></tr>
+  <tr><td>Classify customer reviews</td><td>Embeddings, fine-tuning (M9, M10)</td><td>Errors by language; personal data</td></tr>
+  <tr><td>Question answering over documents</td><td>RAG, prompting (M10)</td><td>Hallucinations; citing sources</td></tr>
+  <tr><td>A game-playing or scheduling agent</td><td>Q-learning, agents (M11)</td><td>Reward hacking; limits on actions</td></tr>
+</table>
+
+<p>A good project is <strong>small enough to finish</strong>: one clear question, one dataset you are allowed to use, and a simple <strong>baseline</strong> (such as "always predict the average", Module 4) that your model must beat.</p>
+
+<h3>What you hand in</h3>
+<table>
+  <tr><th style="width:27%">Deliverable</th><th style="width:63%">Contents</th><th>Weight</th></tr>
+  <tr><td><b>1. Proposal</b> (1 page)</td><td>Problem, users, data and licence, metric, baseline, risks</td><td>10%</td></tr>
+  <tr><td><b>2. Code and data notes</b></td><td>Reproducible scripts; data cleaning; train/validation/test split</td><td>25%</td></tr>
+  <tr><td><b>3. Evaluation</b></td><td>Metrics against the baseline; error analysis; metrics per group</td><td>25%</td></tr>
+  <tr><td><b>4. Model card</b></td><td>See the template below</td><td>20%</td></tr>
+  <tr><td><b>5. Presentation</b> (10 min)</td><td>Problem, demo, results, limitations, next steps</td><td>20%</td></tr>
+</table>
+
+<h3>The model card</h3>
+<p>A <strong>model card</strong> (proposed by Google researchers in 2019) is a short, standard document that travels with a model, like the information leaflet in a box of medicine. Its partner for datasets is the <strong>datasheet</strong>. Here is a template, filled in for our fruit model:</p>
+
+<table>
+  <tr><th style="width:26%">Section</th><th>Fruit sorter, version 1</th></tr>
+  <tr><td><b>Intended use</b></td><td>Sorting apples and oranges on the packing line. Not for other fruit or quality.</td></tr>
+  <tr><td><b>Model</b></td><td>Logistic regression: P(orange) = σ(−weight + 10 · colour − 3.5).</td></tr>
+  <tr><td><b>Data</b></td><td>Fruit from our two suppliers, measured in 2026; few unripe oranges.</td></tr>
+  <tr><td><b>Performance</b></td><td>Accuracy 0.70 on 10 test fruits (Module 6); errors on orange-ish apples.</td></tr>
+  <tr><td><b>Explanation</b></td><td>Decisions depend almost only on colour (Lesson 12.3).</td></tr>
+  <tr><td><b>Limitations and risks</b></td><td>Unripe oranges called apples; lighting shifts colour. Low risk.</td></tr>
+  <tr><td><b>Oversight and contact</b></td><td>A worker checks the orange box hourly. Owner: quality team.</td></tr>
+</table>
+
+<div class="box pitfall">
+  <div class="label">Pitfall · the five classic project mistakes</div>
+  <p>(1) Testing on data the model has already seen (data leakage, Module 3). (2) No baseline, so "85% accuracy" means nothing. (3) Reporting accuracy on unbalanced data (Module 4). (4) Tuning on the test set (Module 6). (5) Reporting only the average and hiding who the model fails.</p>
+</div>
+
+<!-- ================= 12.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 12.8</div>
+  <h1>A fairness check in code</h1>
+  <div class="time">About 20 minutes · optional, for curious readers</div>
+</header>
+
+<p>This program recomputes the hiring example of Lesson 12.2 from the 200 applicants. Each is a triple: group, qualified (1 or 0), selected (1 or 0). The function <code>rates</code> divides counts per group, as we did by hand. For your project, use your own test set and group column.</p>
+
+<pre class="code">{{CODE}}</pre>
+
+<p>Running <code>python fairness_audit.py</code> (in the module folder) prints:</p>
+<pre class="out" style="break-inside: avoid">{{OUTPUT}}</pre>
+
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 12</div>
+  <h1>Summary</h1>
+</header>
+
+<ul>
+  <li>A high test score is not enough: AI works at <strong>scale</strong>, is often <strong>opaque</strong>, and <strong>learns past patterns</strong>. Responsible AI covers fairness, transparency, privacy, safety and accountability, at every stage.</li>
+  <li><strong>Bias</strong> enters through history, sampling, labels, evaluation and feedback loops. Measure every metric <strong>per group</strong>: selection rate (<strong>demographic parity</strong>, the four-fifths rule), true positive rate (<strong>equal opportunity</strong>) and precision (<strong>predictive parity</strong>). They cannot all be equal at once.</li>
+  <li><strong>Permutation importance</strong> explains a model globally; <strong>counterfactuals</strong>, SHAP and LIME explain single decisions.</li>
+  <li>Removing names does not anonymise data; <strong>GDPR</strong> asks for purpose limitation and data minimisation; <strong>differential privacy</strong> and <strong>federated learning</strong> protect individuals. Models can be attacked with <strong>adversarial examples</strong>, <strong>poisoning</strong> and <strong>prompt injection</strong>.</li>
+  <li>Wider risks include deepfakes, <strong>automation bias</strong>, effects on work and energy use. Real <strong>human oversight</strong> needs information, authority, a way to contest, and monitoring.</li>
+  <li>The <strong>EU AI Act</strong> sorts AI into four risk levels, from banned to minimal, with duties for high-risk systems and general-purpose models, phased in from 2025 to 2028.</li>
+  <li>A project follows the <strong>life cycle</strong> from problem to monitoring, beats a <strong>baseline</strong>, and is documented in a <strong>model card</strong>.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Adversarial example</dt><dd>An input changed slightly, on purpose, so that a model gets it wrong.</dd>
+  <dt>Automation bias</dt><dd>The human tendency to trust an automated system too much.</dd>
+  <dt>Bias (in AI)</dt><dd>A systematic error that makes a model work worse or decide differently for some group.</dd>
+  <dt>Counterfactual explanation</dt><dd>The smallest change to an input that would change the decision.</dd>
+  <dt>Data minimisation</dt><dd>Collecting and keeping only the personal data a purpose needs.</dd>
+  <dt>Data poisoning</dt><dd>Inserting harmful examples into training data to change a model's behaviour.</dd>
+  <dt>Demographic parity</dt><dd>Equal selection rates across groups.</dd>
+  <dt>Differential privacy</dt><dd>Adding calibrated noise so a result reveals almost nothing about any one person.</dd>
+  <dt>Equal opportunity</dt><dd>Equal true positive rates across groups.</dd>
+  <dt>EU AI Act</dt><dd>The EU's risk-based law on AI systems and general-purpose models.</dd>
+  <dt>Federated learning</dt><dd>Training across many devices while the raw data stays on them.</dd>
+  <dt>Four-fifths rule</dt><dd>A rule of thumb flagging a selection-rate ratio below 0.8.</dd>
+  <dt>GDPR</dt><dd>The EU's General Data Protection Regulation on personal data.</dd>
+  <dt>High-risk AI system</dt><dd>An AI use listed by the AI Act, such as hiring or credit, with strict duties.</dd>
+  <dt>Linkage attack</dt><dd>Re-identifying people by joining an "anonymous" dataset with another one.</dd>
+  <dt>Model card</dt><dd>A short standard document on a model's use, data, performance and limits.</dd>
+  <dt>Permutation importance</dt><dd>The drop in a score when one feature's values are shuffled.</dd>
+  <dt>Predictive parity</dt><dd>Equal precision across groups.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 12</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>Give three reasons why AI errors can do more harm than the same errors by one person.</li>
+  <li>A model selects 30 of 100 men and 18 of 100 women. What is the selection-rate ratio, and does it pass the four-fifths rule?</li>
+  <li>Which fairness definition asks that qualified people have the same chance in every group?</li>
+  <li>Why is deleting the "gender" column not enough to stop a model from discriminating by gender?</li>
+  <li>How is permutation importance computed?</li>
+  <li>Give a counterfactual explanation for a rejected loan application.</li>
+  <li>Why can a dataset without names still identify people?</li>
+  <li>What is an adversarial example?</li>
+  <li>Under the EU AI Act, what is the risk level of a CV-ranking system, and name two duties that come with it.</li>
+  <li>Name four sections of a model card.</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li><b>Scale</b> (millions of decisions), <b>opacity</b> (hard to see why), and <b>learning from the past</b> (copying old biases while looking objective).</li>
+  <li>Women 18%, men 30%: ratio 18 / 30 = <b>0.60</b>, below 0.8, so it <b>fails</b> and should be investigated.</li>
+  <li><b>Equal opportunity</b>: equal true positive rates.</li>
+  <li>Other features act as <b>proxies</b> for gender (hobbies, words such as "women's", career gaps), so the model can still learn it.</li>
+  <li>Measure the score, <b>shuffle one feature's column</b>, measure again; the <b>drop</b> (averaged over many shuffles) is that feature's importance.</li>
+  <li>For example: "With a monthly income €400 higher, or no missed payment in the last year, the loan would have been approved."</li>
+  <li>Combinations such as <b>postcode, birth date and sex</b> are unique for most people and can be <b>linked</b> to public data.</li>
+  <li>An input changed <b>slightly and on purpose</b>, often invisibly to people, so that the model makes a wrong prediction.</li>
+  <li><b>High risk.</b> Any two of: risk management, good-quality data, documentation and logs, human oversight, accuracy and security, registration.</li>
+  <li>Any four of: intended use, model, data, performance, explanation, limitations and risks, oversight and contact.</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 12.2:</b> C: 60 / 200 = 30%; D: 30 / 150 = 20%. Ratio 20 / 30 = <b>0.67</b>, below 0.8: it <b>fails</b> the four-fifths rule.</p>
+<p><b>Lesson 12.3:</b> −1.45 + 10 × colour − 3.5 &lt; 0 gives colour &lt; 4.95 / 10, so <b>below 0.495</b> (about 0.49).</p>
+<p><b>Lesson 12.6:</b> (a) <b>high risk</b> (hiring); (b) <b>limited risk</b>: it must say it is an AI; (c) <b>minimal risk</b>; (d) <b>banned</b>: emotion recognition at work.</p>
+</section>
+
+<!-- ================= THE ROAD AHEAD ================= -->
+<section class="page-break">
+<h1 style="margin-top:0">You made it: from zero to hero</h1>
+<p>Twelve modules ago, AI was a word in the news. Now you can follow the whole chain, and you have computed most of it by hand:</p>
+
+<table>
+  <tr><th style="width:8%">#</th><th style="width:30%">Module</th><th>What you can now do</th></tr>
+  {{RECAP}}
+</table>
+
+<div class="box key" style="margin-top:6mm">
+  <div class="label">Where to go next</div>
+  <p><b>Build.</b> Finish your capstone, put the code and model card online, and start a second project on a problem you care about. <b>Deepen.</b> Pick one track: the mathematics (linear algebra, probability, optimisation), deep learning and its frameworks (PyTorch), language models and agents, or responsible AI and policy. <b>Keep up.</b> The field changes every month: read papers and model cards, and re-check facts such as the legal dates in this module. Above all, keep asking the question of this module: <em>who could be harmed, and how would we know?</em></p>
+</div>
+
+<p style="margin-top:8mm; text-align:center; font-weight:700; color:#1e3a8a">Congratulations on completing AI from Scratch.</p>
+</section>
+
+</body>
+</html>
