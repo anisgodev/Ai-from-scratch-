@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 9 · Language and Sequences</title>
+<link rel="stylesheet" href="../../assets/course.css">
+<style>.calc { white-space: pre-wrap; }</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 9<br>Language and<br>Sequences</h1>
+  <p class="sub">How machines read: tokens, embeddings, recurrent networks, attention, and the Transformer, the architecture behind every large language model.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    <rect x="18" y="200" width="48" height="26" rx="6" fill="#ffffff" fill-opacity="0.25"/>
+    <text x="42.0" y="217.0" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="700">the</text>
+    <rect x="71" y="200" width="48" height="26" rx="6" fill="#ffffff" fill-opacity="0.95"/>
+    <text x="95.0" y="217.0" font-size="10" fill="#1e3a8a" text-anchor="middle" font-weight="700">apple</text>
+    <rect x="124" y="200" width="48" height="26" rx="6" fill="#ffffff" fill-opacity="0.25"/>
+    <text x="148.0" y="217.0" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="700">fell</text>
+    <rect x="177" y="200" width="48" height="26" rx="6" fill="#ffffff" fill-opacity="0.25"/>
+    <text x="201.0" y="217.0" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="700">because</text>
+    <rect x="230" y="200" width="48" height="26" rx="6" fill="#ffffff" fill-opacity="0.95"/>
+    <text x="254.0" y="217.0" font-size="10" fill="#1e3a8a" text-anchor="middle" font-weight="700">it</text>
+    <rect x="283" y="200" width="48" height="26" rx="6" fill="#ffffff" fill-opacity="0.25"/>
+    <text x="307.0" y="217.0" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="700">was</text>
+    <rect x="336" y="200" width="48" height="26" rx="6" fill="#ffffff" fill-opacity="0.25"/>
+    <text x="360.0" y="217.0" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="700">ripe</text>
+    <path d="M255,196 C255,39.39999999999998 43,39.39999999999998 43,196" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.9"/>
+    <path d="M255,196 C255,68.55 96,68.55 96,196" fill="none" stroke="#fb923c" stroke-opacity="1" stroke-width="6.7"/>
+    <path d="M255,196 C255,97.69999999999999 149,97.69999999999999 149,196" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2.8"/>
+    <path d="M255,196 C255,126.85 202,126.85 202,196" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.6"/>
+    <path d="M255,196 C255,126.85 308,126.85 308,196" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.7"/>
+    <path d="M255,196 C255,97.69999999999999 361,97.69999999999999 361,196" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3.4"/>
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 5 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>Images are grids of numbers that arrive all at once. Language is different. It is a <strong>sequence</strong>: words come one after another, their <strong>order</strong> changes the meaning ("the dog bit the man" is not "the man bit the dog"), and a word can depend on another one far away ("The apple that my grandmother picked in her garden last autumn <em>was</em> delicious").</p>
+
+  <p>In this module we build, step by step, the tools that solve these problems. At the end you will understand the <strong>Transformer</strong>, published by Google researchers in 2017 in a paper called "Attention Is All You Need". Every large language model you have used, from ChatGPT to Claude, is a Transformer.</p>
+
+  <h3>What you need from earlier modules</h3>
+  <ul>
+    <li>Vectors, the dot product and matrices (Module 2).</li>
+    <li>Softmax (Module 5).</li>
+    <li>Neurons, layers, backpropagation and vanishing gradients (Module 7).</li>
+    <li>The idea of a learned feature and weight sharing (Module 8).</li>
+  </ul>
+
+  <h3>Contents of Module 9</h3>
+  <ul class="toc">
+    <li><span class="n">9.1</span><span>From text to numbers: tokens</span></li>
+    <li><span class="n">9.2</span><span>Embeddings: words as points in space</span></li>
+    <li><span class="n">9.3</span><span>Recurrent networks: reading word by word</span></li>
+    <li><span class="n">9.4</span><span>Attention: looking back at what matters</span></li>
+    <li><span class="n">9.5</span><span>Self-attention in full</span></li>
+    <li><span class="n">9.6</span><span>Where am I? Positional encoding</span></li>
+    <li><span class="n">9.7</span><span>The Transformer</span></li>
+    <li><span class="n">9.8</span><span>Generating text, and attention in code</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 9.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.1</div>
+  <h1>From text to numbers: tokens</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain what a token and a vocabulary are.</li>
+    <li>Explain why modern systems split text into sub-word pieces.</li>
+  </ul>
+</div>
+
+<p>A neural network only understands numbers. The first step is to cut text into small units called <strong>tokens</strong>, and to give each possible token a number, its <strong>id</strong>. The list of all possible tokens is the <strong>vocabulary</strong>.</p>
+
+<p>What should a token be? Whole words seem natural, but there are millions of them (with names, typos, new words like "unpeelable"), and any word missing from the vocabulary cannot be read at all. Single letters solve that, but make sequences very long and each piece almost meaningless. Modern systems take the middle road: <strong>sub-word tokens</strong>. Frequent words get their own token; rare words are built from frequent pieces.</p>
+
+<figure>
+  <svg viewBox="0 0 680 200" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="m9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker></defs>
+    <text x="340.0" y="30.0" font-size="14" fill="#1b2333" text-anchor="middle" font-weight="700">“The apple was unpeelable!”</text>
+    <line x1="340.0" y1="40.0" x2="340.0" y2="62.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <rect x="118.8" y="70.0" width="48.0" height="32.0" rx="8" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.5"/>
+    <text x="142.8" y="91.0" font-size="12" fill="#1e3a8a" text-anchor="middle" font-weight="700">The</text>
+    <line x1="142.8" y1="104.0" x2="142.8" y2="128.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <rect x="118.8" y="132.0" width="48.0" height="28.0" rx="8" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.5"/>
+    <text x="142.8" y="151.0" font-size="11" fill="#1b2333" text-anchor="middle" font-weight="700">464</text>
+    <rect x="176.8" y="70.0" width="54.3" height="32.0" rx="8" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.5"/>
+    <text x="204.0" y="91.0" font-size="12" fill="#1e3a8a" text-anchor="middle" font-weight="700">␣apple</text>
+    <line x1="204.0" y1="104.0" x2="204.0" y2="128.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <rect x="176.8" y="132.0" width="54.3" height="28.0" rx="8" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.5"/>
+    <text x="204.0" y="151.0" font-size="11" fill="#1b2333" text-anchor="middle" font-weight="700">17180</text>
+    <rect x="241.2" y="70.0" width="48.0" height="32.0" rx="8" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.5"/>
+    <text x="265.2" y="91.0" font-size="12" fill="#1e3a8a" text-anchor="middle" font-weight="700">␣was</text>
+    <line x1="265.2" y1="104.0" x2="265.2" y2="128.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <rect x="241.2" y="132.0" width="48.0" height="28.0" rx="8" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.5"/>
+    <text x="265.2" y="151.0" font-size="11" fill="#1b2333" text-anchor="middle" font-weight="700">373</text>
+    <rect x="299.2" y="70.0" width="48.0" height="32.0" rx="8" fill="#fff7e6" stroke="#ea580c" stroke-width="1.5"/>
+    <text x="323.2" y="91.0" font-size="12" fill="#ea580c" text-anchor="middle" font-weight="700">␣un</text>
+    <line x1="323.2" y1="104.0" x2="323.2" y2="128.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <rect x="299.2" y="132.0" width="48.0" height="28.0" rx="8" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.5"/>
+    <text x="323.2" y="151.0" font-size="11" fill="#1b2333" text-anchor="middle" font-weight="700">555</text>
+    <rect x="357.2" y="70.0" width="48.0" height="32.0" rx="8" fill="#fff7e6" stroke="#ea580c" stroke-width="1.5"/>
+    <text x="381.2" y="91.0" font-size="12" fill="#ea580c" text-anchor="middle" font-weight="700">peel</text>
+    <line x1="381.2" y1="104.0" x2="381.2" y2="128.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <rect x="357.2" y="132.0" width="48.0" height="28.0" rx="8" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.5"/>
+    <text x="381.2" y="151.0" font-size="11" fill="#1b2333" text-anchor="middle" font-weight="700">30089</text>
+    <rect x="415.2" y="70.0" width="48.0" height="32.0" rx="8" fill="#fff7e6" stroke="#ea580c" stroke-width="1.5"/>
+    <text x="439.2" y="91.0" font-size="12" fill="#ea580c" text-anchor="middle" font-weight="700">able</text>
+    <line x1="439.2" y1="104.0" x2="439.2" y2="128.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <rect x="415.2" y="132.0" width="48.0" height="28.0" rx="8" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.5"/>
+    <text x="439.2" y="151.0" font-size="11" fill="#1b2333" text-anchor="middle" font-weight="700">540</text>
+    <rect x="473.2" y="70.0" width="48.0" height="32.0" rx="8" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.5"/>
+    <text x="497.2" y="91.0" font-size="12" fill="#1e3a8a" text-anchor="middle" font-weight="700">!</text>
+    <line x1="497.2" y1="104.0" x2="497.2" y2="128.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <rect x="473.2" y="132.0" width="48.0" height="28.0" rx="8" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.5"/>
+    <text x="497.2" y="151.0" font-size="11" fill="#1b2333" text-anchor="middle" font-weight="700">0</text>
+    <text x="30.0" y="91.0" font-size="10.5" fill="#5b6577" text-anchor="start" font-weight="700">tokens</text>
+    <text x="30.0" y="151.0" font-size="10.5" fill="#5b6577" text-anchor="start" font-weight="700">ids</text>
+    <path d="M299.2,176 L299.2,182 L463.2,182 L463.2,176" fill="none" stroke="#ea580c" stroke-width="1.5"/>
+    <text x="381.2" y="196.0" font-size="10" fill="#ea580c" text-anchor="middle" font-weight="700">a rare word, built from 3 frequent pieces</text>
+    <text x="118.8" y="196.0" font-size="9.5" fill="#5b6577" text-anchor="start">␣ = space</text>
+  </svg>
+  <figcaption><b>Figure 9.1</b> · Tokenisation of a sentence. Common words are single tokens; the rare word "unpeelable" is split into known pieces. Each token is then replaced by its id in the vocabulary (ids here are illustrative).</figcaption>
+</figure>
+
+<p>The most common recipe, <strong>byte-pair encoding</strong> (BPE), starts from single characters and repeatedly merges the pair of neighbours that appears most often in a large text collection: "p" + "e" → "pe", then "pe" + "el" → "peel", and so on, until the vocabulary reaches the desired size. GPT-2 (2019), for example, used a vocabulary of 50,257 tokens. In English, one token is on average about three quarters of a word.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Assuming the model "sees" letters. It sees token ids. That is why language models sometimes struggle to count the letters in a word: "strawberry" may be one or two tokens, and the individual letters are not directly visible to the model.</p>
+</div>
+
+<!-- ================= 9.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.2</div>
+  <h1>Embeddings: words as points in space</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain what an embedding is and why it beats a plain id.</li>
+    <li>Measure the similarity of two embeddings with the cosine similarity.</li>
+  </ul>
+</div>
+
+<p>A token id like 18,342 is just a label: id 18,343 is not "almost the same word". Instead, each token gets a <strong>vector</strong> of numbers, its <strong>embedding</strong>, stored in a big table with one row per token. Real models use vectors of several hundred to several thousand numbers. These numbers are <strong>learned</strong> during training, like any other weights, and end up placing words with similar meanings close to each other.</p>
+
+<figure>
+  <svg viewBox="0 0 680 280" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="m9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mp" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9"/></marker></defs>
+    <rect x="60" y="15" width="420" height="240" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <line x1="270.0" y1="255.0" x2="270.0" y2="15.0" stroke="#d6dce8"/>
+    <line x1="60.0" y1="135.0" x2="480.0" y2="135.0" stroke="#d6dce8"/>
+    <circle cx="427.5" cy="47.7" r="4.5" fill="#0f766e"/>
+    <text x="434.5" y="42.7" font-size="10" fill="#0f766e" text-anchor="start" font-weight="700">apple</text>
+    <circle cx="410.0" cy="36.8" r="4.5" fill="#0f766e"/>
+    <text x="417.0" y="31.8" font-size="10" fill="#0f766e" text-anchor="start" font-weight="700">pear</text>
+    <circle cx="436.2" cy="69.5" r="4.5" fill="#0f766e"/>
+    <text x="443.2" y="64.5" font-size="10" fill="#0f766e" text-anchor="start" font-weight="700">orange</text>
+    <circle cx="392.5" cy="53.2" r="4.5" fill="#0f766e"/>
+    <text x="399.5" y="48.2" font-size="10" fill="#0f766e" text-anchor="start" font-weight="700">banana</text>
+    <circle cx="165.0" cy="58.6" r="4.5" fill="#1e3a8a"/>
+    <text x="172.0" y="53.6" font-size="10" fill="#1e3a8a" text-anchor="start" font-weight="700">car</text>
+    <circle cx="138.8" cy="47.7" r="4.5" fill="#1e3a8a"/>
+    <text x="145.8" y="42.7" font-size="10" fill="#1e3a8a" text-anchor="start" font-weight="700">bus</text>
+    <circle cx="182.5" cy="75.0" r="4.5" fill="#1e3a8a"/>
+    <text x="189.5" y="70.0" font-size="10" fill="#1e3a8a" text-anchor="start" font-weight="700">bike</text>
+    <circle cx="366.3" cy="162.3" r="4.5" fill="#ea580c"/>
+    <text x="373.3" y="157.3" font-size="10" fill="#ea580c" text-anchor="start" font-weight="700">red</text>
+    <circle cx="340.0" cy="178.6" r="4.5" fill="#ea580c"/>
+    <text x="347.0" y="173.6" font-size="10" fill="#ea580c" text-anchor="start" font-weight="700">green</text>
+    <circle cx="375.0" cy="184.1" r="4.5" fill="#ea580c"/>
+    <text x="382.0" y="179.1" font-size="10" fill="#ea580c" text-anchor="start" font-weight="700">yellow</text>
+    <circle cx="130.0" cy="195.0" r="4.5" fill="#6d28d9"/>
+    <text x="123.0" y="199.0" font-size="10" fill="#6d28d9" text-anchor="end" font-weight="700">man</text>
+    <circle cx="173.8" cy="167.7" r="4.5" fill="#6d28d9"/>
+    <text x="180.8" y="171.7" font-size="10" fill="#6d28d9" text-anchor="start" font-weight="700">woman</text>
+    <circle cx="103.8" cy="233.2" r="4.5" fill="#6d28d9"/>
+    <text x="96.8" y="237.2" font-size="10" fill="#6d28d9" text-anchor="end" font-weight="700">king</text>
+    <circle cx="147.5" cy="205.9" r="4.5" fill="#6d28d9"/>
+    <text x="154.5" y="209.9" font-size="10" fill="#6d28d9" text-anchor="start" font-weight="700">queen</text>
+    <line x1="135.1" y1="191.8" x2="167.8" y2="171.4" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#mp)"/>
+    <line x1="108.8" y1="230.0" x2="141.6" y2="209.6" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#mp)"/>
+    <circle cx="505" cy="60" r="5" fill="#0f766e"/>
+    <text x="515.0" y="64.0" font-size="10.5" fill="#1b2333" text-anchor="start">fruits</text>
+    <circle cx="505" cy="82" r="5" fill="#1e3a8a"/>
+    <text x="515.0" y="86.0" font-size="10.5" fill="#1b2333" text-anchor="start">vehicles</text>
+    <circle cx="505" cy="104" r="5" fill="#ea580c"/>
+    <text x="515.0" y="108.0" font-size="10.5" fill="#1b2333" text-anchor="start">colours</text>
+    <circle cx="505" cy="126" r="5" fill="#6d28d9"/>
+    <text x="515.0" y="130.0" font-size="10.5" fill="#1b2333" text-anchor="start">gender pairs</text>
+    <text x="500.0" y="170.0" font-size="10.5" fill="#6d28d9" text-anchor="start" font-weight="700">same arrow:</text>
+    <text x="500.0" y="186.0" font-size="10" fill="#5b6577" text-anchor="start">man → woman</text>
+    <text x="500.0" y="201.0" font-size="10" fill="#5b6577" text-anchor="start">king → queen</text>
+    <text x="270.0" y="271.0" font-size="10" fill="#5b6577" text-anchor="middle">dimension 1</text>
+    <text x="48.0" y="135.0" font-size="10" fill="#5b6577" text-anchor="middle" transform="rotate(-90 48 135.0)">dimension 2</text>
+  </svg>
+  <figcaption><b>Figure 9.2</b> · A toy two-dimensional embedding space (real ones have hundreds of dimensions). Fruits, vehicles and colours form groups. The arrow from "man" to "woman" is almost the same as the arrow from "king" to "queen": directions can carry meaning.</figcaption>
+</figure>
+
+<h3>Measuring similarity</h3>
+<p>To compare two embeddings, we use the angle between them. The <strong>cosine similarity</strong> is the dot product (Module 2) divided by the two lengths. It is 1 when the vectors point the same way, 0 when they are unrelated (at right angles), and −1 when they are opposite.</p>
+
+<div class="formula">cos(a, b) = (a · b) ÷ (|a| × |b|)<span class="note">|a| is the length of a: √(a₁² + a₂² + …)</span></div>
+
+<div class="calc">apple = (0.9, 0.8)   pear = (0.8, 0.9)   car = (−0.6, 0.7)
+
+cos(apple, pear) = (0.9×0.8 + 0.8×0.9) ÷ (1.204 × 1.204)
+                 = 1.44 ÷ 1.45   ≈ 0.99   → very similar
+cos(apple, car)  = (0.9×(−0.6) + 0.8×0.7) ÷ (1.204 × 0.922)
+                 = 0.02 ÷ 1.11   ≈ 0.02   → unrelated</div>
+
+<h3>Where do the numbers come from?</h3>
+<p>The idea is summed up by the linguist John Firth (1957): "You shall know a word by the company it keeps." Words that appear in similar contexts ("I ate a ripe ___") get similar embeddings. In 2013, Tomas Mikolov and colleagues at Google trained such embeddings on billions of words (<strong>word2vec</strong>) and found the famous result: the vector king − man + woman lands closest to queen. In today's language models, the embedding table is simply the first layer of the network, trained together with everything else.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>An embedding turns a token into a <strong>point in a meaning space</strong>. Similar meanings are close together, and directions can encode relations such as gender, tense or "is a fruit". Embeddings are also used on their own, for example to search documents by meaning rather than by exact words (Module 10).</p>
+</div>
+
+<!-- ================= 9.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.3</div>
+  <h1>Recurrent networks: reading word by word</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe how a recurrent network keeps a memory of what it has read.</li>
+    <li>Explain the two weaknesses that led to attention.</li>
+  </ul>
+</div>
+
+<p>How can a network read a sequence of any length? The first successful answer was the <strong>recurrent neural network</strong> (RNN). It reads one token at a time and keeps a <strong>hidden state</strong> <var>h</var>: a vector that summarises everything read so far. At each step it combines the previous state with the new token:</p>
+
+<div class="formula">h<sub>t</sub> = tanh(W · h<sub>t−1</sub> + U · x<sub>t</sub> + b)<span class="note">the same weights W, U, b are used at every step (weight sharing over time)</span></div>
+
+<figure>
+  <svg viewBox="0 0 680 210" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="m9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker></defs>
+    <rect x="18.0" y="82.0" width="56.0" height="40.0" rx="8" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.5"/>
+    <text x="46.0" y="107.0" font-size="10" fill="#5b6577" text-anchor="middle" font-weight="700">h0 = 0</text>
+    <rect x="85.0" y="77.0" width="90.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+    <text x="130.0" y="99.0" font-size="11" fill="#0f766e" text-anchor="middle" font-weight="800">RNN cell</text>
+    <text x="130.0" y="115.0" font-size="9.5" fill="#0f766e" text-anchor="middle">W, U, b</text>
+    <line x1="76.0" y1="102.0" x2="83.0" y2="102.0" stroke="#ea580c" stroke-width="2.2" marker-end="url(#mo)"/>
+    <text x="79.5" y="94.0" font-size="10" fill="#ea580c" text-anchor="middle" font-weight="700" stroke="#ffffff" stroke-width="4" paint-order="stroke">h0</text>
+    <rect x="95.0" y="165.0" width="70.0" height="28.0" rx="8" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.5"/>
+    <text x="130.0" y="184.0" font-size="11" fill="#1e3a8a" text-anchor="middle" font-weight="700">The</text>
+    <line x1="130.0" y1="163.0" x2="130.0" y2="129.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <text x="136.0" y="150.0" font-size="9.5" fill="#1e3a8a" text-anchor="start" font-weight="700">x1</text>
+    <rect x="225.0" y="77.0" width="90.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+    <text x="270.0" y="99.0" font-size="11" fill="#0f766e" text-anchor="middle" font-weight="800">RNN cell</text>
+    <text x="270.0" y="115.0" font-size="9.5" fill="#0f766e" text-anchor="middle">W, U, b</text>
+    <line x1="177.0" y1="102.0" x2="223.0" y2="102.0" stroke="#ea580c" stroke-width="2.2" marker-end="url(#mo)"/>
+    <text x="200.0" y="94.0" font-size="10" fill="#ea580c" text-anchor="middle" font-weight="700" stroke="#ffffff" stroke-width="4" paint-order="stroke">h1</text>
+    <rect x="235.0" y="165.0" width="70.0" height="28.0" rx="8" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.5"/>
+    <text x="270.0" y="184.0" font-size="11" fill="#1e3a8a" text-anchor="middle" font-weight="700">apple</text>
+    <line x1="270.0" y1="163.0" x2="270.0" y2="129.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <text x="276.0" y="150.0" font-size="9.5" fill="#1e3a8a" text-anchor="start" font-weight="700">x2</text>
+    <rect x="365.0" y="77.0" width="90.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+    <text x="410.0" y="99.0" font-size="11" fill="#0f766e" text-anchor="middle" font-weight="800">RNN cell</text>
+    <text x="410.0" y="115.0" font-size="9.5" fill="#0f766e" text-anchor="middle">W, U, b</text>
+    <line x1="317.0" y1="102.0" x2="363.0" y2="102.0" stroke="#ea580c" stroke-width="2.2" marker-end="url(#mo)"/>
+    <text x="340.0" y="94.0" font-size="10" fill="#ea580c" text-anchor="middle" font-weight="700" stroke="#ffffff" stroke-width="4" paint-order="stroke">h2</text>
+    <rect x="375.0" y="165.0" width="70.0" height="28.0" rx="8" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.5"/>
+    <text x="410.0" y="184.0" font-size="11" fill="#1e3a8a" text-anchor="middle" font-weight="700">was</text>
+    <line x1="410.0" y1="163.0" x2="410.0" y2="129.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <text x="416.0" y="150.0" font-size="9.5" fill="#1e3a8a" text-anchor="start" font-weight="700">x3</text>
+    <rect x="505.0" y="77.0" width="90.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.8"/>
+    <text x="550.0" y="99.0" font-size="11" fill="#0f766e" text-anchor="middle" font-weight="800">RNN cell</text>
+    <text x="550.0" y="115.0" font-size="9.5" fill="#0f766e" text-anchor="middle">W, U, b</text>
+    <line x1="457.0" y1="102.0" x2="503.0" y2="102.0" stroke="#ea580c" stroke-width="2.2" marker-end="url(#mo)"/>
+    <text x="480.0" y="94.0" font-size="10" fill="#ea580c" text-anchor="middle" font-weight="700" stroke="#ffffff" stroke-width="4" paint-order="stroke">h3</text>
+    <rect x="515.0" y="165.0" width="70.0" height="28.0" rx="8" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.5"/>
+    <text x="550.0" y="184.0" font-size="11" fill="#1e3a8a" text-anchor="middle" font-weight="700">ripe</text>
+    <line x1="550.0" y1="163.0" x2="550.0" y2="129.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <text x="556.0" y="150.0" font-size="9.5" fill="#1e3a8a" text-anchor="start" font-weight="700">x4</text>
+    <line x1="597.0" y1="102.0" x2="637.0" y2="102.0" stroke="#ea580c" stroke-width="2.2" marker-end="url(#mo)"/>
+    <text x="617.0" y="94.0" font-size="10" fill="#ea580c" text-anchor="middle" font-weight="700" stroke="#ffffff" stroke-width="4" paint-order="stroke">h4</text>
+    <text x="645.0" y="106.0" font-size="10" fill="#ea580c" text-anchor="start" font-weight="700">summary</text>
+    <text x="340.0" y="40.0" font-size="11" fill="#ea580c" text-anchor="middle" font-weight="800">the hidden state h carries the memory, one step at a time →</text>
+  </svg>
+  <figcaption><b>Figure 9.3</b> · An RNN "unrolled" over a sentence. The same cell (same weights) is applied at every step; the hidden state carries the memory from left to right.</figcaption>
+</figure>
+
+<div class="calc">A one-number RNN with W = 0.5, U = 1, b = 0, starting from h0 = 0.
+Inputs x = 1, 0, 1:
+  h1 = tanh(0.5 × 0     + 1) = tanh(1)     ≈ 0.762
+  h2 = tanh(0.5 × 0.762 + 0) = tanh(0.381) ≈ 0.363   (memory fades)
+  h3 = tanh(0.5 × 0.363 + 1) = tanh(1.182) ≈ 0.828</div>
+
+<p>RNNs, and their improved version the <strong>LSTM</strong> (long short-term memory, Sepp Hochreiter and Jürgen Schmidhuber, 1997), powered machine translation and speech recognition in the 2010s. But they have two weaknesses:</p>
+<ul>
+  <li><strong>Short memory.</strong> Everything must squeeze through one hidden state, step after step. Look at <var>h</var><sub>2</sub> above: the first input already fades. Through backpropagation over many steps, slopes are multiplied again and again and <strong>vanish</strong> (Module 7). Information from 50 words back is mostly lost.</li>
+  <li><strong>Slow.</strong> Step 100 needs step 99, which needs step 98… The computation cannot be spread over the thousands of cores of a GPU.</li>
+</ul>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>An RNN reads like someone listening to a long phone message who may only keep one small note, rewriting it after every word. A Transformer reads like someone with the whole printed page in front of them, free to glance back at any word at any moment.</p>
+</div>
+
+<!-- ================= 9.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.4</div>
+  <h1>Attention: looking back at what matters</h1>
+  <div class="time">About 45 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain queries, keys and values.</li>
+    <li>Compute an attention output by hand.</li>
+  </ul>
+</div>
+
+<p>Read this sentence: "The apple fell from the tree because <em>it</em> was ripe." What does "it" refer to? You look back at the other words and decide that "apple" matters most. <strong>Attention</strong> lets a network do the same: when processing one word, it looks at all the words and takes a <strong>weighted average</strong> of their information, with large weights on the relevant ones. The idea was introduced for translation by Dzmitry Bahdanau, Kyunghyun Cho and Yoshua Bengio in 2014.</p>
+
+<h3>Queries, keys and values</h3>
+<p>Each word produces three vectors, a bit like searching a library:</p>
+<ul>
+  <li>a <strong>query</strong> <var>q</var>: what this word is looking for ("I am a pronoun: which noun do I refer to?");</li>
+  <li>a <strong>key</strong> <var>k</var>: what this word offers, used to be found ("I am a noun, a fruit");</li>
+  <li>a <strong>value</strong> <var>v</var>: the information this word passes on if it is chosen.</li>
+</ul>
+<p>The match between a query and a key is their <strong>dot product</strong>: large when they point the same way. Softmax turns the matches into weights that add up to 1, and the output is the weighted average of the values.</p>
+
+<div class="formula">output = Σ softmax(q · k<sub>j</sub> ÷ √d) × v<sub>j</sub><span class="note">d = length of the vectors; dividing by √d keeps the scores in a reasonable range</span></div>
+
+<h3>A worked example</h3>
+<p>Take three words with 2-number vectors. We compute what "it" pays attention to.</p>
+
+<div class="calc">word    key k        value v
+apple   (2, 0)       (1, 0)
+fell    (0, 2)       (0, 1)
+it      (1, 0.5)     (0.5, 0.5)
+Query of "it":  q = (2, 0.5)        d = 2, √d ≈ 1.414
+
+1. Scores q · k ÷ √d:
+   apple: (2×2 + 0.5×0) ÷ 1.414   = 4    ÷ 1.414 ≈ 2.83
+   fell:  (2×0 + 0.5×2) ÷ 1.414   = 1    ÷ 1.414 ≈ 0.71
+   it:    (2×1 + 0.5×0.5) ÷ 1.414 = 2.25 ÷ 1.414 ≈ 1.59
+2. Softmax → weights:  apple 0.71   fell 0.09   it 0.21
+3. Output = 0.71×(1, 0) + 0.09×(0, 1) + 0.21×(0.5, 0.5)
+          ≈ (0.81, 0.19)            → mostly "apple" information</div>
+
+<p>The output for "it" is now mostly made of the information carried by "apple". The word has absorbed its context. In a real network, the queries, keys and values are not chosen by hand: they come from learned weights (next lesson).</p>
+
+<figure>
+  <svg viewBox="0 0 680 290" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <text x="202.0" y="55.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="500">The</text>
+    <rect x="210" y="40" width="21" height="21" fill="rgb(156,168,203)"/>
+    <rect x="232" y="40" width="21" height="21" fill="rgb(200,207,227)"/>
+    <rect x="254" y="40" width="21" height="21" fill="rgb(234,237,244)"/>
+    <rect x="276" y="40" width="21" height="21" fill="rgb(233,236,244)"/>
+    <rect x="298" y="40" width="21" height="21" fill="rgb(204,211,229)"/>
+    <rect x="320" y="40" width="21" height="21" fill="rgb(208,215,231)"/>
+    <rect x="342" y="40" width="21" height="21" fill="rgb(211,217,232)"/>
+    <rect x="364" y="40" width="21" height="21" fill="rgb(224,229,239)"/>
+    <rect x="386" y="40" width="21" height="21" fill="rgb(213,219,233)"/>
+    <rect x="408" y="40" width="21" height="21" fill="rgb(213,219,233)"/>
+    <text x="202.0" y="77.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="500">apple</text>
+    <rect x="210" y="62" width="21" height="21" fill="rgb(84,105,166)"/>
+    <rect x="232" y="62" width="21" height="21" fill="rgb(119,137,185)"/>
+    <rect x="254" y="62" width="21" height="21" fill="rgb(238,241,247)"/>
+    <rect x="276" y="62" width="21" height="21" fill="rgb(239,241,247)"/>
+    <rect x="298" y="62" width="21" height="21" fill="rgb(235,238,245)"/>
+    <rect x="320" y="62" width="21" height="21" fill="rgb(232,236,244)"/>
+    <rect x="342" y="62" width="21" height="21" fill="rgb(233,236,244)"/>
+    <rect x="364" y="62" width="21" height="21" fill="rgb(237,240,246)"/>
+    <rect x="386" y="62" width="21" height="21" fill="rgb(238,241,247)"/>
+    <rect x="408" y="62" width="21" height="21" fill="rgb(240,243,248)"/>
+    <text x="202.0" y="99.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="500">fell</text>
+    <rect x="210" y="84" width="21" height="21" fill="rgb(239,242,247)"/>
+    <rect x="232" y="84" width="21" height="21" fill="rgb(84,105,166)"/>
+    <rect x="254" y="84" width="21" height="21" fill="rgb(202,210,228)"/>
+    <rect x="276" y="84" width="21" height="21" fill="rgb(233,237,244)"/>
+    <rect x="298" y="84" width="21" height="21" fill="rgb(232,236,243)"/>
+    <rect x="320" y="84" width="21" height="21" fill="rgb(174,184,213)"/>
+    <rect x="342" y="84" width="21" height="21" fill="rgb(229,233,242)"/>
+    <rect x="364" y="84" width="21" height="21" fill="rgb(228,232,241)"/>
+    <rect x="386" y="84" width="21" height="21" fill="rgb(235,238,245)"/>
+    <rect x="408" y="84" width="21" height="21" fill="rgb(240,242,247)"/>
+    <text x="202.0" y="121.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="500">from</text>
+    <rect x="210" y="106" width="21" height="21" fill="rgb(235,238,245)"/>
+    <rect x="232" y="106" width="21" height="21" fill="rgb(238,241,247)"/>
+    <rect x="254" y="106" width="21" height="21" fill="rgb(156,168,203)"/>
+    <rect x="276" y="106" width="21" height="21" fill="rgb(101,121,175)"/>
+    <rect x="298" y="106" width="21" height="21" fill="rgb(228,232,241)"/>
+    <rect x="320" y="106" width="21" height="21" fill="rgb(237,240,246)"/>
+    <rect x="342" y="106" width="21" height="21" fill="rgb(224,228,239)"/>
+    <rect x="364" y="106" width="21" height="21" fill="rgb(226,230,240)"/>
+    <rect x="386" y="106" width="21" height="21" fill="rgb(227,231,241)"/>
+    <rect x="408" y="106" width="21" height="21" fill="rgb(224,228,239)"/>
+    <text x="202.0" y="143.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="500">the</text>
+    <rect x="210" y="128" width="21" height="21" fill="rgb(226,230,240)"/>
+    <rect x="232" y="128" width="21" height="21" fill="rgb(225,230,240)"/>
+    <rect x="254" y="128" width="21" height="21" fill="rgb(234,237,244)"/>
+    <rect x="276" y="128" width="21" height="21" fill="rgb(156,168,203)"/>
+    <rect x="298" y="128" width="21" height="21" fill="rgb(101,121,175)"/>
+    <rect x="320" y="128" width="21" height="21" fill="rgb(238,241,246)"/>
+    <rect x="342" y="128" width="21" height="21" fill="rgb(226,230,240)"/>
+    <rect x="364" y="128" width="21" height="21" fill="rgb(227,231,241)"/>
+    <rect x="386" y="128" width="21" height="21" fill="rgb(232,235,243)"/>
+    <rect x="408" y="128" width="21" height="21" fill="rgb(230,234,243)"/>
+    <text x="202.0" y="165.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="500">tree</text>
+    <rect x="210" y="150" width="21" height="21" fill="rgb(237,240,246)"/>
+    <rect x="232" y="150" width="21" height="21" fill="rgb(233,236,244)"/>
+    <rect x="254" y="150" width="21" height="21" fill="rgb(237,240,246)"/>
+    <rect x="276" y="150" width="21" height="21" fill="rgb(192,200,222)"/>
+    <rect x="298" y="150" width="21" height="21" fill="rgb(101,121,175)"/>
+    <rect x="320" y="150" width="21" height="21" fill="rgb(156,168,203)"/>
+    <rect x="342" y="150" width="21" height="21" fill="rgb(233,236,244)"/>
+    <rect x="364" y="150" width="21" height="21" fill="rgb(238,241,246)"/>
+    <rect x="386" y="150" width="21" height="21" fill="rgb(236,240,246)"/>
+    <rect x="408" y="150" width="21" height="21" fill="rgb(233,236,244)"/>
+    <text x="202.0" y="187.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="500">because</text>
+    <rect x="210" y="172" width="21" height="21" fill="rgb(225,229,240)"/>
+    <rect x="232" y="172" width="21" height="21" fill="rgb(230,234,242)"/>
+    <rect x="254" y="172" width="21" height="21" fill="rgb(236,239,245)"/>
+    <rect x="276" y="172" width="21" height="21" fill="rgb(233,237,244)"/>
+    <rect x="298" y="172" width="21" height="21" fill="rgb(225,230,240)"/>
+    <rect x="320" y="172" width="21" height="21" fill="rgb(156,168,203)"/>
+    <rect x="342" y="172" width="21" height="21" fill="rgb(101,121,175)"/>
+    <rect x="364" y="172" width="21" height="21" fill="rgb(235,238,245)"/>
+    <rect x="386" y="172" width="21" height="21" fill="rgb(221,226,238)"/>
+    <rect x="408" y="172" width="21" height="21" fill="rgb(234,237,244)"/>
+    <text x="202.0" y="209.0" font-size="10.5" fill="#ea580c" text-anchor="end" font-weight="800">it</text>
+    <rect x="210" y="194" width="21" height="21" fill="rgb(234,238,245)"/>
+    <rect x="232" y="194" width="21" height="21" fill="rgb(30,58,138)"/>
+    <rect x="254" y="194" width="21" height="21" fill="rgb(238,241,247)"/>
+    <rect x="276" y="194" width="21" height="21" fill="rgb(238,241,247)"/>
+    <rect x="298" y="194" width="21" height="21" fill="rgb(237,240,246)"/>
+    <rect x="320" y="194" width="21" height="21" fill="rgb(202,210,228)"/>
+    <rect x="342" y="194" width="21" height="21" fill="rgb(240,243,248)"/>
+    <rect x="364" y="194" width="21" height="21" fill="rgb(210,216,232)"/>
+    <rect x="386" y="194" width="21" height="21" fill="rgb(238,241,247)"/>
+    <rect x="408" y="194" width="21" height="21" fill="rgb(234,238,245)"/>
+    <text x="202.0" y="231.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="500">was</text>
+    <rect x="210" y="216" width="21" height="21" fill="rgb(228,232,241)"/>
+    <rect x="232" y="216" width="21" height="21" fill="rgb(239,242,247)"/>
+    <rect x="254" y="216" width="21" height="21" fill="rgb(224,229,239)"/>
+    <rect x="276" y="216" width="21" height="21" fill="rgb(226,230,240)"/>
+    <rect x="298" y="216" width="21" height="21" fill="rgb(223,227,239)"/>
+    <rect x="320" y="216" width="21" height="21" fill="rgb(237,240,246)"/>
+    <rect x="342" y="216" width="21" height="21" fill="rgb(226,230,240)"/>
+    <rect x="364" y="216" width="21" height="21" fill="rgb(156,168,203)"/>
+    <rect x="386" y="216" width="21" height="21" fill="rgb(101,121,175)"/>
+    <rect x="408" y="216" width="21" height="21" fill="rgb(235,238,245)"/>
+    <text x="202.0" y="253.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="500">ripe</text>
+    <rect x="210" y="238" width="21" height="21" fill="rgb(236,239,246)"/>
+    <rect x="232" y="238" width="21" height="21" fill="rgb(119,137,185)"/>
+    <rect x="254" y="238" width="21" height="21" fill="rgb(239,242,247)"/>
+    <rect x="276" y="238" width="21" height="21" fill="rgb(231,235,243)"/>
+    <rect x="298" y="238" width="21" height="21" fill="rgb(224,229,239)"/>
+    <rect x="320" y="238" width="21" height="21" fill="rgb(236,239,246)"/>
+    <rect x="342" y="238" width="21" height="21" fill="rgb(237,240,246)"/>
+    <rect x="364" y="238" width="21" height="21" fill="rgb(138,153,194)"/>
+    <rect x="386" y="238" width="21" height="21" fill="rgb(233,236,244)"/>
+    <rect x="408" y="238" width="21" height="21" fill="rgb(202,210,228)"/>
+    <text x="221.0" y="34.0" font-size="10" fill="#1b2333" text-anchor="start" font-weight="500" transform="rotate(-50 221.0 34)">The</text>
+    <text x="243.0" y="34.0" font-size="10" fill="#0f766e" text-anchor="start" font-weight="800" transform="rotate(-50 243.0 34)">apple</text>
+    <text x="265.0" y="34.0" font-size="10" fill="#1b2333" text-anchor="start" font-weight="500" transform="rotate(-50 265.0 34)">fell</text>
+    <text x="287.0" y="34.0" font-size="10" fill="#1b2333" text-anchor="start" font-weight="500" transform="rotate(-50 287.0 34)">from</text>
+    <text x="309.0" y="34.0" font-size="10" fill="#1b2333" text-anchor="start" font-weight="500" transform="rotate(-50 309.0 34)">the</text>
+    <text x="331.0" y="34.0" font-size="10" fill="#1b2333" text-anchor="start" font-weight="500" transform="rotate(-50 331.0 34)">tree</text>
+    <text x="353.0" y="34.0" font-size="10" fill="#1b2333" text-anchor="start" font-weight="500" transform="rotate(-50 353.0 34)">because</text>
+    <text x="375.0" y="34.0" font-size="10" fill="#1b2333" text-anchor="start" font-weight="500" transform="rotate(-50 375.0 34)">it</text>
+    <text x="397.0" y="34.0" font-size="10" fill="#1b2333" text-anchor="start" font-weight="500" transform="rotate(-50 397.0 34)">was</text>
+    <text x="419.0" y="34.0" font-size="10" fill="#1b2333" text-anchor="start" font-weight="500" transform="rotate(-50 419.0 34)">ripe</text>
+    <rect x="209" y="193" width="221" height="23" fill="none" stroke="#ea580c" stroke-width="2"/>
+    <rect x="231" y="193" width="23" height="23" fill="none" stroke="#ea580c" stroke-width="3"/>
+    <text x="444.0" y="209.0" font-size="11" fill="#ea580c" text-anchor="start" font-weight="800">“it” → “apple”: 62%</text>
+    <text x="90.0" y="280.0" font-size="10" fill="#5b6577" text-anchor="start">each row: one word looking at all the words (weights add up to 1)</text>
+  </svg>
+  <figcaption><b>Figure 9.4</b> · Attention weights for a whole sentence (illustrative). Each row is a word looking at the others; darker means more attention. The row for "it" puts most of its weight on "apple".</figcaption>
+</figure>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Repeat the worked example for the word "fell", whose query is <var>q</var> = (1, 0). Which word does it attend to most?</p>
+</div>
+
+<!-- ================= 9.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.5</div>
+  <h1>Self-attention in full</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Write self-attention with matrices.</li>
+    <li>Explain what multiple attention heads add.</li>
+  </ul>
+</div>
+
+<p>In <strong>self-attention</strong>, every word of a sequence attends to every word of the <em>same</em> sequence, all at once. Each word's embedding <var>x</var> is turned into its query, key and value by three learned weight matrices:</p>
+
+<div class="formula">q = W<sub>Q</sub> x     k = W<sub>K</sub> x     v = W<sub>V</sub> x<span class="note">the same three matrices for every word: weight sharing again</span></div>
+
+<p>Stack the embeddings of all <var>n</var> words as the rows of a matrix <var>X</var>. Then the queries, keys and values of all words are the matrices <var>Q</var>, <var>K</var>, <var>V</var>, and the whole layer is one famous line:</p>
+
+<div class="formula">Attention(Q, K, V) = softmax(Q Kᵀ ÷ √d) V<span class="note">Q Kᵀ is an n × n table of scores: every word against every word</span></div>
+
+<p>Because everything is a matrix multiplication, all positions are computed <strong>in parallel</strong>, which suits GPUs perfectly. And any word can reach any other in a single step, however far apart they are: the long-memory problem of RNNs disappears. The price: the score table has <var>n</var> × <var>n</var> entries, so doubling the length of the text multiplies this work by four.</p>
+
+<h3>Several heads</h3>
+<p>One attention pattern cannot capture everything: "it" should look at "apple" to know <em>what</em> it is, but "fell" should look at "tree" to know <em>where from</em>. <strong>Multi-head attention</strong> runs several attention layers side by side (for example 8 or 16 <strong>heads</strong>), each with its own <var>W</var><sub>Q</sub>, <var>W</var><sub>K</sub>, <var>W</var><sub>V</sub>, then joins their outputs. When researchers inspect trained models, they find heads that track grammar, others that link pronouns to nouns, others that look at the previous word.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Self-attention is a <strong>learned, content-based mixing</strong> of information between positions. A convolution (Module 8) mixes a fixed neighbourhood; attention decides, for each word and each sentence, <em>which</em> positions to mix.</p>
+</div>
+
+<!-- ================= 9.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.6</div>
+  <h1>Where am I? Positional encoding</h1>
+  <div class="time">About 20 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain why attention alone ignores word order.</li>
+    <li>Describe how positional encodings fix this.</li>
+  </ul>
+</div>
+
+<p>Look again at the attention formula: it only uses dot products and averages. If we shuffle the words, every word gets exactly the same output as before, just in a different place. On its own, attention treats a sentence as a <strong>bag of words</strong>: "dog bites man" and "man bites dog" would look the same.</p>
+
+<p>The fix is to add to each token's embedding a vector that depends only on its <strong>position</strong>: a <strong>positional encoding</strong>. The original Transformer used waves: number <var>i</var> of the position vector is a sine or cosine of the position, with a different speed (frequency) for each number. Together they give every position a unique pattern, and nearby positions get similar patterns.</p>
+
+<figure>
+  <svg viewBox="0 0 680 230" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <rect x="90.0" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="105.6" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="121.2" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="136.9" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="152.5" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="168.1" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="183.8" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="199.4" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="215.0" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="230.6" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="246.2" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="261.9" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="277.5" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="293.1" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="308.8" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="324.4" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="340.0" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="355.6" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="371.2" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="386.9" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="418.1" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="449.4" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="480.6" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="511.9" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="543.1" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="22.0" width="15.9" height="4.5" fill="rgb(246, 248, 251)"/>
+    <rect x="574.4" y="22.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="26.2" width="15.9" height="4.5" fill="rgb(64, 88, 155)"/>
+    <rect x="105.6" y="26.2" width="15.9" height="4.5" fill="rgb(129, 145, 189)"/>
+    <rect x="121.2" y="26.2" width="15.9" height="4.5" fill="rgb(130, 146, 190)"/>
+    <rect x="136.9" y="26.2" width="15.9" height="4.5" fill="rgb(63, 87, 155)"/>
+    <rect x="152.5" y="26.2" width="15.9" height="4.5" fill="rgb(178, 188, 215)"/>
+    <rect x="168.1" y="26.2" width="15.9" height="4.5" fill="rgb(40, 67, 143)"/>
+    <rect x="183.8" y="26.2" width="15.9" height="4.5" fill="rgb(207, 214, 231)"/>
+    <rect x="199.4" y="26.2" width="15.9" height="4.5" fill="rgb(33, 60, 139)"/>
+    <rect x="215.0" y="26.2" width="15.9" height="4.5" fill="rgb(224, 229, 239)"/>
+    <rect x="230.6" y="26.2" width="15.9" height="4.5" fill="rgb(31, 58, 138)"/>
+    <rect x="246.2" y="26.2" width="15.9" height="4.5" fill="rgb(233, 237, 244)"/>
+    <rect x="261.9" y="26.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="277.5" y="26.2" width="15.9" height="4.5" fill="rgb(239, 241, 247)"/>
+    <rect x="293.1" y="26.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="308.8" y="26.2" width="15.9" height="4.5" fill="rgb(242, 244, 248)"/>
+    <rect x="324.4" y="26.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="340.0" y="26.2" width="15.9" height="4.5" fill="rgb(243, 246, 249)"/>
+    <rect x="355.6" y="26.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="371.2" y="26.2" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="386.9" y="26.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="26.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="418.1" y="26.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="26.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="449.4" y="26.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="26.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="480.6" y="26.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="26.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="511.9" y="26.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="26.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="26.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="26.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="26.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="30.5" width="15.9" height="4.5" fill="rgb(49, 75, 148)"/>
+    <rect x="105.6" y="30.5" width="15.9" height="4.5" fill="rgb(241, 181, 151)"/>
+    <rect x="121.2" y="30.5" width="15.9" height="4.5" fill="rgb(51, 76, 149)"/>
+    <rect x="136.9" y="30.5" width="15.9" height="4.5" fill="rgb(152, 166, 202)"/>
+    <rect x="152.5" y="30.5" width="15.9" height="4.5" fill="rgb(118, 135, 184)"/>
+    <rect x="168.1" y="30.5" width="15.9" height="4.5" fill="rgb(71, 94, 159)"/>
+    <rect x="183.8" y="30.5" width="15.9" height="4.5" fill="rgb(170, 181, 211)"/>
+    <rect x="199.4" y="30.5" width="15.9" height="4.5" fill="rgb(43, 69, 145)"/>
+    <rect x="215.0" y="30.5" width="15.9" height="4.5" fill="rgb(203, 210, 228)"/>
+    <rect x="230.6" y="30.5" width="15.9" height="4.5" fill="rgb(34, 61, 140)"/>
+    <rect x="246.2" y="30.5" width="15.9" height="4.5" fill="rgb(221, 226, 238)"/>
+    <rect x="261.9" y="30.5" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="277.5" y="30.5" width="15.9" height="4.5" fill="rgb(232, 235, 243)"/>
+    <rect x="293.1" y="30.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="308.8" y="30.5" width="15.9" height="4.5" fill="rgb(238, 241, 246)"/>
+    <rect x="324.4" y="30.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="340.0" y="30.5" width="15.9" height="4.5" fill="rgb(241, 244, 248)"/>
+    <rect x="355.6" y="30.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="371.2" y="30.5" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="386.9" y="30.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="30.5" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="418.1" y="30.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="30.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="449.4" y="30.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="30.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="480.6" y="30.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="30.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="511.9" y="30.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="30.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="30.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="30.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="30.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="34.8" width="15.9" height="4.5" fill="rgb(215, 221, 235)"/>
+    <rect x="105.6" y="34.8" width="15.9" height="4.5" fill="rgb(234, 89, 14)"/>
+    <rect x="121.2" y="34.8" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="136.9" y="34.8" width="15.9" height="4.5" fill="rgb(244, 229, 223)"/>
+    <rect x="152.5" y="34.8" width="15.9" height="4.5" fill="rgb(70, 93, 159)"/>
+    <rect x="168.1" y="34.8" width="15.9" height="4.5" fill="rgb(120, 137, 185)"/>
+    <rect x="183.8" y="34.8" width="15.9" height="4.5" fill="rgb(136, 151, 193)"/>
+    <rect x="199.4" y="34.8" width="15.9" height="4.5" fill="rgb(60, 84, 153)"/>
+    <rect x="215.0" y="34.8" width="15.9" height="4.5" fill="rgb(182, 191, 217)"/>
+    <rect x="230.6" y="34.8" width="15.9" height="4.5" fill="rgb(39, 66, 143)"/>
+    <rect x="246.2" y="34.8" width="15.9" height="4.5" fill="rgb(209, 216, 232)"/>
+    <rect x="261.9" y="34.8" width="15.9" height="4.5" fill="rgb(33, 60, 139)"/>
+    <rect x="277.5" y="34.8" width="15.9" height="4.5" fill="rgb(225, 230, 240)"/>
+    <rect x="293.1" y="34.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="308.8" y="34.8" width="15.9" height="4.5" fill="rgb(234, 237, 244)"/>
+    <rect x="324.4" y="34.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="340.0" y="34.8" width="15.9" height="4.5" fill="rgb(239, 242, 247)"/>
+    <rect x="355.6" y="34.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="371.2" y="34.8" width="15.9" height="4.5" fill="rgb(242, 244, 249)"/>
+    <rect x="386.9" y="34.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="34.8" width="15.9" height="4.5" fill="rgb(243, 246, 249)"/>
+    <rect x="418.1" y="34.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="34.8" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="449.4" y="34.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="34.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="480.6" y="34.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="34.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="511.9" y="34.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="34.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="34.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="34.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="34.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="39.0" width="15.9" height="4.5" fill="rgb(236, 126, 70)"/>
+    <rect x="105.6" y="39.0" width="15.9" height="4.5" fill="rgb(238, 143, 94)"/>
+    <rect x="121.2" y="39.0" width="15.9" height="4.5" fill="rgb(77, 100, 163)"/>
+    <rect x="136.9" y="39.0" width="15.9" height="4.5" fill="rgb(238, 147, 100)"/>
+    <rect x="152.5" y="39.0" width="15.9" height="4.5" fill="rgb(40, 66, 143)"/>
+    <rect x="168.1" y="39.0" width="15.9" height="4.5" fill="rgb(180, 190, 216)"/>
+    <rect x="183.8" y="39.0" width="15.9" height="4.5" fill="rgb(104, 123, 177)"/>
+    <rect x="199.4" y="39.0" width="15.9" height="4.5" fill="rgb(82, 104, 165)"/>
+    <rect x="215.0" y="39.0" width="15.9" height="4.5" fill="rgb(161, 174, 206)"/>
+    <rect x="230.6" y="39.0" width="15.9" height="4.5" fill="rgb(47, 72, 146)"/>
+    <rect x="246.2" y="39.0" width="15.9" height="4.5" fill="rgb(197, 205, 225)"/>
+    <rect x="261.9" y="39.0" width="15.9" height="4.5" fill="rgb(35, 62, 140)"/>
+    <rect x="277.5" y="39.0" width="15.9" height="4.5" fill="rgb(218, 224, 236)"/>
+    <rect x="293.1" y="39.0" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="308.8" y="39.0" width="15.9" height="4.5" fill="rgb(230, 234, 242)"/>
+    <rect x="324.4" y="39.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="340.0" y="39.0" width="15.9" height="4.5" fill="rgb(237, 240, 246)"/>
+    <rect x="355.6" y="39.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="371.2" y="39.0" width="15.9" height="4.5" fill="rgb(241, 243, 248)"/>
+    <rect x="386.9" y="39.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="39.0" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="418.1" y="39.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="39.0" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="449.4" y="39.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="39.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="480.6" y="39.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="39.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="511.9" y="39.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="39.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="39.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="39.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="39.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="43.2" width="15.9" height="4.5" fill="rgb(234, 94, 21)"/>
+    <rect x="105.6" y="43.2" width="15.9" height="4.5" fill="rgb(184, 194, 218)"/>
+    <rect x="121.2" y="43.2" width="15.9" height="4.5" fill="rgb(176, 186, 214)"/>
+    <rect x="136.9" y="43.2" width="15.9" height="4.5" fill="rgb(234, 96, 24)"/>
+    <rect x="152.5" y="43.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="168.1" y="43.2" width="15.9" height="4.5" fill="rgb(245, 246, 248)"/>
+    <rect x="183.8" y="43.2" width="15.9" height="4.5" fill="rgb(78, 100, 163)"/>
+    <rect x="199.4" y="43.2" width="15.9" height="4.5" fill="rgb(109, 128, 179)"/>
+    <rect x="215.0" y="43.2" width="15.9" height="4.5" fill="rgb(142, 156, 196)"/>
+    <rect x="230.6" y="43.2" width="15.9" height="4.5" fill="rgb(56, 81, 151)"/>
+    <rect x="246.2" y="43.2" width="15.9" height="4.5" fill="rgb(186, 195, 219)"/>
+    <rect x="261.9" y="43.2" width="15.9" height="4.5" fill="rgb(38, 65, 142)"/>
+    <rect x="277.5" y="43.2" width="15.9" height="4.5" fill="rgb(211, 218, 233)"/>
+    <rect x="293.1" y="43.2" width="15.9" height="4.5" fill="rgb(32, 60, 139)"/>
+    <rect x="308.8" y="43.2" width="15.9" height="4.5" fill="rgb(226, 231, 240)"/>
+    <rect x="324.4" y="43.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="340.0" y="43.2" width="15.9" height="4.5" fill="rgb(235, 238, 245)"/>
+    <rect x="355.6" y="43.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="371.2" y="43.2" width="15.9" height="4.5" fill="rgb(239, 242, 247)"/>
+    <rect x="386.9" y="43.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="43.2" width="15.9" height="4.5" fill="rgb(242, 244, 249)"/>
+    <rect x="418.1" y="43.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="43.2" width="15.9" height="4.5" fill="rgb(244, 246, 249)"/>
+    <rect x="449.4" y="43.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="43.2" width="15.9" height="4.5" fill="rgb(244, 247, 250)"/>
+    <rect x="480.6" y="43.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="43.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="511.9" y="43.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="43.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="43.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="43.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="43.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="47.5" width="15.9" height="4.5" fill="rgb(242, 203, 184)"/>
+    <rect x="105.6" y="47.5" width="15.9" height="4.5" fill="rgb(38, 65, 142)"/>
+    <rect x="121.2" y="47.5" width="15.9" height="4.5" fill="rgb(243, 211, 195)"/>
+    <rect x="136.9" y="47.5" width="15.9" height="4.5" fill="rgb(234, 92, 18)"/>
+    <rect x="152.5" y="47.5" width="15.9" height="4.5" fill="rgb(41, 68, 143)"/>
+    <rect x="168.1" y="47.5" width="15.9" height="4.5" fill="rgb(242, 196, 174)"/>
+    <rect x="183.8" y="47.5" width="15.9" height="4.5" fill="rgb(56, 81, 152)"/>
+    <rect x="199.4" y="47.5" width="15.9" height="4.5" fill="rgb(141, 156, 196)"/>
+    <rect x="215.0" y="47.5" width="15.9" height="4.5" fill="rgb(124, 140, 187)"/>
+    <rect x="230.6" y="47.5" width="15.9" height="4.5" fill="rgb(67, 91, 157)"/>
+    <rect x="246.2" y="47.5" width="15.9" height="4.5" fill="rgb(174, 185, 213)"/>
+    <rect x="261.9" y="47.5" width="15.9" height="4.5" fill="rgb(42, 68, 144)"/>
+    <rect x="277.5" y="47.5" width="15.9" height="4.5" fill="rgb(205, 212, 229)"/>
+    <rect x="293.1" y="47.5" width="15.9" height="4.5" fill="rgb(33, 61, 140)"/>
+    <rect x="308.8" y="47.5" width="15.9" height="4.5" fill="rgb(222, 227, 238)"/>
+    <rect x="324.4" y="47.5" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="340.0" y="47.5" width="15.9" height="4.5" fill="rgb(233, 236, 244)"/>
+    <rect x="355.6" y="47.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="371.2" y="47.5" width="15.9" height="4.5" fill="rgb(238, 241, 247)"/>
+    <rect x="386.9" y="47.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="47.5" width="15.9" height="4.5" fill="rgb(241, 244, 248)"/>
+    <rect x="418.1" y="47.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="47.5" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="449.4" y="47.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="47.5" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="480.6" y="47.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="47.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="511.9" y="47.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="47.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="47.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="47.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="47.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="51.8" width="15.9" height="4.5" fill="rgb(104, 123, 176)"/>
+    <rect x="105.6" y="51.8" width="15.9" height="4.5" fill="rgb(83, 104, 165)"/>
+    <rect x="121.2" y="51.8" width="15.9" height="4.5" fill="rgb(237, 133, 80)"/>
+    <rect x="136.9" y="51.8" width="15.9" height="4.5" fill="rgb(237, 135, 83)"/>
+    <rect x="152.5" y="51.8" width="15.9" height="4.5" fill="rgb(73, 95, 160)"/>
+    <rect x="168.1" y="51.8" width="15.9" height="4.5" fill="rgb(238, 152, 107)"/>
+    <rect x="183.8" y="51.8" width="15.9" height="4.5" fill="rgb(41, 68, 143)"/>
+    <rect x="199.4" y="51.8" width="15.9" height="4.5" fill="rgb(176, 187, 214)"/>
+    <rect x="215.0" y="51.8" width="15.9" height="4.5" fill="rgb(106, 125, 178)"/>
+    <rect x="230.6" y="51.8" width="15.9" height="4.5" fill="rgb(80, 102, 164)"/>
+    <rect x="246.2" y="51.8" width="15.9" height="4.5" fill="rgb(163, 175, 207)"/>
+    <rect x="261.9" y="51.8" width="15.9" height="4.5" fill="rgb(46, 72, 146)"/>
+    <rect x="277.5" y="51.8" width="15.9" height="4.5" fill="rgb(198, 206, 226)"/>
+    <rect x="293.1" y="51.8" width="15.9" height="4.5" fill="rgb(35, 62, 140)"/>
+    <rect x="308.8" y="51.8" width="15.9" height="4.5" fill="rgb(219, 224, 236)"/>
+    <rect x="324.4" y="51.8" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="340.0" y="51.8" width="15.9" height="4.5" fill="rgb(230, 234, 243)"/>
+    <rect x="355.6" y="51.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="371.2" y="51.8" width="15.9" height="4.5" fill="rgb(237, 240, 246)"/>
+    <rect x="386.9" y="51.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="51.8" width="15.9" height="4.5" fill="rgb(241, 243, 248)"/>
+    <rect x="418.1" y="51.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="51.8" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="449.4" y="51.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="51.8" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="480.6" y="51.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="51.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="511.9" y="51.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="51.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="51.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="51.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="51.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="56.0" width="15.9" height="4.5" fill="rgb(32, 60, 139)"/>
+    <rect x="105.6" y="56.0" width="15.9" height="4.5" fill="rgb(244, 224, 216)"/>
+    <rect x="121.2" y="56.0" width="15.9" height="4.5" fill="rgb(234, 91, 17)"/>
+    <rect x="136.9" y="56.0" width="15.9" height="4.5" fill="rgb(243, 214, 200)"/>
+    <rect x="152.5" y="56.0" width="15.9" height="4.5" fill="rgb(121, 138, 186)"/>
+    <rect x="168.1" y="56.0" width="15.9" height="4.5" fill="rgb(236, 117, 55)"/>
+    <rect x="183.8" y="56.0" width="15.9" height="4.5" fill="rgb(32, 60, 139)"/>
+    <rect x="199.4" y="56.0" width="15.9" height="4.5" fill="rgb(214, 219, 234)"/>
+    <rect x="215.0" y="56.0" width="15.9" height="4.5" fill="rgb(91, 111, 169)"/>
+    <rect x="230.6" y="56.0" width="15.9" height="4.5" fill="rgb(95, 115, 172)"/>
+    <rect x="246.2" y="56.0" width="15.9" height="4.5" fill="rgb(152, 165, 201)"/>
+    <rect x="261.9" y="56.0" width="15.9" height="4.5" fill="rgb(51, 76, 149)"/>
+    <rect x="277.5" y="56.0" width="15.9" height="4.5" fill="rgb(191, 200, 222)"/>
+    <rect x="293.1" y="56.0" width="15.9" height="4.5" fill="rgb(36, 64, 141)"/>
+    <rect x="308.8" y="56.0" width="15.9" height="4.5" fill="rgb(215, 221, 234)"/>
+    <rect x="324.4" y="56.0" width="15.9" height="4.5" fill="rgb(32, 59, 139)"/>
+    <rect x="340.0" y="56.0" width="15.9" height="4.5" fill="rgb(228, 232, 241)"/>
+    <rect x="355.6" y="56.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="371.2" y="56.0" width="15.9" height="4.5" fill="rgb(236, 239, 245)"/>
+    <rect x="386.9" y="56.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="56.0" width="15.9" height="4.5" fill="rgb(240, 243, 248)"/>
+    <rect x="418.1" y="56.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="56.0" width="15.9" height="4.5" fill="rgb(242, 245, 249)"/>
+    <rect x="449.4" y="56.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="56.0" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="480.6" y="56.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="56.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="511.9" y="56.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="56.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="56.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="56.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="56.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="60.2" width="15.9" height="4.5" fill="rgb(156, 169, 204)"/>
+    <rect x="105.6" y="60.2" width="15.9" height="4.5" fill="rgb(235, 102, 33)"/>
+    <rect x="121.2" y="60.2" width="15.9" height="4.5" fill="rgb(234, 97, 26)"/>
+    <rect x="136.9" y="60.2" width="15.9" height="4.5" fill="rgb(172, 183, 212)"/>
+    <rect x="152.5" y="60.2" width="15.9" height="4.5" fill="rgb(183, 192, 218)"/>
+    <rect x="168.1" y="60.2" width="15.9" height="4.5" fill="rgb(234, 94, 22)"/>
+    <rect x="183.8" y="60.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="199.4" y="60.2" width="15.9" height="4.5" fill="rgb(245, 243, 243)"/>
+    <rect x="215.0" y="60.2" width="15.9" height="4.5" fill="rgb(76, 99, 162)"/>
+    <rect x="230.6" y="60.2" width="15.9" height="4.5" fill="rgb(111, 129, 180)"/>
+    <rect x="246.2" y="60.2" width="15.9" height="4.5" fill="rgb(141, 155, 196)"/>
+    <rect x="261.9" y="60.2" width="15.9" height="4.5" fill="rgb(57, 81, 152)"/>
+    <rect x="277.5" y="60.2" width="15.9" height="4.5" fill="rgb(185, 194, 219)"/>
+    <rect x="293.1" y="60.2" width="15.9" height="4.5" fill="rgb(38, 65, 142)"/>
+    <rect x="308.8" y="60.2" width="15.9" height="4.5" fill="rgb(211, 217, 232)"/>
+    <rect x="324.4" y="60.2" width="15.9" height="4.5" fill="rgb(32, 60, 139)"/>
+    <rect x="340.0" y="60.2" width="15.9" height="4.5" fill="rgb(226, 230, 240)"/>
+    <rect x="355.6" y="60.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="371.2" y="60.2" width="15.9" height="4.5" fill="rgb(235, 238, 245)"/>
+    <rect x="386.9" y="60.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="60.2" width="15.9" height="4.5" fill="rgb(239, 242, 247)"/>
+    <rect x="418.1" y="60.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="60.2" width="15.9" height="4.5" fill="rgb(242, 244, 249)"/>
+    <rect x="449.4" y="60.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="60.2" width="15.9" height="4.5" fill="rgb(244, 246, 249)"/>
+    <rect x="480.6" y="60.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="60.2" width="15.9" height="4.5" fill="rgb(244, 247, 250)"/>
+    <rect x="511.9" y="60.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="60.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="60.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="60.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="60.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="64.5" width="15.9" height="4.5" fill="rgb(239, 160, 120)"/>
+    <rect x="105.6" y="64.5" width="15.9" height="4.5" fill="rgb(235, 113, 50)"/>
+    <rect x="121.2" y="64.5" width="15.9" height="4.5" fill="rgb(238, 149, 104)"/>
+    <rect x="136.9" y="64.5" width="15.9" height="4.5" fill="rgb(75, 97, 161)"/>
+    <rect x="152.5" y="64.5" width="15.9" height="4.5" fill="rgb(245, 244, 246)"/>
+    <rect x="168.1" y="64.5" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="183.8" y="64.5" width="15.9" height="4.5" fill="rgb(34, 62, 140)"/>
+    <rect x="199.4" y="64.5" width="15.9" height="4.5" fill="rgb(243, 215, 201)"/>
+    <rect x="215.0" y="64.5" width="15.9" height="4.5" fill="rgb(64, 88, 155)"/>
+    <rect x="230.6" y="64.5" width="15.9" height="4.5" fill="rgb(129, 145, 189)"/>
+    <rect x="246.2" y="64.5" width="15.9" height="4.5" fill="rgb(130, 146, 190)"/>
+    <rect x="261.9" y="64.5" width="15.9" height="4.5" fill="rgb(63, 87, 155)"/>
+    <rect x="277.5" y="64.5" width="15.9" height="4.5" fill="rgb(178, 188, 215)"/>
+    <rect x="293.1" y="64.5" width="15.9" height="4.5" fill="rgb(40, 67, 143)"/>
+    <rect x="308.8" y="64.5" width="15.9" height="4.5" fill="rgb(207, 214, 231)"/>
+    <rect x="324.4" y="64.5" width="15.9" height="4.5" fill="rgb(33, 60, 139)"/>
+    <rect x="340.0" y="64.5" width="15.9" height="4.5" fill="rgb(224, 229, 239)"/>
+    <rect x="355.6" y="64.5" width="15.9" height="4.5" fill="rgb(31, 58, 138)"/>
+    <rect x="371.2" y="64.5" width="15.9" height="4.5" fill="rgb(233, 237, 244)"/>
+    <rect x="386.9" y="64.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="64.5" width="15.9" height="4.5" fill="rgb(239, 241, 247)"/>
+    <rect x="418.1" y="64.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="64.5" width="15.9" height="4.5" fill="rgb(242, 244, 248)"/>
+    <rect x="449.4" y="64.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="64.5" width="15.9" height="4.5" fill="rgb(243, 246, 249)"/>
+    <rect x="480.6" y="64.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="64.5" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="511.9" y="64.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="64.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="64.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="64.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="64.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="68.8" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="105.6" y="68.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="121.2" y="68.8" width="15.9" height="4.5" fill="rgb(244, 232, 227)"/>
+    <rect x="136.9" y="68.8" width="15.9" height="4.5" fill="rgb(31, 58, 138)"/>
+    <rect x="152.5" y="68.8" width="15.9" height="4.5" fill="rgb(242, 195, 171)"/>
+    <rect x="168.1" y="68.8" width="15.9" height="4.5" fill="rgb(234, 96, 25)"/>
+    <rect x="183.8" y="68.8" width="15.9" height="4.5" fill="rgb(45, 71, 146)"/>
+    <rect x="199.4" y="68.8" width="15.9" height="4.5" fill="rgb(241, 187, 161)"/>
+    <rect x="215.0" y="68.8" width="15.9" height="4.5" fill="rgb(53, 78, 150)"/>
+    <rect x="230.6" y="68.8" width="15.9" height="4.5" fill="rgb(148, 161, 199)"/>
+    <rect x="246.2" y="68.8" width="15.9" height="4.5" fill="rgb(120, 137, 185)"/>
+    <rect x="261.9" y="68.8" width="15.9" height="4.5" fill="rgb(70, 93, 158)"/>
+    <rect x="277.5" y="68.8" width="15.9" height="4.5" fill="rgb(172, 183, 212)"/>
+    <rect x="293.1" y="68.8" width="15.9" height="4.5" fill="rgb(42, 69, 144)"/>
+    <rect x="308.8" y="68.8" width="15.9" height="4.5" fill="rgb(204, 211, 229)"/>
+    <rect x="324.4" y="68.8" width="15.9" height="4.5" fill="rgb(34, 61, 140)"/>
+    <rect x="340.0" y="68.8" width="15.9" height="4.5" fill="rgb(222, 227, 238)"/>
+    <rect x="355.6" y="68.8" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="371.2" y="68.8" width="15.9" height="4.5" fill="rgb(232, 236, 244)"/>
+    <rect x="386.9" y="68.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="68.8" width="15.9" height="4.5" fill="rgb(238, 241, 247)"/>
+    <rect x="418.1" y="68.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="68.8" width="15.9" height="4.5" fill="rgb(241, 244, 248)"/>
+    <rect x="449.4" y="68.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="68.8" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="480.6" y="68.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="68.8" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="511.9" y="68.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="68.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="68.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="68.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="68.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="73.0" width="15.9" height="4.5" fill="rgb(239, 162, 122)"/>
+    <rect x="105.6" y="73.0" width="15.9" height="4.5" fill="rgb(63, 87, 155)"/>
+    <rect x="121.2" y="73.0" width="15.9" height="4.5" fill="rgb(149, 162, 200)"/>
+    <rect x="136.9" y="73.0" width="15.9" height="4.5" fill="rgb(52, 78, 149)"/>
+    <rect x="152.5" y="73.0" width="15.9" height="4.5" fill="rgb(238, 150, 105)"/>
+    <rect x="168.1" y="73.0" width="15.9" height="4.5" fill="rgb(236, 120, 61)"/>
+    <rect x="183.8" y="73.0" width="15.9" height="4.5" fill="rgb(63, 87, 155)"/>
+    <rect x="199.4" y="73.0" width="15.9" height="4.5" fill="rgb(239, 162, 123)"/>
+    <rect x="215.0" y="73.0" width="15.9" height="4.5" fill="rgb(44, 70, 145)"/>
+    <rect x="230.6" y="73.0" width="15.9" height="4.5" fill="rgb(167, 179, 210)"/>
+    <rect x="246.2" y="73.0" width="15.9" height="4.5" fill="rgb(111, 129, 180)"/>
+    <rect x="261.9" y="73.0" width="15.9" height="4.5" fill="rgb(77, 99, 162)"/>
+    <rect x="277.5" y="73.0" width="15.9" height="4.5" fill="rgb(165, 177, 209)"/>
+    <rect x="293.1" y="73.0" width="15.9" height="4.5" fill="rgb(45, 71, 146)"/>
+    <rect x="308.8" y="73.0" width="15.9" height="4.5" fill="rgb(200, 207, 227)"/>
+    <rect x="324.4" y="73.0" width="15.9" height="4.5" fill="rgb(34, 62, 140)"/>
+    <rect x="340.0" y="73.0" width="15.9" height="4.5" fill="rgb(220, 225, 237)"/>
+    <rect x="355.6" y="73.0" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="371.2" y="73.0" width="15.9" height="4.5" fill="rgb(231, 235, 243)"/>
+    <rect x="386.9" y="73.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="73.0" width="15.9" height="4.5" fill="rgb(237, 240, 246)"/>
+    <rect x="418.1" y="73.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="73.0" width="15.9" height="4.5" fill="rgb(241, 243, 248)"/>
+    <rect x="449.4" y="73.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="73.0" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="480.6" y="73.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="73.0" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="511.9" y="73.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="73.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="73.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="73.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="73.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="77.2" width="15.9" height="4.5" fill="rgb(155, 168, 203)"/>
+    <rect x="105.6" y="77.2" width="15.9" height="4.5" fill="rgb(49, 75, 148)"/>
+    <rect x="121.2" y="77.2" width="15.9" height="4.5" fill="rgb(61, 85, 154)"/>
+    <rect x="136.9" y="77.2" width="15.9" height="4.5" fill="rgb(134, 149, 192)"/>
+    <rect x="152.5" y="77.2" width="15.9" height="4.5" fill="rgb(236, 116, 53)"/>
+    <rect x="168.1" y="77.2" width="15.9" height="4.5" fill="rgb(239, 157, 115)"/>
+    <rect x="183.8" y="77.2" width="15.9" height="4.5" fill="rgb(86, 107, 167)"/>
+    <rect x="199.4" y="77.2" width="15.9" height="4.5" fill="rgb(237, 139, 89)"/>
+    <rect x="215.0" y="77.2" width="15.9" height="4.5" fill="rgb(37, 64, 142)"/>
+    <rect x="230.6" y="77.2" width="15.9" height="4.5" fill="rgb(188, 197, 220)"/>
+    <rect x="246.2" y="77.2" width="15.9" height="4.5" fill="rgb(101, 121, 175)"/>
+    <rect x="261.9" y="77.2" width="15.9" height="4.5" fill="rgb(85, 106, 166)"/>
+    <rect x="277.5" y="77.2" width="15.9" height="4.5" fill="rgb(159, 172, 205)"/>
+    <rect x="293.1" y="77.2" width="15.9" height="4.5" fill="rgb(47, 73, 147)"/>
+    <rect x="308.8" y="77.2" width="15.9" height="4.5" fill="rgb(196, 204, 225)"/>
+    <rect x="324.4" y="77.2" width="15.9" height="4.5" fill="rgb(35, 63, 141)"/>
+    <rect x="340.0" y="77.2" width="15.9" height="4.5" fill="rgb(217, 223, 236)"/>
+    <rect x="355.6" y="77.2" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="371.2" y="77.2" width="15.9" height="4.5" fill="rgb(230, 234, 242)"/>
+    <rect x="386.9" y="77.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="77.2" width="15.9" height="4.5" fill="rgb(237, 240, 246)"/>
+    <rect x="418.1" y="77.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="77.2" width="15.9" height="4.5" fill="rgb(241, 243, 248)"/>
+    <rect x="449.4" y="77.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="77.2" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="480.6" y="77.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="77.2" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="511.9" y="77.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="77.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="77.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="77.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="77.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="81.5" width="15.9" height="4.5" fill="rgb(32, 59, 139)"/>
+    <rect x="105.6" y="81.5" width="15.9" height="4.5" fill="rgb(216, 222, 235)"/>
+    <rect x="121.2" y="81.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="136.9" y="81.5" width="15.9" height="4.5" fill="rgb(245, 244, 246)"/>
+    <rect x="152.5" y="81.5" width="15.9" height="4.5" fill="rgb(234, 94, 21)"/>
+    <rect x="168.1" y="81.5" width="15.9" height="4.5" fill="rgb(242, 202, 183)"/>
+    <rect x="183.8" y="81.5" width="15.9" height="4.5" fill="rgb(114, 132, 182)"/>
+    <rect x="199.4" y="81.5" width="15.9" height="4.5" fill="rgb(236, 120, 61)"/>
+    <rect x="215.0" y="81.5" width="15.9" height="4.5" fill="rgb(33, 60, 139)"/>
+    <rect x="230.6" y="81.5" width="15.9" height="4.5" fill="rgb(209, 215, 231)"/>
+    <rect x="246.2" y="81.5" width="15.9" height="4.5" fill="rgb(92, 113, 170)"/>
+    <rect x="261.9" y="81.5" width="15.9" height="4.5" fill="rgb(93, 113, 171)"/>
+    <rect x="277.5" y="81.5" width="15.9" height="4.5" fill="rgb(153, 166, 202)"/>
+    <rect x="293.1" y="81.5" width="15.9" height="4.5" fill="rgb(50, 76, 148)"/>
+    <rect x="308.8" y="81.5" width="15.9" height="4.5" fill="rgb(192, 201, 223)"/>
+    <rect x="324.4" y="81.5" width="15.9" height="4.5" fill="rgb(36, 63, 141)"/>
+    <rect x="340.0" y="81.5" width="15.9" height="4.5" fill="rgb(215, 221, 235)"/>
+    <rect x="355.6" y="81.5" width="15.9" height="4.5" fill="rgb(32, 59, 139)"/>
+    <rect x="371.2" y="81.5" width="15.9" height="4.5" fill="rgb(229, 233, 242)"/>
+    <rect x="386.9" y="81.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="81.5" width="15.9" height="4.5" fill="rgb(236, 239, 245)"/>
+    <rect x="418.1" y="81.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="81.5" width="15.9" height="4.5" fill="rgb(240, 243, 248)"/>
+    <rect x="449.4" y="81.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="81.5" width="15.9" height="4.5" fill="rgb(242, 245, 249)"/>
+    <rect x="480.6" y="81.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="81.5" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="511.9" y="81.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="81.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="543.1" y="81.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="81.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="81.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="85.8" width="15.9" height="4.5" fill="rgb(105, 124, 177)"/>
+    <rect x="105.6" y="85.8" width="15.9" height="4.5" fill="rgb(236, 126, 69)"/>
+    <rect x="121.2" y="85.8" width="15.9" height="4.5" fill="rgb(65, 89, 156)"/>
+    <rect x="136.9" y="85.8" width="15.9" height="4.5" fill="rgb(239, 160, 119)"/>
+    <rect x="152.5" y="85.8" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="168.1" y="85.8" width="15.9" height="4.5" fill="rgb(239, 242, 247)"/>
+    <rect x="183.8" y="85.8" width="15.9" height="4.5" fill="rgb(147, 161, 199)"/>
+    <rect x="199.4" y="85.8" width="15.9" height="4.5" fill="rgb(235, 105, 38)"/>
+    <rect x="215.0" y="85.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="230.6" y="85.8" width="15.9" height="4.5" fill="rgb(230, 234, 243)"/>
+    <rect x="246.2" y="85.8" width="15.9" height="4.5" fill="rgb(84, 106, 166)"/>
+    <rect x="261.9" y="85.8" width="15.9" height="4.5" fill="rgb(102, 121, 175)"/>
+    <rect x="277.5" y="85.8" width="15.9" height="4.5" fill="rgb(147, 161, 199)"/>
+    <rect x="293.1" y="85.8" width="15.9" height="4.5" fill="rgb(53, 78, 150)"/>
+    <rect x="308.8" y="85.8" width="15.9" height="4.5" fill="rgb(189, 197, 221)"/>
+    <rect x="324.4" y="85.8" width="15.9" height="4.5" fill="rgb(37, 64, 141)"/>
+    <rect x="340.0" y="85.8" width="15.9" height="4.5" fill="rgb(213, 219, 234)"/>
+    <rect x="355.6" y="85.8" width="15.9" height="4.5" fill="rgb(32, 60, 139)"/>
+    <rect x="371.2" y="85.8" width="15.9" height="4.5" fill="rgb(227, 231, 241)"/>
+    <rect x="386.9" y="85.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="85.8" width="15.9" height="4.5" fill="rgb(235, 238, 245)"/>
+    <rect x="418.1" y="85.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="85.8" width="15.9" height="4.5" fill="rgb(240, 242, 247)"/>
+    <rect x="449.4" y="85.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="85.8" width="15.9" height="4.5" fill="rgb(242, 245, 249)"/>
+    <rect x="480.6" y="85.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="85.8" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="511.9" y="85.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="85.8" width="15.9" height="4.5" fill="rgb(244, 247, 250)"/>
+    <rect x="543.1" y="85.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="85.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="85.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="90.0" width="15.9" height="4.5" fill="rgb(242, 201, 182)"/>
+    <rect x="105.6" y="90.0" width="15.9" height="4.5" fill="rgb(234, 94, 22)"/>
+    <rect x="121.2" y="90.0" width="15.9" height="4.5" fill="rgb(156, 169, 204)"/>
+    <rect x="136.9" y="90.0" width="15.9" height="4.5" fill="rgb(235, 102, 33)"/>
+    <rect x="152.5" y="90.0" width="15.9" height="4.5" fill="rgb(234, 97, 26)"/>
+    <rect x="168.1" y="90.0" width="15.9" height="4.5" fill="rgb(172, 183, 212)"/>
+    <rect x="183.8" y="90.0" width="15.9" height="4.5" fill="rgb(182, 192, 218)"/>
+    <rect x="199.4" y="90.0" width="15.9" height="4.5" fill="rgb(234, 94, 22)"/>
+    <rect x="215.0" y="90.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="230.6" y="90.0" width="15.9" height="4.5" fill="rgb(245, 243, 244)"/>
+    <rect x="246.2" y="90.0" width="15.9" height="4.5" fill="rgb(76, 99, 162)"/>
+    <rect x="261.9" y="90.0" width="15.9" height="4.5" fill="rgb(111, 129, 180)"/>
+    <rect x="277.5" y="90.0" width="15.9" height="4.5" fill="rgb(141, 155, 196)"/>
+    <rect x="293.1" y="90.0" width="15.9" height="4.5" fill="rgb(57, 81, 152)"/>
+    <rect x="308.8" y="90.0" width="15.9" height="4.5" fill="rgb(185, 194, 219)"/>
+    <rect x="324.4" y="90.0" width="15.9" height="4.5" fill="rgb(38, 65, 142)"/>
+    <rect x="340.0" y="90.0" width="15.9" height="4.5" fill="rgb(211, 217, 232)"/>
+    <rect x="355.6" y="90.0" width="15.9" height="4.5" fill="rgb(32, 60, 139)"/>
+    <rect x="371.2" y="90.0" width="15.9" height="4.5" fill="rgb(226, 230, 240)"/>
+    <rect x="386.9" y="90.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="90.0" width="15.9" height="4.5" fill="rgb(235, 238, 245)"/>
+    <rect x="418.1" y="90.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="90.0" width="15.9" height="4.5" fill="rgb(239, 242, 247)"/>
+    <rect x="449.4" y="90.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="90.0" width="15.9" height="4.5" fill="rgb(242, 244, 249)"/>
+    <rect x="480.6" y="90.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="90.0" width="15.9" height="4.5" fill="rgb(244, 246, 249)"/>
+    <rect x="511.9" y="90.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="90.0" width="15.9" height="4.5" fill="rgb(244, 247, 250)"/>
+    <rect x="543.1" y="90.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="90.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="90.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="94.2" width="15.9" height="4.5" fill="rgb(234, 94, 21)"/>
+    <rect x="105.6" y="94.2" width="15.9" height="4.5" fill="rgb(242, 203, 185)"/>
+    <rect x="121.2" y="94.2" width="15.9" height="4.5" fill="rgb(244, 226, 218)"/>
+    <rect x="136.9" y="94.2" width="15.9" height="4.5" fill="rgb(234, 89, 14)"/>
+    <rect x="152.5" y="94.2" width="15.9" height="4.5" fill="rgb(236, 121, 62)"/>
+    <rect x="168.1" y="94.2" width="15.9" height="4.5" fill="rgb(112, 130, 181)"/>
+    <rect x="183.8" y="94.2" width="15.9" height="4.5" fill="rgb(220, 225, 237)"/>
+    <rect x="199.4" y="94.2" width="15.9" height="4.5" fill="rgb(234, 89, 13)"/>
+    <rect x="215.0" y="94.2" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="230.6" y="94.2" width="15.9" height="4.5" fill="rgb(244, 227, 220)"/>
+    <rect x="246.2" y="94.2" width="15.9" height="4.5" fill="rgb(69, 92, 158)"/>
+    <rect x="261.9" y="94.2" width="15.9" height="4.5" fill="rgb(121, 138, 185)"/>
+    <rect x="277.5" y="94.2" width="15.9" height="4.5" fill="rgb(135, 150, 193)"/>
+    <rect x="293.1" y="94.2" width="15.9" height="4.5" fill="rgb(60, 84, 153)"/>
+    <rect x="308.8" y="94.2" width="15.9" height="4.5" fill="rgb(181, 191, 217)"/>
+    <rect x="324.4" y="94.2" width="15.9" height="4.5" fill="rgb(39, 66, 143)"/>
+    <rect x="340.0" y="94.2" width="15.9" height="4.5" fill="rgb(209, 215, 231)"/>
+    <rect x="355.6" y="94.2" width="15.9" height="4.5" fill="rgb(33, 60, 139)"/>
+    <rect x="371.2" y="94.2" width="15.9" height="4.5" fill="rgb(225, 229, 240)"/>
+    <rect x="386.9" y="94.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="402.5" y="94.2" width="15.9" height="4.5" fill="rgb(234, 237, 244)"/>
+    <rect x="418.1" y="94.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="94.2" width="15.9" height="4.5" fill="rgb(239, 242, 247)"/>
+    <rect x="449.4" y="94.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="94.2" width="15.9" height="4.5" fill="rgb(242, 244, 249)"/>
+    <rect x="480.6" y="94.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="94.2" width="15.9" height="4.5" fill="rgb(243, 246, 249)"/>
+    <rect x="511.9" y="94.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="94.2" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="543.1" y="94.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="94.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="94.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="98.5" width="15.9" height="4.5" fill="rgb(236, 127, 71)"/>
+    <rect x="105.6" y="98.5" width="15.9" height="4.5" fill="rgb(103, 122, 176)"/>
+    <rect x="121.2" y="98.5" width="15.9" height="4.5" fill="rgb(238, 145, 97)"/>
+    <rect x="136.9" y="98.5" width="15.9" height="4.5" fill="rgb(236, 125, 67)"/>
+    <rect x="152.5" y="98.5" width="15.9" height="4.5" fill="rgb(239, 158, 117)"/>
+    <rect x="168.1" y="98.5" width="15.9" height="4.5" fill="rgb(66, 90, 157)"/>
+    <rect x="183.8" y="98.5" width="15.9" height="4.5" fill="rgb(245, 238, 236)"/>
+    <rect x="199.4" y="98.5" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="215.0" y="98.5" width="15.9" height="4.5" fill="rgb(35, 62, 140)"/>
+    <rect x="230.6" y="98.5" width="15.9" height="4.5" fill="rgb(243, 211, 196)"/>
+    <rect x="246.2" y="98.5" width="15.9" height="4.5" fill="rgb(62, 86, 155)"/>
+    <rect x="261.9" y="98.5" width="15.9" height="4.5" fill="rgb(131, 147, 191)"/>
+    <rect x="277.5" y="98.5" width="15.9" height="4.5" fill="rgb(129, 145, 190)"/>
+    <rect x="293.1" y="98.5" width="15.9" height="4.5" fill="rgb(64, 87, 155)"/>
+    <rect x="308.8" y="98.5" width="15.9" height="4.5" fill="rgb(178, 188, 215)"/>
+    <rect x="324.4" y="98.5" width="15.9" height="4.5" fill="rgb(40, 67, 143)"/>
+    <rect x="340.0" y="98.5" width="15.9" height="4.5" fill="rgb(207, 213, 230)"/>
+    <rect x="355.6" y="98.5" width="15.9" height="4.5" fill="rgb(33, 61, 139)"/>
+    <rect x="371.2" y="98.5" width="15.9" height="4.5" fill="rgb(224, 228, 239)"/>
+    <rect x="386.9" y="98.5" width="15.9" height="4.5" fill="rgb(31, 58, 138)"/>
+    <rect x="402.5" y="98.5" width="15.9" height="4.5" fill="rgb(233, 237, 244)"/>
+    <rect x="418.1" y="98.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="98.5" width="15.9" height="4.5" fill="rgb(239, 241, 247)"/>
+    <rect x="449.4" y="98.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="98.5" width="15.9" height="4.5" fill="rgb(242, 244, 248)"/>
+    <rect x="480.6" y="98.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="98.5" width="15.9" height="4.5" fill="rgb(243, 246, 249)"/>
+    <rect x="511.9" y="98.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="98.5" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="543.1" y="98.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="98.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="98.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="102.8" width="15.9" height="4.5" fill="rgb(213, 219, 234)"/>
+    <rect x="105.6" y="102.8" width="15.9" height="4.5" fill="rgb(32, 60, 139)"/>
+    <rect x="121.2" y="102.8" width="15.9" height="4.5" fill="rgb(234, 95, 23)"/>
+    <rect x="136.9" y="102.8" width="15.9" height="4.5" fill="rgb(242, 199, 177)"/>
+    <rect x="152.5" y="102.8" width="15.9" height="4.5" fill="rgb(242, 204, 186)"/>
+    <rect x="168.1" y="102.8" width="15.9" height="4.5" fill="rgb(38, 65, 142)"/>
+    <rect x="183.8" y="102.8" width="15.9" height="4.5" fill="rgb(243, 210, 194)"/>
+    <rect x="199.4" y="102.8" width="15.9" height="4.5" fill="rgb(234, 92, 18)"/>
+    <rect x="215.0" y="102.8" width="15.9" height="4.5" fill="rgb(41, 68, 144)"/>
+    <rect x="230.6" y="102.8" width="15.9" height="4.5" fill="rgb(242, 196, 173)"/>
+    <rect x="246.2" y="102.8" width="15.9" height="4.5" fill="rgb(56, 81, 151)"/>
+    <rect x="261.9" y="102.8" width="15.9" height="4.5" fill="rgb(141, 156, 196)"/>
+    <rect x="277.5" y="102.8" width="15.9" height="4.5" fill="rgb(123, 140, 187)"/>
+    <rect x="293.1" y="102.8" width="15.9" height="4.5" fill="rgb(67, 91, 157)"/>
+    <rect x="308.8" y="102.8" width="15.9" height="4.5" fill="rgb(174, 185, 213)"/>
+    <rect x="324.4" y="102.8" width="15.9" height="4.5" fill="rgb(42, 68, 144)"/>
+    <rect x="340.0" y="102.8" width="15.9" height="4.5" fill="rgb(205, 212, 229)"/>
+    <rect x="355.6" y="102.8" width="15.9" height="4.5" fill="rgb(33, 61, 140)"/>
+    <rect x="371.2" y="102.8" width="15.9" height="4.5" fill="rgb(222, 227, 238)"/>
+    <rect x="386.9" y="102.8" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="402.5" y="102.8" width="15.9" height="4.5" fill="rgb(233, 236, 244)"/>
+    <rect x="418.1" y="102.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="102.8" width="15.9" height="4.5" fill="rgb(238, 241, 247)"/>
+    <rect x="449.4" y="102.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="102.8" width="15.9" height="4.5" fill="rgb(241, 244, 248)"/>
+    <rect x="480.6" y="102.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="102.8" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="511.9" y="102.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="102.8" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="543.1" y="102.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="102.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="102.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="107.0" width="15.9" height="4.5" fill="rgb(48, 74, 147)"/>
+    <rect x="105.6" y="107.0" width="15.9" height="4.5" fill="rgb(157, 170, 204)"/>
+    <rect x="121.2" y="107.0" width="15.9" height="4.5" fill="rgb(234, 93, 19)"/>
+    <rect x="136.9" y="107.0" width="15.9" height="4.5" fill="rgb(192, 200, 222)"/>
+    <rect x="152.5" y="107.0" width="15.9" height="4.5" fill="rgb(237, 240, 246)"/>
+    <rect x="168.1" y="107.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="183.8" y="107.0" width="15.9" height="4.5" fill="rgb(241, 183, 154)"/>
+    <rect x="199.4" y="107.0" width="15.9" height="4.5" fill="rgb(235, 101, 32)"/>
+    <rect x="215.0" y="107.0" width="15.9" height="4.5" fill="rgb(49, 75, 148)"/>
+    <rect x="230.6" y="107.0" width="15.9" height="4.5" fill="rgb(241, 181, 151)"/>
+    <rect x="246.2" y="107.0" width="15.9" height="4.5" fill="rgb(51, 76, 149)"/>
+    <rect x="261.9" y="107.0" width="15.9" height="4.5" fill="rgb(152, 166, 202)"/>
+    <rect x="277.5" y="107.0" width="15.9" height="4.5" fill="rgb(118, 135, 184)"/>
+    <rect x="293.1" y="107.0" width="15.9" height="4.5" fill="rgb(71, 94, 159)"/>
+    <rect x="308.8" y="107.0" width="15.9" height="4.5" fill="rgb(170, 181, 211)"/>
+    <rect x="324.4" y="107.0" width="15.9" height="4.5" fill="rgb(43, 69, 145)"/>
+    <rect x="340.0" y="107.0" width="15.9" height="4.5" fill="rgb(203, 210, 228)"/>
+    <rect x="355.6" y="107.0" width="15.9" height="4.5" fill="rgb(34, 61, 140)"/>
+    <rect x="371.2" y="107.0" width="15.9" height="4.5" fill="rgb(221, 226, 238)"/>
+    <rect x="386.9" y="107.0" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="402.5" y="107.0" width="15.9" height="4.5" fill="rgb(232, 235, 243)"/>
+    <rect x="418.1" y="107.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="107.0" width="15.9" height="4.5" fill="rgb(238, 241, 246)"/>
+    <rect x="449.4" y="107.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="107.0" width="15.9" height="4.5" fill="rgb(241, 244, 248)"/>
+    <rect x="480.6" y="107.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="107.0" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="511.9" y="107.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="107.0" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="543.1" y="107.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="107.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="107.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="111.2" width="15.9" height="4.5" fill="rgb(65, 89, 156)"/>
+    <rect x="105.6" y="111.2" width="15.9" height="4.5" fill="rgb(239, 160, 120)"/>
+    <rect x="121.2" y="111.2" width="15.9" height="4.5" fill="rgb(237, 138, 86)"/>
+    <rect x="136.9" y="111.2" width="15.9" height="4.5" fill="rgb(89, 109, 168)"/>
+    <rect x="152.5" y="111.2" width="15.9" height="4.5" fill="rgb(170, 181, 211)"/>
+    <rect x="168.1" y="111.2" width="15.9" height="4.5" fill="rgb(43, 70, 145)"/>
+    <rect x="183.8" y="111.2" width="15.9" height="4.5" fill="rgb(239, 158, 117)"/>
+    <rect x="199.4" y="111.2" width="15.9" height="4.5" fill="rgb(236, 115, 52)"/>
+    <rect x="215.0" y="111.2" width="15.9" height="4.5" fill="rgb(59, 83, 153)"/>
+    <rect x="230.6" y="111.2" width="15.9" height="4.5" fill="rgb(239, 167, 130)"/>
+    <rect x="246.2" y="111.2" width="15.9" height="4.5" fill="rgb(46, 72, 146)"/>
+    <rect x="261.9" y="111.2" width="15.9" height="4.5" fill="rgb(163, 175, 208)"/>
+    <rect x="277.5" y="111.2" width="15.9" height="4.5" fill="rgb(112, 130, 181)"/>
+    <rect x="293.1" y="111.2" width="15.9" height="4.5" fill="rgb(75, 98, 162)"/>
+    <rect x="308.8" y="111.2" width="15.9" height="4.5" fill="rgb(167, 178, 209)"/>
+    <rect x="324.4" y="111.2" width="15.9" height="4.5" fill="rgb(44, 71, 145)"/>
+    <rect x="340.0" y="111.2" width="15.9" height="4.5" fill="rgb(200, 208, 227)"/>
+    <rect x="355.6" y="111.2" width="15.9" height="4.5" fill="rgb(34, 62, 140)"/>
+    <rect x="371.2" y="111.2" width="15.9" height="4.5" fill="rgb(220, 225, 237)"/>
+    <rect x="386.9" y="111.2" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="402.5" y="111.2" width="15.9" height="4.5" fill="rgb(231, 235, 243)"/>
+    <rect x="418.1" y="111.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="111.2" width="15.9" height="4.5" fill="rgb(237, 240, 246)"/>
+    <rect x="449.4" y="111.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="111.2" width="15.9" height="4.5" fill="rgb(241, 244, 248)"/>
+    <rect x="480.6" y="111.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="111.2" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="511.9" y="111.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="111.2" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="543.1" y="111.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="111.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="111.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="115.5" width="15.9" height="4.5" fill="rgb(245, 246, 248)"/>
+    <rect x="105.6" y="115.5" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="121.2" y="115.5" width="15.9" height="4.5" fill="rgb(243, 217, 204)"/>
+    <rect x="136.9" y="115.5" width="15.9" height="4.5" fill="rgb(34, 61, 140)"/>
+    <rect x="152.5" y="115.5" width="15.9" height="4.5" fill="rgb(111, 129, 180)"/>
+    <rect x="168.1" y="115.5" width="15.9" height="4.5" fill="rgb(77, 99, 162)"/>
+    <rect x="183.8" y="115.5" width="15.9" height="4.5" fill="rgb(237, 136, 84)"/>
+    <rect x="199.4" y="115.5" width="15.9" height="4.5" fill="rgb(237, 133, 79)"/>
+    <rect x="215.0" y="115.5" width="15.9" height="4.5" fill="rgb(71, 94, 159)"/>
+    <rect x="230.6" y="115.5" width="15.9" height="4.5" fill="rgb(238, 153, 110)"/>
+    <rect x="246.2" y="115.5" width="15.9" height="4.5" fill="rgb(41, 68, 144)"/>
+    <rect x="261.9" y="115.5" width="15.9" height="4.5" fill="rgb(175, 185, 213)"/>
+    <rect x="277.5" y="115.5" width="15.9" height="4.5" fill="rgb(107, 126, 178)"/>
+    <rect x="293.1" y="115.5" width="15.9" height="4.5" fill="rgb(80, 102, 164)"/>
+    <rect x="308.8" y="115.5" width="15.9" height="4.5" fill="rgb(163, 175, 207)"/>
+    <rect x="324.4" y="115.5" width="15.9" height="4.5" fill="rgb(46, 72, 146)"/>
+    <rect x="340.0" y="115.5" width="15.9" height="4.5" fill="rgb(198, 206, 226)"/>
+    <rect x="355.6" y="115.5" width="15.9" height="4.5" fill="rgb(35, 62, 140)"/>
+    <rect x="371.2" y="115.5" width="15.9" height="4.5" fill="rgb(219, 224, 237)"/>
+    <rect x="386.9" y="115.5" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="402.5" y="115.5" width="15.9" height="4.5" fill="rgb(230, 234, 243)"/>
+    <rect x="418.1" y="115.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="115.5" width="15.9" height="4.5" fill="rgb(237, 240, 246)"/>
+    <rect x="449.4" y="115.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="115.5" width="15.9" height="4.5" fill="rgb(241, 243, 248)"/>
+    <rect x="480.6" y="115.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="115.5" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="511.9" y="115.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="115.5" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="543.1" y="115.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="115.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="115.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="119.8" width="15.9" height="4.5" fill="rgb(235, 112, 48)"/>
+    <rect x="105.6" y="119.8" width="15.9" height="4.5" fill="rgb(239, 162, 123)"/>
+    <rect x="121.2" y="119.8" width="15.9" height="4.5" fill="rgb(168, 179, 210)"/>
+    <rect x="136.9" y="119.8" width="15.9" height="4.5" fill="rgb(44, 70, 145)"/>
+    <rect x="152.5" y="119.8" width="15.9" height="4.5" fill="rgb(65, 89, 156)"/>
+    <rect x="168.1" y="119.8" width="15.9" height="4.5" fill="rgb(127, 143, 189)"/>
+    <rect x="183.8" y="119.8" width="15.9" height="4.5" fill="rgb(236, 117, 56)"/>
+    <rect x="199.4" y="119.8" width="15.9" height="4.5" fill="rgb(239, 154, 111)"/>
+    <rect x="215.0" y="119.8" width="15.9" height="4.5" fill="rgb(84, 106, 166)"/>
+    <rect x="230.6" y="119.8" width="15.9" height="4.5" fill="rgb(238, 141, 91)"/>
+    <rect x="246.2" y="119.8" width="15.9" height="4.5" fill="rgb(38, 65, 142)"/>
+    <rect x="261.9" y="119.8" width="15.9" height="4.5" fill="rgb(186, 195, 220)"/>
+    <rect x="277.5" y="119.8" width="15.9" height="4.5" fill="rgb(102, 121, 175)"/>
+    <rect x="293.1" y="119.8" width="15.9" height="4.5" fill="rgb(84, 106, 166)"/>
+    <rect x="308.8" y="119.8" width="15.9" height="4.5" fill="rgb(160, 172, 206)"/>
+    <rect x="324.4" y="119.8" width="15.9" height="4.5" fill="rgb(47, 73, 147)"/>
+    <rect x="340.0" y="119.8" width="15.9" height="4.5" fill="rgb(196, 204, 225)"/>
+    <rect x="355.6" y="119.8" width="15.9" height="4.5" fill="rgb(35, 63, 140)"/>
+    <rect x="371.2" y="119.8" width="15.9" height="4.5" fill="rgb(218, 223, 236)"/>
+    <rect x="386.9" y="119.8" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="402.5" y="119.8" width="15.9" height="4.5" fill="rgb(230, 234, 242)"/>
+    <rect x="418.1" y="119.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="119.8" width="15.9" height="4.5" fill="rgb(237, 240, 246)"/>
+    <rect x="449.4" y="119.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="119.8" width="15.9" height="4.5" fill="rgb(241, 243, 248)"/>
+    <rect x="480.6" y="119.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="119.8" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="511.9" y="119.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="119.8" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="543.1" y="119.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="119.8" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="119.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="124.0" width="15.9" height="4.5" fill="rgb(235, 103, 34)"/>
+    <rect x="105.6" y="124.0" width="15.9" height="4.5" fill="rgb(154, 167, 203)"/>
+    <rect x="121.2" y="124.0" width="15.9" height="4.5" fill="rgb(72, 95, 160)"/>
+    <rect x="136.9" y="124.0" width="15.9" height="4.5" fill="rgb(116, 134, 183)"/>
+    <rect x="152.5" y="124.0" width="15.9" height="4.5" fill="rgb(37, 64, 141)"/>
+    <rect x="168.1" y="124.0" width="15.9" height="4.5" fill="rgb(189, 198, 221)"/>
+    <rect x="183.8" y="124.0" width="15.9" height="4.5" fill="rgb(235, 103, 35)"/>
+    <rect x="199.4" y="124.0" width="15.9" height="4.5" fill="rgb(240, 179, 148)"/>
+    <rect x="215.0" y="124.0" width="15.9" height="4.5" fill="rgb(100, 119, 174)"/>
+    <rect x="230.6" y="124.0" width="15.9" height="4.5" fill="rgb(237, 130, 74)"/>
+    <rect x="246.2" y="124.0" width="15.9" height="4.5" fill="rgb(35, 62, 140)"/>
+    <rect x="261.9" y="124.0" width="15.9" height="4.5" fill="rgb(198, 206, 226)"/>
+    <rect x="277.5" y="124.0" width="15.9" height="4.5" fill="rgb(97, 117, 173)"/>
+    <rect x="293.1" y="124.0" width="15.9" height="4.5" fill="rgb(89, 110, 169)"/>
+    <rect x="308.8" y="124.0" width="15.9" height="4.5" fill="rgb(156, 169, 204)"/>
+    <rect x="324.4" y="124.0" width="15.9" height="4.5" fill="rgb(49, 75, 148)"/>
+    <rect x="340.0" y="124.0" width="15.9" height="4.5" fill="rgb(194, 202, 224)"/>
+    <rect x="355.6" y="124.0" width="15.9" height="4.5" fill="rgb(36, 63, 141)"/>
+    <rect x="371.2" y="124.0" width="15.9" height="4.5" fill="rgb(216, 222, 235)"/>
+    <rect x="386.9" y="124.0" width="15.9" height="4.5" fill="rgb(31, 59, 139)"/>
+    <rect x="402.5" y="124.0" width="15.9" height="4.5" fill="rgb(229, 233, 242)"/>
+    <rect x="418.1" y="124.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="124.0" width="15.9" height="4.5" fill="rgb(236, 239, 246)"/>
+    <rect x="449.4" y="124.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="124.0" width="15.9" height="4.5" fill="rgb(240, 243, 248)"/>
+    <rect x="480.6" y="124.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="124.0" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="511.9" y="124.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="124.0" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="543.1" y="124.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="124.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="124.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="128.2" width="15.9" height="4.5" fill="rgb(244, 226, 219)"/>
+    <rect x="105.6" y="128.2" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="121.2" y="128.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="136.9" y="128.2" width="15.9" height="4.5" fill="rgb(229, 233, 242)"/>
+    <rect x="152.5" y="128.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="168.1" y="128.2" width="15.9" height="4.5" fill="rgb(245, 239, 238)"/>
+    <rect x="183.8" y="128.2" width="15.9" height="4.5" fill="rgb(234, 93, 20)"/>
+    <rect x="199.4" y="128.2" width="15.9" height="4.5" fill="rgb(242, 205, 188)"/>
+    <rect x="215.0" y="128.2" width="15.9" height="4.5" fill="rgb(116, 134, 183)"/>
+    <rect x="230.6" y="128.2" width="15.9" height="4.5" fill="rgb(236, 119, 59)"/>
+    <rect x="246.2" y="128.2" width="15.9" height="4.5" fill="rgb(32, 60, 139)"/>
+    <rect x="261.9" y="128.2" width="15.9" height="4.5" fill="rgb(210, 216, 232)"/>
+    <rect x="277.5" y="128.2" width="15.9" height="4.5" fill="rgb(92, 112, 170)"/>
+    <rect x="293.1" y="128.2" width="15.9" height="4.5" fill="rgb(94, 114, 171)"/>
+    <rect x="308.8" y="128.2" width="15.9" height="4.5" fill="rgb(153, 166, 202)"/>
+    <rect x="324.4" y="128.2" width="15.9" height="4.5" fill="rgb(50, 76, 148)"/>
+    <rect x="340.0" y="128.2" width="15.9" height="4.5" fill="rgb(192, 200, 223)"/>
+    <rect x="355.6" y="128.2" width="15.9" height="4.5" fill="rgb(36, 63, 141)"/>
+    <rect x="371.2" y="128.2" width="15.9" height="4.5" fill="rgb(215, 221, 235)"/>
+    <rect x="386.9" y="128.2" width="15.9" height="4.5" fill="rgb(32, 59, 139)"/>
+    <rect x="402.5" y="128.2" width="15.9" height="4.5" fill="rgb(228, 232, 242)"/>
+    <rect x="418.1" y="128.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="128.2" width="15.9" height="4.5" fill="rgb(236, 239, 245)"/>
+    <rect x="449.4" y="128.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="128.2" width="15.9" height="4.5" fill="rgb(240, 243, 248)"/>
+    <rect x="480.6" y="128.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="128.2" width="15.9" height="4.5" fill="rgb(242, 245, 249)"/>
+    <rect x="511.9" y="128.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="128.2" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="543.1" y="128.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="128.2" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="128.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="132.5" width="15.9" height="4.5" fill="rgb(81, 103, 164)"/>
+    <rect x="105.6" y="132.5" width="15.9" height="4.5" fill="rgb(106, 125, 177)"/>
+    <rect x="121.2" y="132.5" width="15.9" height="4.5" fill="rgb(54, 79, 150)"/>
+    <rect x="136.9" y="132.5" width="15.9" height="4.5" fill="rgb(240, 173, 139)"/>
+    <rect x="152.5" y="132.5" width="15.9" height="4.5" fill="rgb(44, 70, 145)"/>
+    <rect x="168.1" y="132.5" width="15.9" height="4.5" fill="rgb(241, 190, 165)"/>
+    <rect x="183.8" y="132.5" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="199.4" y="132.5" width="15.9" height="4.5" fill="rgb(244, 233, 229)"/>
+    <rect x="215.0" y="132.5" width="15.9" height="4.5" fill="rgb(134, 150, 192)"/>
+    <rect x="230.6" y="132.5" width="15.9" height="4.5" fill="rgb(235, 110, 46)"/>
+    <rect x="246.2" y="132.5" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="261.9" y="132.5" width="15.9" height="4.5" fill="rgb(222, 227, 238)"/>
+    <rect x="277.5" y="132.5" width="15.9" height="4.5" fill="rgb(87, 108, 168)"/>
+    <rect x="293.1" y="132.5" width="15.9" height="4.5" fill="rgb(98, 118, 174)"/>
+    <rect x="308.8" y="132.5" width="15.9" height="4.5" fill="rgb(149, 163, 200)"/>
+    <rect x="324.4" y="132.5" width="15.9" height="4.5" fill="rgb(52, 77, 149)"/>
+    <rect x="340.0" y="132.5" width="15.9" height="4.5" fill="rgb(190, 199, 221)"/>
+    <rect x="355.6" y="132.5" width="15.9" height="4.5" fill="rgb(37, 64, 141)"/>
+    <rect x="371.2" y="132.5" width="15.9" height="4.5" fill="rgb(214, 220, 234)"/>
+    <rect x="386.9" y="132.5" width="15.9" height="4.5" fill="rgb(32, 60, 139)"/>
+    <rect x="402.5" y="132.5" width="15.9" height="4.5" fill="rgb(228, 232, 241)"/>
+    <rect x="418.1" y="132.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="132.5" width="15.9" height="4.5" fill="rgb(236, 239, 245)"/>
+    <rect x="449.4" y="132.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="132.5" width="15.9" height="4.5" fill="rgb(240, 243, 248)"/>
+    <rect x="480.6" y="132.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="132.5" width="15.9" height="4.5" fill="rgb(242, 245, 249)"/>
+    <rect x="511.9" y="132.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="132.5" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="543.1" y="132.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="132.5" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="574.4" y="132.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="136.8" width="15.9" height="4.5" fill="rgb(39, 66, 142)"/>
+    <rect x="105.6" y="136.8" width="15.9" height="4.5" fill="rgb(242, 201, 181)"/>
+    <rect x="121.2" y="136.8" width="15.9" height="4.5" fill="rgb(137, 152, 194)"/>
+    <rect x="136.9" y="136.8" width="15.9" height="4.5" fill="rgb(235, 109, 44)"/>
+    <rect x="152.5" y="136.8" width="15.9" height="4.5" fill="rgb(78, 100, 163)"/>
+    <rect x="168.1" y="136.8" width="15.9" height="4.5" fill="rgb(238, 146, 99)"/>
+    <rect x="183.8" y="136.8" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="199.4" y="136.8" width="15.9" height="4.5" fill="rgb(226, 231, 240)"/>
+    <rect x="215.0" y="136.8" width="15.9" height="4.5" fill="rgb(153, 166, 202)"/>
+    <rect x="230.6" y="136.8" width="15.9" height="4.5" fill="rgb(235, 103, 34)"/>
+    <rect x="246.2" y="136.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="261.9" y="136.8" width="15.9" height="4.5" fill="rgb(234, 238, 245)"/>
+    <rect x="277.5" y="136.8" width="15.9" height="4.5" fill="rgb(83, 104, 165)"/>
+    <rect x="293.1" y="136.8" width="15.9" height="4.5" fill="rgb(104, 123, 176)"/>
+    <rect x="308.8" y="136.8" width="15.9" height="4.5" fill="rgb(146, 160, 198)"/>
+    <rect x="324.4" y="136.8" width="15.9" height="4.5" fill="rgb(54, 79, 150)"/>
+    <rect x="340.0" y="136.8" width="15.9" height="4.5" fill="rgb(188, 197, 220)"/>
+    <rect x="355.6" y="136.8" width="15.9" height="4.5" fill="rgb(37, 64, 142)"/>
+    <rect x="371.2" y="136.8" width="15.9" height="4.5" fill="rgb(213, 219, 233)"/>
+    <rect x="386.9" y="136.8" width="15.9" height="4.5" fill="rgb(32, 60, 139)"/>
+    <rect x="402.5" y="136.8" width="15.9" height="4.5" fill="rgb(227, 231, 241)"/>
+    <rect x="418.1" y="136.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="136.8" width="15.9" height="4.5" fill="rgb(235, 238, 245)"/>
+    <rect x="449.4" y="136.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="136.8" width="15.9" height="4.5" fill="rgb(240, 242, 247)"/>
+    <rect x="480.6" y="136.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="136.8" width="15.9" height="4.5" fill="rgb(242, 245, 249)"/>
+    <rect x="511.9" y="136.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="136.8" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="543.1" y="136.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="136.8" width="15.9" height="4.5" fill="rgb(244, 247, 250)"/>
+    <rect x="574.4" y="136.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="141.0" width="15.9" height="4.5" fill="rgb(187, 196, 220)"/>
+    <rect x="105.6" y="141.0" width="15.9" height="4.5" fill="rgb(234, 93, 20)"/>
+    <rect x="121.2" y="141.0" width="15.9" height="4.5" fill="rgb(245, 241, 242)"/>
+    <rect x="136.9" y="141.0" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="152.5" y="141.0" width="15.9" height="4.5" fill="rgb(129, 145, 189)"/>
+    <rect x="168.1" y="141.0" width="15.9" height="4.5" fill="rgb(235, 113, 49)"/>
+    <rect x="183.8" y="141.0" width="15.9" height="4.5" fill="rgb(234, 93, 20)"/>
+    <rect x="199.4" y="141.0" width="15.9" height="4.5" fill="rgb(189, 197, 221)"/>
+    <rect x="215.0" y="141.0" width="15.9" height="4.5" fill="rgb(173, 184, 213)"/>
+    <rect x="230.6" y="141.0" width="15.9" height="4.5" fill="rgb(234, 97, 25)"/>
+    <rect x="246.2" y="141.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="261.9" y="141.0" width="15.9" height="4.5" fill="rgb(245, 247, 250)"/>
+    <rect x="277.5" y="141.0" width="15.9" height="4.5" fill="rgb(78, 100, 163)"/>
+    <rect x="293.1" y="141.0" width="15.9" height="4.5" fill="rgb(109, 127, 179)"/>
+    <rect x="308.8" y="141.0" width="15.9" height="4.5" fill="rgb(142, 157, 197)"/>
+    <rect x="324.4" y="141.0" width="15.9" height="4.5" fill="rgb(56, 81, 151)"/>
+    <rect x="340.0" y="141.0" width="15.9" height="4.5" fill="rgb(186, 195, 219)"/>
+    <rect x="355.6" y="141.0" width="15.9" height="4.5" fill="rgb(38, 65, 142)"/>
+    <rect x="371.2" y="141.0" width="15.9" height="4.5" fill="rgb(212, 218, 233)"/>
+    <rect x="386.9" y="141.0" width="15.9" height="4.5" fill="rgb(32, 60, 139)"/>
+    <rect x="402.5" y="141.0" width="15.9" height="4.5" fill="rgb(226, 231, 241)"/>
+    <rect x="418.1" y="141.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="141.0" width="15.9" height="4.5" fill="rgb(235, 238, 245)"/>
+    <rect x="449.4" y="141.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="141.0" width="15.9" height="4.5" fill="rgb(239, 242, 247)"/>
+    <rect x="480.6" y="141.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="141.0" width="15.9" height="4.5" fill="rgb(242, 245, 249)"/>
+    <rect x="511.9" y="141.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="141.0" width="15.9" height="4.5" fill="rgb(244, 246, 249)"/>
+    <rect x="543.1" y="141.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="141.0" width="15.9" height="4.5" fill="rgb(244, 247, 250)"/>
+    <rect x="574.4" y="141.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="145.2" width="15.9" height="4.5" fill="rgb(238, 141, 92)"/>
+    <rect x="105.6" y="145.2" width="15.9" height="4.5" fill="rgb(237, 128, 72)"/>
+    <rect x="121.2" y="145.2" width="15.9" height="4.5" fill="rgb(239, 157, 116)"/>
+    <rect x="136.9" y="145.2" width="15.9" height="4.5" fill="rgb(236, 115, 53)"/>
+    <rect x="152.5" y="145.2" width="15.9" height="4.5" fill="rgb(191, 200, 222)"/>
+    <rect x="168.1" y="145.2" width="15.9" height="4.5" fill="rgb(234, 93, 19)"/>
+    <rect x="183.8" y="145.2" width="15.9" height="4.5" fill="rgb(235, 103, 35)"/>
+    <rect x="199.4" y="145.2" width="15.9" height="4.5" fill="rgb(153, 166, 202)"/>
+    <rect x="215.0" y="145.2" width="15.9" height="4.5" fill="rgb(194, 202, 223)"/>
+    <rect x="230.6" y="145.2" width="15.9" height="4.5" fill="rgb(234, 92, 18)"/>
+    <rect x="246.2" y="145.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="261.9" y="145.2" width="15.9" height="4.5" fill="rgb(245, 238, 236)"/>
+    <rect x="277.5" y="145.2" width="15.9" height="4.5" fill="rgb(74, 97, 161)"/>
+    <rect x="293.1" y="145.2" width="15.9" height="4.5" fill="rgb(114, 132, 182)"/>
+    <rect x="308.8" y="145.2" width="15.9" height="4.5" fill="rgb(139, 154, 195)"/>
+    <rect x="324.4" y="145.2" width="15.9" height="4.5" fill="rgb(58, 82, 152)"/>
+    <rect x="340.0" y="145.2" width="15.9" height="4.5" fill="rgb(184, 193, 218)"/>
+    <rect x="355.6" y="145.2" width="15.9" height="4.5" fill="rgb(39, 65, 142)"/>
+    <rect x="371.2" y="145.2" width="15.9" height="4.5" fill="rgb(210, 217, 232)"/>
+    <rect x="386.9" y="145.2" width="15.9" height="4.5" fill="rgb(32, 60, 139)"/>
+    <rect x="402.5" y="145.2" width="15.9" height="4.5" fill="rgb(226, 230, 240)"/>
+    <rect x="418.1" y="145.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="145.2" width="15.9" height="4.5" fill="rgb(234, 238, 245)"/>
+    <rect x="449.4" y="145.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="145.2" width="15.9" height="4.5" fill="rgb(239, 242, 247)"/>
+    <rect x="480.6" y="145.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="145.2" width="15.9" height="4.5" fill="rgb(242, 244, 249)"/>
+    <rect x="511.9" y="145.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="145.2" width="15.9" height="4.5" fill="rgb(244, 246, 249)"/>
+    <rect x="543.1" y="145.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="145.2" width="15.9" height="4.5" fill="rgb(244, 247, 250)"/>
+    <rect x="574.4" y="145.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="149.5" width="15.9" height="4.5" fill="rgb(234, 89, 14)"/>
+    <rect x="105.6" y="149.5" width="15.9" height="4.5" fill="rgb(212, 218, 233)"/>
+    <rect x="121.2" y="149.5" width="15.9" height="4.5" fill="rgb(234, 101, 31)"/>
+    <rect x="136.9" y="149.5" width="15.9" height="4.5" fill="rgb(241, 184, 156)"/>
+    <rect x="152.5" y="149.5" width="15.9" height="4.5" fill="rgb(245, 238, 236)"/>
+    <rect x="168.1" y="149.5" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="183.8" y="149.5" width="15.9" height="4.5" fill="rgb(236, 118, 56)"/>
+    <rect x="199.4" y="149.5" width="15.9" height="4.5" fill="rgb(120, 137, 185)"/>
+    <rect x="215.0" y="149.5" width="15.9" height="4.5" fill="rgb(215, 221, 235)"/>
+    <rect x="230.6" y="149.5" width="15.9" height="4.5" fill="rgb(234, 89, 14)"/>
+    <rect x="246.2" y="149.5" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="261.9" y="149.5" width="15.9" height="4.5" fill="rgb(244, 229, 223)"/>
+    <rect x="277.5" y="149.5" width="15.9" height="4.5" fill="rgb(70, 93, 159)"/>
+    <rect x="293.1" y="149.5" width="15.9" height="4.5" fill="rgb(120, 137, 185)"/>
+    <rect x="308.8" y="149.5" width="15.9" height="4.5" fill="rgb(136, 151, 193)"/>
+    <rect x="324.4" y="149.5" width="15.9" height="4.5" fill="rgb(60, 84, 153)"/>
+    <rect x="340.0" y="149.5" width="15.9" height="4.5" fill="rgb(182, 191, 217)"/>
+    <rect x="355.6" y="149.5" width="15.9" height="4.5" fill="rgb(39, 66, 143)"/>
+    <rect x="371.2" y="149.5" width="15.9" height="4.5" fill="rgb(209, 216, 232)"/>
+    <rect x="386.9" y="149.5" width="15.9" height="4.5" fill="rgb(33, 60, 139)"/>
+    <rect x="402.5" y="149.5" width="15.9" height="4.5" fill="rgb(225, 230, 240)"/>
+    <rect x="418.1" y="149.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="433.8" y="149.5" width="15.9" height="4.5" fill="rgb(234, 237, 244)"/>
+    <rect x="449.4" y="149.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="149.5" width="15.9" height="4.5" fill="rgb(239, 242, 247)"/>
+    <rect x="480.6" y="149.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="149.5" width="15.9" height="4.5" fill="rgb(242, 244, 249)"/>
+    <rect x="511.9" y="149.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="149.5" width="15.9" height="4.5" fill="rgb(243, 246, 249)"/>
+    <rect x="543.1" y="149.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="149.5" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="574.4" y="149.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="153.8" width="15.9" height="4.5" fill="rgb(241, 183, 154)"/>
+    <rect x="105.6" y="153.8" width="15.9" height="4.5" fill="rgb(48, 74, 147)"/>
+    <rect x="121.2" y="153.8" width="15.9" height="4.5" fill="rgb(234, 89, 14)"/>
+    <rect x="136.9" y="153.8" width="15.9" height="4.5" fill="rgb(212, 218, 233)"/>
+    <rect x="152.5" y="153.8" width="15.9" height="4.5" fill="rgb(241, 188, 162)"/>
+    <rect x="168.1" y="153.8" width="15.9" height="4.5" fill="rgb(234, 99, 28)"/>
+    <rect x="183.8" y="153.8" width="15.9" height="4.5" fill="rgb(237, 136, 84)"/>
+    <rect x="199.4" y="153.8" width="15.9" height="4.5" fill="rgb(91, 111, 169)"/>
+    <rect x="215.0" y="153.8" width="15.9" height="4.5" fill="rgb(237, 240, 246)"/>
+    <rect x="230.6" y="153.8" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="246.2" y="153.8" width="15.9" height="4.5" fill="rgb(33, 60, 139)"/>
+    <rect x="261.9" y="153.8" width="15.9" height="4.5" fill="rgb(243, 220, 209)"/>
+    <rect x="277.5" y="153.8" width="15.9" height="4.5" fill="rgb(66, 90, 157)"/>
+    <rect x="293.1" y="153.8" width="15.9" height="4.5" fill="rgb(125, 142, 188)"/>
+    <rect x="308.8" y="153.8" width="15.9" height="4.5" fill="rgb(132, 148, 191)"/>
+    <rect x="324.4" y="153.8" width="15.9" height="4.5" fill="rgb(61, 86, 154)"/>
+    <rect x="340.0" y="153.8" width="15.9" height="4.5" fill="rgb(180, 190, 216)"/>
+    <rect x="355.6" y="153.8" width="15.9" height="4.5" fill="rgb(40, 67, 143)"/>
+    <rect x="371.2" y="153.8" width="15.9" height="4.5" fill="rgb(208, 215, 231)"/>
+    <rect x="386.9" y="153.8" width="15.9" height="4.5" fill="rgb(33, 60, 139)"/>
+    <rect x="402.5" y="153.8" width="15.9" height="4.5" fill="rgb(224, 229, 239)"/>
+    <rect x="418.1" y="153.8" width="15.9" height="4.5" fill="rgb(31, 58, 138)"/>
+    <rect x="433.8" y="153.8" width="15.9" height="4.5" fill="rgb(234, 237, 244)"/>
+    <rect x="449.4" y="153.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="153.8" width="15.9" height="4.5" fill="rgb(239, 242, 247)"/>
+    <rect x="480.6" y="153.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="153.8" width="15.9" height="4.5" fill="rgb(242, 244, 249)"/>
+    <rect x="511.9" y="153.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="153.8" width="15.9" height="4.5" fill="rgb(243, 246, 249)"/>
+    <rect x="543.1" y="153.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="153.8" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="574.4" y="153.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="158.0" width="15.9" height="4.5" fill="rgb(126, 143, 188)"/>
+    <rect x="105.6" y="158.0" width="15.9" height="4.5" fill="rgb(65, 89, 156)"/>
+    <rect x="121.2" y="158.0" width="15.9" height="4.5" fill="rgb(236, 127, 70)"/>
+    <rect x="136.9" y="158.0" width="15.9" height="4.5" fill="rgb(104, 123, 176)"/>
+    <rect x="152.5" y="158.0" width="15.9" height="4.5" fill="rgb(238, 145, 98)"/>
+    <rect x="168.1" y="158.0" width="15.9" height="4.5" fill="rgb(236, 125, 67)"/>
+    <rect x="183.8" y="158.0" width="15.9" height="4.5" fill="rgb(239, 158, 117)"/>
+    <rect x="199.4" y="158.0" width="15.9" height="4.5" fill="rgb(66, 90, 157)"/>
+    <rect x="215.0" y="158.0" width="15.9" height="4.5" fill="rgb(245, 238, 237)"/>
+    <rect x="230.6" y="158.0" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="246.2" y="158.0" width="15.9" height="4.5" fill="rgb(35, 62, 140)"/>
+    <rect x="261.9" y="158.0" width="15.9" height="4.5" fill="rgb(243, 211, 196)"/>
+    <rect x="277.5" y="158.0" width="15.9" height="4.5" fill="rgb(62, 86, 155)"/>
+    <rect x="293.1" y="158.0" width="15.9" height="4.5" fill="rgb(131, 147, 191)"/>
+    <rect x="308.8" y="158.0" width="15.9" height="4.5" fill="rgb(129, 145, 190)"/>
+    <rect x="324.4" y="158.0" width="15.9" height="4.5" fill="rgb(64, 87, 155)"/>
+    <rect x="340.0" y="158.0" width="15.9" height="4.5" fill="rgb(178, 188, 215)"/>
+    <rect x="355.6" y="158.0" width="15.9" height="4.5" fill="rgb(40, 67, 143)"/>
+    <rect x="371.2" y="158.0" width="15.9" height="4.5" fill="rgb(207, 213, 230)"/>
+    <rect x="386.9" y="158.0" width="15.9" height="4.5" fill="rgb(33, 61, 139)"/>
+    <rect x="402.5" y="158.0" width="15.9" height="4.5" fill="rgb(224, 228, 239)"/>
+    <rect x="418.1" y="158.0" width="15.9" height="4.5" fill="rgb(31, 58, 138)"/>
+    <rect x="433.8" y="158.0" width="15.9" height="4.5" fill="rgb(233, 237, 244)"/>
+    <rect x="449.4" y="158.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="158.0" width="15.9" height="4.5" fill="rgb(239, 241, 247)"/>
+    <rect x="480.6" y="158.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="158.0" width="15.9" height="4.5" fill="rgb(242, 244, 248)"/>
+    <rect x="511.9" y="158.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="158.0" width="15.9" height="4.5" fill="rgb(243, 246, 249)"/>
+    <rect x="543.1" y="158.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="158.0" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="574.4" y="158.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="162.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="105.6" y="162.2" width="15.9" height="4.5" fill="rgb(245, 245, 247)"/>
+    <rect x="121.2" y="162.2" width="15.9" height="4.5" fill="rgb(242, 201, 182)"/>
+    <rect x="136.9" y="162.2" width="15.9" height="4.5" fill="rgb(39, 66, 142)"/>
+    <rect x="152.5" y="162.2" width="15.9" height="4.5" fill="rgb(235, 112, 48)"/>
+    <rect x="168.1" y="162.2" width="15.9" height="4.5" fill="rgb(239, 163, 124)"/>
+    <rect x="183.8" y="162.2" width="15.9" height="4.5" fill="rgb(241, 183, 154)"/>
+    <rect x="199.4" y="162.2" width="15.9" height="4.5" fill="rgb(48, 74, 147)"/>
+    <rect x="215.0" y="162.2" width="15.9" height="4.5" fill="rgb(244, 222, 213)"/>
+    <rect x="230.6" y="162.2" width="15.9" height="4.5" fill="rgb(234, 90, 14)"/>
+    <rect x="246.2" y="162.2" width="15.9" height="4.5" fill="rgb(38, 65, 142)"/>
+    <rect x="261.9" y="162.2" width="15.9" height="4.5" fill="rgb(242, 203, 183)"/>
+    <rect x="277.5" y="162.2" width="15.9" height="4.5" fill="rgb(59, 83, 153)"/>
+    <rect x="293.1" y="162.2" width="15.9" height="4.5" fill="rgb(137, 152, 194)"/>
+    <rect x="308.8" y="162.2" width="15.9" height="4.5" fill="rgb(126, 142, 188)"/>
+    <rect x="324.4" y="162.2" width="15.9" height="4.5" fill="rgb(66, 89, 156)"/>
+    <rect x="340.0" y="162.2" width="15.9" height="4.5" fill="rgb(176, 186, 214)"/>
+    <rect x="355.6" y="162.2" width="15.9" height="4.5" fill="rgb(41, 68, 144)"/>
+    <rect x="371.2" y="162.2" width="15.9" height="4.5" fill="rgb(206, 212, 230)"/>
+    <rect x="386.9" y="162.2" width="15.9" height="4.5" fill="rgb(33, 61, 139)"/>
+    <rect x="402.5" y="162.2" width="15.9" height="4.5" fill="rgb(223, 228, 239)"/>
+    <rect x="418.1" y="162.2" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="433.8" y="162.2" width="15.9" height="4.5" fill="rgb(233, 236, 244)"/>
+    <rect x="449.4" y="162.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="162.2" width="15.9" height="4.5" fill="rgb(238, 241, 247)"/>
+    <rect x="480.6" y="162.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="162.2" width="15.9" height="4.5" fill="rgb(241, 244, 248)"/>
+    <rect x="511.9" y="162.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="162.2" width="15.9" height="4.5" fill="rgb(243, 246, 249)"/>
+    <rect x="543.1" y="162.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="162.2" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="574.4" y="162.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="166.5" width="15.9" height="4.5" fill="rgb(131, 147, 191)"/>
+    <rect x="105.6" y="166.5" width="15.9" height="4.5" fill="rgb(235, 112, 48)"/>
+    <rect x="121.2" y="166.5" width="15.9" height="4.5" fill="rgb(188, 197, 220)"/>
+    <rect x="136.9" y="166.5" width="15.9" height="4.5" fill="rgb(37, 64, 142)"/>
+    <rect x="152.5" y="166.5" width="15.9" height="4.5" fill="rgb(234, 92, 19)"/>
+    <rect x="168.1" y="166.5" width="15.9" height="4.5" fill="rgb(243, 209, 193)"/>
+    <rect x="183.8" y="166.5" width="15.9" height="4.5" fill="rgb(243, 210, 194)"/>
+    <rect x="199.4" y="166.5" width="15.9" height="4.5" fill="rgb(36, 63, 141)"/>
+    <rect x="215.0" y="166.5" width="15.9" height="4.5" fill="rgb(242, 207, 189)"/>
+    <rect x="230.6" y="166.5" width="15.9" height="4.5" fill="rgb(234, 93, 19)"/>
+    <rect x="246.2" y="166.5" width="15.9" height="4.5" fill="rgb(42, 68, 144)"/>
+    <rect x="261.9" y="166.5" width="15.9" height="4.5" fill="rgb(241, 194, 171)"/>
+    <rect x="277.5" y="166.5" width="15.9" height="4.5" fill="rgb(55, 80, 151)"/>
+    <rect x="293.1" y="166.5" width="15.9" height="4.5" fill="rgb(143, 157, 197)"/>
+    <rect x="308.8" y="166.5" width="15.9" height="4.5" fill="rgb(123, 139, 186)"/>
+    <rect x="324.4" y="166.5" width="15.9" height="4.5" fill="rgb(68, 91, 158)"/>
+    <rect x="340.0" y="166.5" width="15.9" height="4.5" fill="rgb(173, 184, 213)"/>
+    <rect x="355.6" y="166.5" width="15.9" height="4.5" fill="rgb(42, 68, 144)"/>
+    <rect x="371.2" y="166.5" width="15.9" height="4.5" fill="rgb(204, 211, 229)"/>
+    <rect x="386.9" y="166.5" width="15.9" height="4.5" fill="rgb(33, 61, 140)"/>
+    <rect x="402.5" y="166.5" width="15.9" height="4.5" fill="rgb(222, 227, 238)"/>
+    <rect x="418.1" y="166.5" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="433.8" y="166.5" width="15.9" height="4.5" fill="rgb(232, 236, 244)"/>
+    <rect x="449.4" y="166.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="166.5" width="15.9" height="4.5" fill="rgb(238, 241, 247)"/>
+    <rect x="480.6" y="166.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="166.5" width="15.9" height="4.5" fill="rgb(241, 244, 248)"/>
+    <rect x="511.9" y="166.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="166.5" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="543.1" y="166.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="166.5" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="574.4" y="166.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="170.8" width="15.9" height="4.5" fill="rgb(240, 179, 148)"/>
+    <rect x="105.6" y="170.8" width="15.9" height="4.5" fill="rgb(235, 103, 35)"/>
+    <rect x="121.2" y="170.8" width="15.9" height="4.5" fill="rgb(86, 107, 167)"/>
+    <rect x="136.9" y="170.8" width="15.9" height="4.5" fill="rgb(100, 120, 174)"/>
+    <rect x="152.5" y="170.8" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="168.1" y="170.8" width="15.9" height="4.5" fill="rgb(230, 234, 242)"/>
+    <rect x="183.8" y="170.8" width="15.9" height="4.5" fill="rgb(245, 238, 236)"/>
+    <rect x="199.4" y="170.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="215.0" y="170.8" width="15.9" height="4.5" fill="rgb(241, 191, 167)"/>
+    <rect x="230.6" y="170.8" width="15.9" height="4.5" fill="rgb(234, 98, 27)"/>
+    <rect x="246.2" y="170.8" width="15.9" height="4.5" fill="rgb(46, 72, 146)"/>
+    <rect x="261.9" y="170.8" width="15.9" height="4.5" fill="rgb(241, 186, 158)"/>
+    <rect x="277.5" y="170.8" width="15.9" height="4.5" fill="rgb(52, 78, 149)"/>
+    <rect x="293.1" y="170.8" width="15.9" height="4.5" fill="rgb(149, 162, 200)"/>
+    <rect x="308.8" y="170.8" width="15.9" height="4.5" fill="rgb(120, 137, 185)"/>
+    <rect x="324.4" y="170.8" width="15.9" height="4.5" fill="rgb(70, 93, 159)"/>
+    <rect x="340.0" y="170.8" width="15.9" height="4.5" fill="rgb(171, 182, 212)"/>
+    <rect x="355.6" y="170.8" width="15.9" height="4.5" fill="rgb(43, 69, 144)"/>
+    <rect x="371.2" y="170.8" width="15.9" height="4.5" fill="rgb(203, 210, 228)"/>
+    <rect x="386.9" y="170.8" width="15.9" height="4.5" fill="rgb(34, 61, 140)"/>
+    <rect x="402.5" y="170.8" width="15.9" height="4.5" fill="rgb(222, 227, 238)"/>
+    <rect x="418.1" y="170.8" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="433.8" y="170.8" width="15.9" height="4.5" fill="rgb(232, 236, 243)"/>
+    <rect x="449.4" y="170.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="170.8" width="15.9" height="4.5" fill="rgb(238, 241, 247)"/>
+    <rect x="480.6" y="170.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="170.8" width="15.9" height="4.5" fill="rgb(241, 244, 248)"/>
+    <rect x="511.9" y="170.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="170.8" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="543.1" y="170.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="170.8" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="574.4" y="170.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="175.0" width="15.9" height="4.5" fill="rgb(234, 89, 13)"/>
+    <rect x="105.6" y="175.0" width="15.9" height="4.5" fill="rgb(244, 227, 220)"/>
+    <rect x="121.2" y="175.0" width="15.9" height="4.5" fill="rgb(33, 60, 139)"/>
+    <rect x="136.9" y="175.0" width="15.9" height="4.5" fill="rgb(208, 214, 231)"/>
+    <rect x="152.5" y="175.0" width="15.9" height="4.5" fill="rgb(234, 99, 29)"/>
+    <rect x="168.1" y="175.0" width="15.9" height="4.5" fill="rgb(164, 176, 208)"/>
+    <rect x="183.8" y="175.0" width="15.9" height="4.5" fill="rgb(220, 225, 237)"/>
+    <rect x="199.4" y="175.0" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="215.0" y="175.0" width="15.9" height="4.5" fill="rgb(240, 177, 145)"/>
+    <rect x="230.6" y="175.0" width="15.9" height="4.5" fill="rgb(235, 104, 36)"/>
+    <rect x="246.2" y="175.0" width="15.9" height="4.5" fill="rgb(51, 77, 149)"/>
+    <rect x="261.9" y="175.0" width="15.9" height="4.5" fill="rgb(240, 177, 146)"/>
+    <rect x="277.5" y="175.0" width="15.9" height="4.5" fill="rgb(49, 75, 148)"/>
+    <rect x="293.1" y="175.0" width="15.9" height="4.5" fill="rgb(155, 168, 203)"/>
+    <rect x="308.8" y="175.0" width="15.9" height="4.5" fill="rgb(116, 134, 183)"/>
+    <rect x="324.4" y="175.0" width="15.9" height="4.5" fill="rgb(72, 95, 160)"/>
+    <rect x="340.0" y="175.0" width="15.9" height="4.5" fill="rgb(169, 181, 211)"/>
+    <rect x="355.6" y="175.0" width="15.9" height="4.5" fill="rgb(43, 70, 145)"/>
+    <rect x="371.2" y="175.0" width="15.9" height="4.5" fill="rgb(202, 209, 228)"/>
+    <rect x="386.9" y="175.0" width="15.9" height="4.5" fill="rgb(34, 61, 140)"/>
+    <rect x="402.5" y="175.0" width="15.9" height="4.5" fill="rgb(221, 226, 238)"/>
+    <rect x="418.1" y="175.0" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="433.8" y="175.0" width="15.9" height="4.5" fill="rgb(232, 235, 243)"/>
+    <rect x="449.4" y="175.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="175.0" width="15.9" height="4.5" fill="rgb(238, 241, 246)"/>
+    <rect x="480.6" y="175.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="175.0" width="15.9" height="4.5" fill="rgb(241, 244, 248)"/>
+    <rect x="511.9" y="175.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="175.0" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="543.1" y="175.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="175.0" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="574.4" y="175.0" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="179.2" width="15.9" height="4.5" fill="rgb(238, 145, 97)"/>
+    <rect x="105.6" y="179.2" width="15.9" height="4.5" fill="rgb(80, 102, 164)"/>
+    <rect x="121.2" y="179.2" width="15.9" height="4.5" fill="rgb(45, 71, 146)"/>
+    <rect x="136.9" y="179.2" width="15.9" height="4.5" fill="rgb(241, 187, 160)"/>
+    <rect x="152.5" y="179.2" width="15.9" height="4.5" fill="rgb(236, 126, 68)"/>
+    <rect x="168.1" y="179.2" width="15.9" height="4.5" fill="rgb(106, 124, 177)"/>
+    <rect x="183.8" y="179.2" width="15.9" height="4.5" fill="rgb(182, 192, 217)"/>
+    <rect x="199.4" y="179.2" width="15.9" height="4.5" fill="rgb(39, 66, 142)"/>
+    <rect x="215.0" y="179.2" width="15.9" height="4.5" fill="rgb(239, 163, 124)"/>
+    <rect x="230.6" y="179.2" width="15.9" height="4.5" fill="rgb(235, 112, 48)"/>
+    <rect x="246.2" y="179.2" width="15.9" height="4.5" fill="rgb(57, 82, 152)"/>
+    <rect x="261.9" y="179.2" width="15.9" height="4.5" fill="rgb(240, 169, 134)"/>
+    <rect x="277.5" y="179.2" width="15.9" height="4.5" fill="rgb(47, 73, 146)"/>
+    <rect x="293.1" y="179.2" width="15.9" height="4.5" fill="rgb(161, 173, 206)"/>
+    <rect x="308.8" y="179.2" width="15.9" height="4.5" fill="rgb(113, 131, 181)"/>
+    <rect x="324.4" y="179.2" width="15.9" height="4.5" fill="rgb(75, 97, 161)"/>
+    <rect x="340.0" y="179.2" width="15.9" height="4.5" fill="rgb(167, 179, 210)"/>
+    <rect x="355.6" y="179.2" width="15.9" height="4.5" fill="rgb(44, 70, 145)"/>
+    <rect x="371.2" y="179.2" width="15.9" height="4.5" fill="rgb(201, 208, 227)"/>
+    <rect x="386.9" y="179.2" width="15.9" height="4.5" fill="rgb(34, 62, 140)"/>
+    <rect x="402.5" y="179.2" width="15.9" height="4.5" fill="rgb(220, 225, 237)"/>
+    <rect x="418.1" y="179.2" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="433.8" y="179.2" width="15.9" height="4.5" fill="rgb(231, 235, 243)"/>
+    <rect x="449.4" y="179.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="179.2" width="15.9" height="4.5" fill="rgb(238, 240, 246)"/>
+    <rect x="480.6" y="179.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="179.2" width="15.9" height="4.5" fill="rgb(241, 244, 248)"/>
+    <rect x="511.9" y="179.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="179.2" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="543.1" y="179.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="179.2" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="574.4" y="179.2" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="183.5" width="15.9" height="4.5" fill="rgb(181, 191, 217)"/>
+    <rect x="105.6" y="183.5" width="15.9" height="4.5" fill="rgb(39, 66, 143)"/>
+    <rect x="121.2" y="183.5" width="15.9" height="4.5" fill="rgb(120, 137, 185)"/>
+    <rect x="136.9" y="183.5" width="15.9" height="4.5" fill="rgb(236, 117, 56)"/>
+    <rect x="152.5" y="183.5" width="15.9" height="4.5" fill="rgb(239, 164, 126)"/>
+    <rect x="168.1" y="183.5" width="15.9" height="4.5" fill="rgb(61, 85, 154)"/>
+    <rect x="183.8" y="183.5" width="15.9" height="4.5" fill="rgb(147, 161, 199)"/>
+    <rect x="199.4" y="183.5" width="15.9" height="4.5" fill="rgb(53, 78, 150)"/>
+    <rect x="215.0" y="183.5" width="15.9" height="4.5" fill="rgb(238, 150, 104)"/>
+    <rect x="230.6" y="183.5" width="15.9" height="4.5" fill="rgb(236, 121, 61)"/>
+    <rect x="246.2" y="183.5" width="15.9" height="4.5" fill="rgb(63, 87, 155)"/>
+    <rect x="261.9" y="183.5" width="15.9" height="4.5" fill="rgb(239, 162, 122)"/>
+    <rect x="277.5" y="183.5" width="15.9" height="4.5" fill="rgb(44, 70, 145)"/>
+    <rect x="293.1" y="183.5" width="15.9" height="4.5" fill="rgb(168, 179, 210)"/>
+    <rect x="308.8" y="183.5" width="15.9" height="4.5" fill="rgb(110, 129, 180)"/>
+    <rect x="324.4" y="183.5" width="15.9" height="4.5" fill="rgb(77, 99, 162)"/>
+    <rect x="340.0" y="183.5" width="15.9" height="4.5" fill="rgb(165, 177, 209)"/>
+    <rect x="355.6" y="183.5" width="15.9" height="4.5" fill="rgb(45, 71, 146)"/>
+    <rect x="371.2" y="183.5" width="15.9" height="4.5" fill="rgb(200, 207, 227)"/>
+    <rect x="386.9" y="183.5" width="15.9" height="4.5" fill="rgb(34, 62, 140)"/>
+    <rect x="402.5" y="183.5" width="15.9" height="4.5" fill="rgb(220, 225, 237)"/>
+    <rect x="418.1" y="183.5" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="433.8" y="183.5" width="15.9" height="4.5" fill="rgb(231, 235, 243)"/>
+    <rect x="449.4" y="183.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="183.5" width="15.9" height="4.5" fill="rgb(237, 240, 246)"/>
+    <rect x="480.6" y="183.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="183.5" width="15.9" height="4.5" fill="rgb(241, 243, 248)"/>
+    <rect x="511.9" y="183.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="183.5" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="543.1" y="183.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="183.5" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="574.4" y="183.5" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90.0" y="187.8" width="15.9" height="4.5" fill="rgb(37, 64, 142)"/>
+    <rect x="105.6" y="187.8" width="15.9" height="4.5" fill="rgb(188, 197, 220)"/>
+    <rect x="121.2" y="187.8" width="15.9" height="4.5" fill="rgb(233, 236, 244)"/>
+    <rect x="136.9" y="187.8" width="15.9" height="4.5" fill="rgb(234, 88, 12)"/>
+    <rect x="152.5" y="187.8" width="15.9" height="4.5" fill="rgb(243, 210, 195)"/>
+    <rect x="168.1" y="187.8" width="15.9" height="4.5" fill="rgb(35, 63, 141)"/>
+    <rect x="183.8" y="187.8" width="15.9" height="4.5" fill="rgb(114, 132, 182)"/>
+    <rect x="199.4" y="187.8" width="15.9" height="4.5" fill="rgb(74, 96, 161)"/>
+    <rect x="215.0" y="187.8" width="15.9" height="4.5" fill="rgb(237, 137, 86)"/>
+    <rect x="230.6" y="187.8" width="15.9" height="4.5" fill="rgb(237, 131, 77)"/>
+    <rect x="246.2" y="187.8" width="15.9" height="4.5" fill="rgb(70, 93, 159)"/>
+    <rect x="261.9" y="187.8" width="15.9" height="4.5" fill="rgb(239, 154, 111)"/>
+    <rect x="277.5" y="187.8" width="15.9" height="4.5" fill="rgb(42, 68, 144)"/>
+    <rect x="293.1" y="187.8" width="15.9" height="4.5" fill="rgb(174, 185, 213)"/>
+    <rect x="308.8" y="187.8" width="15.9" height="4.5" fill="rgb(107, 126, 178)"/>
+    <rect x="324.4" y="187.8" width="15.9" height="4.5" fill="rgb(79, 101, 164)"/>
+    <rect x="340.0" y="187.8" width="15.9" height="4.5" fill="rgb(163, 175, 208)"/>
+    <rect x="355.6" y="187.8" width="15.9" height="4.5" fill="rgb(46, 72, 146)"/>
+    <rect x="371.2" y="187.8" width="15.9" height="4.5" fill="rgb(199, 206, 226)"/>
+    <rect x="386.9" y="187.8" width="15.9" height="4.5" fill="rgb(35, 62, 140)"/>
+    <rect x="402.5" y="187.8" width="15.9" height="4.5" fill="rgb(219, 224, 237)"/>
+    <rect x="418.1" y="187.8" width="15.9" height="4.5" fill="rgb(31, 59, 138)"/>
+    <rect x="433.8" y="187.8" width="15.9" height="4.5" fill="rgb(231, 234, 243)"/>
+    <rect x="449.4" y="187.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="465.0" y="187.8" width="15.9" height="4.5" fill="rgb(237, 240, 246)"/>
+    <rect x="480.6" y="187.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="496.2" y="187.8" width="15.9" height="4.5" fill="rgb(241, 243, 248)"/>
+    <rect x="511.9" y="187.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="527.5" y="187.8" width="15.9" height="4.5" fill="rgb(243, 245, 249)"/>
+    <rect x="543.1" y="187.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="558.8" y="187.8" width="15.9" height="4.5" fill="rgb(244, 246, 250)"/>
+    <rect x="574.4" y="187.8" width="15.9" height="4.5" fill="rgb(30, 58, 138)"/>
+    <rect x="90" y="22" width="500" height="170" fill="none" stroke="#1b2333" stroke-width="1.2"/>
+    <text x="84.0" y="27.6" font-size="9.5" fill="#5b6577" text-anchor="end">0</text>
+    <text x="84.0" y="70.1" font-size="9.5" fill="#5b6577" text-anchor="end">10</text>
+    <text x="84.0" y="112.6" font-size="9.5" fill="#5b6577" text-anchor="end">20</text>
+    <text x="84.0" y="155.1" font-size="9.5" fill="#5b6577" text-anchor="end">30</text>
+    <text x="84.0" y="193.4" font-size="9.5" fill="#5b6577" text-anchor="end">39</text>
+    <text x="97.8" y="205.0" font-size="9.5" fill="#5b6577" text-anchor="middle">0</text>
+    <text x="222.8" y="205.0" font-size="9.5" fill="#5b6577" text-anchor="middle">8</text>
+    <text x="347.8" y="205.0" font-size="9.5" fill="#5b6577" text-anchor="middle">16</text>
+    <text x="472.8" y="205.0" font-size="9.5" fill="#5b6577" text-anchor="middle">24</text>
+    <text x="582.2" y="205.0" font-size="9.5" fill="#5b6577" text-anchor="middle">31</text>
+    <text x="340.0" y="220.0" font-size="10" fill="#1b2333" text-anchor="middle">dimension of the position vector (fast waves → slow waves)</text>
+    <text x="52.0" y="107.0" font-size="10" fill="#1b2333" text-anchor="middle" transform="rotate(-90 52 107)">position</text>
+    <rect x="605" y="42" width="16" height="16" fill="rgb(30,58,138)" stroke="#c9d3e3"/>
+    <text x="627.0" y="54.0" font-size="10" fill="#1b2333" text-anchor="start">+1</text>
+    <rect x="605" y="68" width="16" height="16" fill="rgb(246,248,251)" stroke="#c9d3e3"/>
+    <text x="627.0" y="80.0" font-size="10" fill="#1b2333" text-anchor="start">0</text>
+    <rect x="605" y="94" width="16" height="16" fill="rgb(234,88,12)" stroke="#c9d3e3"/>
+    <text x="627.0" y="106.0" font-size="10" fill="#1b2333" text-anchor="start">−1</text>
+  </svg>
+  <figcaption><b>Figure 9.5</b> · Sinusoidal positional encodings for 40 positions (rows) and 32 dimensions (columns). Left columns change fast, right columns slowly, like the hands of a clock: together they give every position its own signature.</figcaption>
+</figure>
+
+<p>Many recent models instead <strong>learn</strong> the position vectors, or rotate the queries and keys by an angle that depends on the position (rotary encodings). The goal is always the same: give attention a sense of order.</p>
+
+<!-- ================= 9.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.7</div>
+  <h1>The Transformer</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Name the parts of a Transformer block and say what each does.</li>
+    <li>Explain the causal mask and next-token prediction.</li>
+  </ul>
+</div>
+
+<p>A <strong>Transformer</strong> is a stack of identical <strong>blocks</strong>. Each block has two parts:</p>
+<ol>
+  <li><strong>Multi-head self-attention</strong>: words exchange information.</li>
+  <li><strong>Feed-forward network</strong>: a small two-layer network (Module 7) applied to each position separately, where each word "thinks" about what it has gathered.</li>
+</ol>
+<p>Around each part are two helpers. A <strong>residual connection</strong> adds the part's input to its output (output = <var>x</var> + part(<var>x</var>)), so information and slopes can flow straight through many blocks without vanishing. <strong>Layer normalisation</strong> rescales each vector to a standard size, which keeps training stable.</p>
+
+<figure>
+  <svg viewBox="0 0 680 320" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="m9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker></defs>
+    <rect x="80.0" y="270.0" width="240.0" height="30.0" rx="7" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.5"/>
+    <text x="200.0" y="289.0" font-size="10.5" fill="#1e3a8a" text-anchor="middle" font-weight="700">tokens → embeddings + positions</text>
+    <rect x="80.0" y="195.0" width="240.0" height="30.0" rx="7" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.5"/>
+    <text x="200.0" y="214.0" font-size="10.5" fill="#0f766e" text-anchor="middle" font-weight="700">multi-head self-attention (masked)</text>
+    <rect x="80.0" y="149.0" width="240.0" height="22.0" rx="7" fill="#ffffff" stroke="#9aa3b2" stroke-width="1.5"/>
+    <text x="200.0" y="164.0" font-size="10.5" fill="#5b6577" text-anchor="middle" font-weight="700">add &amp; layer norm</text>
+    <rect x="80.0" y="103.0" width="240.0" height="30.0" rx="7" fill="#fff7e6" stroke="#ea580c" stroke-width="1.5"/>
+    <text x="200.0" y="122.0" font-size="10.5" fill="#ea580c" text-anchor="middle" font-weight="700">feed-forward network</text>
+    <rect x="80.0" y="65.0" width="240.0" height="22.0" rx="7" fill="#ffffff" stroke="#9aa3b2" stroke-width="1.5"/>
+    <text x="200.0" y="80.0" font-size="10.5" fill="#5b6577" text-anchor="middle" font-weight="700">add &amp; layer norm</text>
+    <rect x="80.0" y="7.0" width="240.0" height="30.0" rx="7" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.5"/>
+    <text x="200.0" y="26.0" font-size="10.5" fill="#1e3a8a" text-anchor="middle" font-weight="700">linear + softmax → next token</text>
+    <line x1="200.0" y1="270.0" x2="200.0" y2="227.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <line x1="200.0" y1="194.0" x2="200.0" y2="173.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <line x1="200.0" y1="148.0" x2="200.0" y2="135.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <line x1="200.0" y1="102.0" x2="200.0" y2="89.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <line x1="200.0" y1="64.0" x2="200.0" y2="39.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#m9)"/>
+    <rect x="60" y="58" width="280" height="178" rx="12" fill="none" stroke="#6d28d9" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <text x="348.0" y="150.0" font-size="12" fill="#6d28d9" text-anchor="start" font-weight="800">× N blocks</text>
+    <text x="348.0" y="166.0" font-size="10" fill="#6d28d9" text-anchor="start">(GPT-3: 96)</text>
+    <path d="M80,246 L68,246 L68,160 L79,160" fill="none" stroke="#9aa3b2" stroke-width="1.4" marker-end="url(#m9)"/>
+    <path d="M80,140 L68,140 L68,76 L79,76" fill="none" stroke="#9aa3b2" stroke-width="1.4" marker-end="url(#m9)"/>
+    <text x="60.0" y="205.0" font-size="9" fill="#5b6577" text-anchor="end">residual</text>
+    <text x="542.0" y="40.0" font-size="12" fill="#1e3a8a" text-anchor="middle" font-weight="800">causal mask</text>
+    <text x="542.0" y="56.0" font-size="9.5" fill="#5b6577" text-anchor="middle">(rows attend to columns)</text>
+    <text x="462.0" y="102.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="700">The</text>
+    <rect x="470" y="80" width="34" height="34" rx="3" fill="#3657b8"/>
+    <text x="487.0" y="102.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="800">✓</text>
+    <rect x="506" y="80" width="34" height="34" rx="3" fill="#e5e7eb"/>
+    <text x="523.0" y="102.0" font-size="12" fill="#9aa3b2" text-anchor="middle" font-weight="800">×</text>
+    <rect x="542" y="80" width="34" height="34" rx="3" fill="#e5e7eb"/>
+    <text x="559.0" y="102.0" font-size="12" fill="#9aa3b2" text-anchor="middle" font-weight="800">×</text>
+    <rect x="578" y="80" width="34" height="34" rx="3" fill="#e5e7eb"/>
+    <text x="595.0" y="102.0" font-size="12" fill="#9aa3b2" text-anchor="middle" font-weight="800">×</text>
+    <text x="462.0" y="138.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="700">apple</text>
+    <rect x="470" y="116" width="34" height="34" rx="3" fill="#3657b8"/>
+    <text x="487.0" y="138.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="800">✓</text>
+    <rect x="506" y="116" width="34" height="34" rx="3" fill="#3657b8"/>
+    <text x="523.0" y="138.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="800">✓</text>
+    <rect x="542" y="116" width="34" height="34" rx="3" fill="#e5e7eb"/>
+    <text x="559.0" y="138.0" font-size="12" fill="#9aa3b2" text-anchor="middle" font-weight="800">×</text>
+    <rect x="578" y="116" width="34" height="34" rx="3" fill="#e5e7eb"/>
+    <text x="595.0" y="138.0" font-size="12" fill="#9aa3b2" text-anchor="middle" font-weight="800">×</text>
+    <text x="462.0" y="174.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="700">is</text>
+    <rect x="470" y="152" width="34" height="34" rx="3" fill="#3657b8"/>
+    <text x="487.0" y="174.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="800">✓</text>
+    <rect x="506" y="152" width="34" height="34" rx="3" fill="#3657b8"/>
+    <text x="523.0" y="174.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="800">✓</text>
+    <rect x="542" y="152" width="34" height="34" rx="3" fill="#3657b8"/>
+    <text x="559.0" y="174.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="800">✓</text>
+    <rect x="578" y="152" width="34" height="34" rx="3" fill="#e5e7eb"/>
+    <text x="595.0" y="174.0" font-size="12" fill="#9aa3b2" text-anchor="middle" font-weight="800">×</text>
+    <text x="462.0" y="210.0" font-size="10.5" fill="#1b2333" text-anchor="end" font-weight="700">red</text>
+    <rect x="470" y="188" width="34" height="34" rx="3" fill="#3657b8"/>
+    <text x="487.0" y="210.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="800">✓</text>
+    <rect x="506" y="188" width="34" height="34" rx="3" fill="#3657b8"/>
+    <text x="523.0" y="210.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="800">✓</text>
+    <rect x="542" y="188" width="34" height="34" rx="3" fill="#3657b8"/>
+    <text x="559.0" y="210.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="800">✓</text>
+    <rect x="578" y="188" width="34" height="34" rx="3" fill="#3657b8"/>
+    <text x="595.0" y="210.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="800">✓</text>
+    <text x="487.0" y="238.0" font-size="10" fill="#1b2333" text-anchor="middle" font-weight="700">The</text>
+    <text x="523.0" y="238.0" font-size="10" fill="#1b2333" text-anchor="middle" font-weight="700">apple</text>
+    <text x="559.0" y="238.0" font-size="10" fill="#1b2333" text-anchor="middle" font-weight="700">is</text>
+    <text x="595.0" y="238.0" font-size="10" fill="#1b2333" text-anchor="middle" font-weight="700">red</text>
+  </svg>
+  <figcaption><b>Figure 9.6</b> · Left: a decoder-only Transformer, as used by GPT-style language models. Right: the causal mask. Each word may attend only to itself and the words before it (blue); future words (grey) are hidden.</figcaption>
+</figure>
+
+<h3>Predicting the next token</h3>
+<p>A language model is trained on one simple task: given the tokens so far, <strong>predict the next one</strong>. The last block's output at each position goes through a final layer and a softmax over the whole vocabulary, and the loss is the log loss of the true next token (Module 5). Every position of every sentence in the training text is a free training example: no human labels are needed. This is called <strong>self-supervised</strong> learning.</p>
+
+<p>To make this fair, a word must not peek at the words it is supposed to predict. A <strong>causal mask</strong> sets the attention scores to future positions to −∞ before the softmax, so their weights become exactly 0.</p>
+
+<table>
+  <tr><th style="width:26%">Model (year)</th><th style="width:22%">Blocks</th><th>Parameters</th></tr>
+  <tr><td>Original Transformer, base (2017)</td><td>6 encoder + 6 decoder</td><td>about 65 million</td></tr>
+  <tr><td>GPT-2 (2019)</td><td>48</td><td>1.5 billion</td></tr>
+  <tr><td>GPT-3 (2020)</td><td>96</td><td>175 billion</td></tr>
+</table>
+
+<p>The original Transformer was built for translation and had two stacks: an <strong>encoder</strong> that reads the source sentence (without mask) and a <strong>decoder</strong> that writes the translation. Encoder-only models such as <strong>BERT</strong> (2018) are used to understand and classify text; decoder-only models such as <strong>GPT</strong> generate it. Since 2017 the block has barely changed; what grew is the number of blocks, the width, and above all the data.</p>
+
+<!-- ================= 9.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.8</div>
+  <h1>Generating text, and attention in code</h1>
+  <div class="time">About 30 minutes · code part optional</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how a model generates text token by token, and what temperature does.</li>
+    <li>Read a self-attention computation written from scratch.</li>
+  </ul>
+</div>
+
+<p>To generate text, a trained model repeats a simple loop: compute the probabilities of the next token, <strong>pick one</strong>, add it to the text, and start again. Always picking the most likely token gives dull, repetitive text. Instead we usually <strong>sample</strong>: draw a token at random according to the probabilities. The <strong>temperature</strong> <var>T</var> controls how adventurous this is: the model's scores are divided by <var>T</var> before the softmax.</p>
+
+<figure>
+  <svg viewBox="0 0 680 230" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <text x="130.0" y="20.0" font-size="12" fill="#1e3a8a" text-anchor="middle" font-weight="800">temperature 0.5</text>
+    <line x1="40" y1="180" x2="220" y2="180" stroke="#1b2333" stroke-width="1.2"/>
+    <line x1="40" y1="133.1" x2="220" y2="133.1" stroke="#e5e7eb"/>
+    <text x="35.0" y="136.6" font-size="9" fill="#5b6577" text-anchor="end">0.25</text>
+    <line x1="40" y1="86.2" x2="220" y2="86.2" stroke="#e5e7eb"/>
+    <text x="35.0" y="89.8" font-size="9" fill="#5b6577" text-anchor="end">0.50</text>
+    <line x1="40" y1="39.4" x2="220" y2="39.4" stroke="#e5e7eb"/>
+    <text x="35.0" y="42.9" font-size="9" fill="#5b6577" text-anchor="end">0.75</text>
+    <rect x="52" y="55.5" width="32" height="124.5" fill="#1e3a8a" fill-opacity="0.9"/>
+    <text x="68.0" y="51.5" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">0.66</text>
+    <text x="68.0" y="194.0" font-size="10" fill="#5b6577" text-anchor="middle">red</text>
+    <rect x="94" y="134.2" width="32" height="45.8" fill="#1e3a8a" fill-opacity="0.75"/>
+    <text x="110.0" y="130.2" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">0.24</text>
+    <text x="110.0" y="194.0" font-size="10" fill="#5b6577" text-anchor="middle">sweet</text>
+    <rect x="136" y="163.1" width="32" height="16.9" fill="#1e3a8a" fill-opacity="0.6000000000000001"/>
+    <text x="152.0" y="159.1" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">0.09</text>
+    <text x="152.0" y="194.0" font-size="10" fill="#5b6577" text-anchor="middle">green</text>
+    <rect x="178" y="179.7" width="32" height="0.8" fill="#1e3a8a" fill-opacity="0.45000000000000007"/>
+    <text x="194.0" y="175.7" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">0.00</text>
+    <text x="194.0" y="194.0" font-size="10" fill="#5b6577" text-anchor="middle">blue</text>
+    <text x="345.0" y="20.0" font-size="12" fill="#0f766e" text-anchor="middle" font-weight="800">temperature 1</text>
+    <line x1="255" y1="180" x2="435" y2="180" stroke="#1b2333" stroke-width="1.2"/>
+    <line x1="255" y1="133.1" x2="435" y2="133.1" stroke="#e5e7eb"/>
+    <line x1="255" y1="86.2" x2="435" y2="86.2" stroke="#e5e7eb"/>
+    <line x1="255" y1="39.4" x2="435" y2="39.4" stroke="#e5e7eb"/>
+    <rect x="267" y="87.4" width="32" height="92.6" fill="#0f766e" fill-opacity="0.9"/>
+    <text x="283.0" y="83.4" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">0.49</text>
+    <text x="283.0" y="194.0" font-size="10" fill="#5b6577" text-anchor="middle">red</text>
+    <rect x="309" y="123.8" width="32" height="56.2" fill="#0f766e" fill-opacity="0.75"/>
+    <text x="325.0" y="119.8" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">0.30</text>
+    <text x="325.0" y="194.0" font-size="10" fill="#5b6577" text-anchor="middle">sweet</text>
+    <rect x="351" y="145.9" width="32" height="34.1" fill="#0f766e" fill-opacity="0.6000000000000001"/>
+    <text x="367.0" y="141.9" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">0.18</text>
+    <text x="367.0" y="194.0" font-size="10" fill="#5b6577" text-anchor="middle">green</text>
+    <rect x="393" y="175.4" width="32" height="4.6" fill="#0f766e" fill-opacity="0.45000000000000007"/>
+    <text x="409.0" y="171.4" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">0.02</text>
+    <text x="409.0" y="194.0" font-size="10" fill="#5b6577" text-anchor="middle">blue</text>
+    <text x="560.0" y="20.0" font-size="12" fill="#ea580c" text-anchor="middle" font-weight="800">temperature 2</text>
+    <line x1="470" y1="180" x2="650" y2="180" stroke="#1b2333" stroke-width="1.2"/>
+    <line x1="470" y1="133.1" x2="650" y2="133.1" stroke="#e5e7eb"/>
+    <line x1="470" y1="86.2" x2="650" y2="86.2" stroke="#e5e7eb"/>
+    <line x1="470" y1="39.4" x2="650" y2="39.4" stroke="#e5e7eb"/>
+    <rect x="482" y="108.1" width="32" height="71.9" fill="#ea580c" fill-opacity="0.9"/>
+    <text x="498.0" y="104.1" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">0.38</text>
+    <text x="498.0" y="194.0" font-size="10" fill="#5b6577" text-anchor="middle">red</text>
+    <rect x="524" y="124.0" width="32" height="56.0" fill="#ea580c" fill-opacity="0.75"/>
+    <text x="540.0" y="120.0" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">0.30</text>
+    <text x="540.0" y="194.0" font-size="10" fill="#5b6577" text-anchor="middle">sweet</text>
+    <rect x="566" y="136.4" width="32" height="43.6" fill="#ea580c" fill-opacity="0.6000000000000001"/>
+    <text x="582.0" y="132.4" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">0.23</text>
+    <text x="582.0" y="194.0" font-size="10" fill="#5b6577" text-anchor="middle">green</text>
+    <rect x="608" y="164.0" width="32" height="16.0" fill="#ea580c" fill-opacity="0.45000000000000007"/>
+    <text x="624.0" y="160.0" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">0.09</text>
+    <text x="624.0" y="194.0" font-size="10" fill="#5b6577" text-anchor="middle">blue</text>
+  </svg>
+  <figcaption><b>Figure 9.7</b> · Next-token probabilities after "The apple is", for scores red 2.0, sweet 1.5, green 1.0, blue −1.0. Low temperature sharpens the choice; high temperature flattens it.</figcaption>
+</figure>
+
+<div class="calc">T = 0.5:  red 0.66   sweet 0.24   green 0.09   blue 0.002   (focused)
+T = 1:    red 0.49   sweet 0.30   green 0.18   blue 0.025
+T = 2:    red 0.38   sweet 0.30   green 0.23   blue 0.086   (creative, riskier)</div>
+
+<h3>Self-attention from scratch</h3>
+<p>This plain Python program computes self-attention for the three words of Lesson 9.4, for every word at once. It follows the three steps: scores, softmax, weighted average.</p>
+
+<pre class="code"><span class="c"># Self-attention for a 3-word sentence, in plain Python.</span>
+import math
+
+words = [&quot;apple&quot;, &quot;fell&quot;, &quot;it&quot;]
+Q = [[0.0, 2.0], [1.0, 0.0], [2.0, 0.5]]   <span class="c"># what each word looks for</span>
+K = [[2.0, 0.0], [0.0, 2.0], [1.0, 0.5]]   <span class="c"># what each word offers</span>
+V = [[1.0, 0.0], [0.0, 1.0], [0.5, 0.5]]   <span class="c"># what each word passes on</span>
+d = len(K[0])
+
+def softmax(xs):
+    exps = [math.exp(x - max(xs)) for x in xs]
+    return [e / sum(exps) for e in exps]
+
+for i, word in enumerate(words):
+    <span class="c"># 1. scores: dot product of my query with every key, scaled</span>
+    scores = [sum(q * k for q, k in zip(Q[i], K[j])) / math.sqrt(d)
+              for j in range(len(words))]
+    <span class="c"># 2. weights: softmax turns scores into percentages</span>
+    w = softmax(scores)
+    <span class="c"># 3. output: weighted average of the values</span>
+    out = [sum(w[j] * V[j][c] for j in range(len(words)))
+           for c in range(d)]
+    pct = &quot;  &quot;.join(f&quot;{words[j]} {w[j]:.0%}&quot; for j in range(len(words)))
+    print(f&quot;{word:&gt;5} attends to: {pct}   output &quot;
+          f&quot;[{out[0]:.2f}, {out[1]:.2f}]&quot;)</pre>
+
+<p>Running it (type <code>python attention_demo.py</code>) prints:</p>
+<pre class="out">apple attends to: apple 5%  fell 85%  it 10%   output [0.10, 0.90]
+ fell attends to: apple 58%  fell 14%  it 28%   output [0.72, 0.28]
+   it attends to: apple 71%  fell 9%  it 21%   output [0.81, 0.19]</pre>
+
+<p>The last line matches your hand calculation. The second line answers the "Try it yourself" question of Lesson 9.4. The file is in the course repository: <code>modules/09-language-and-sequences/attention_demo.py</code>.</p>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 9</div>
+  <h1>Summary</h1>
+</header>
+
+<ul>
+  <li>Text is cut into <strong>tokens</strong> (often sub-words, with byte-pair encoding); each token has an id in the <strong>vocabulary</strong>.</li>
+  <li>An <strong>embedding</strong> is a learned vector per token; similar meanings get close vectors, compared with the <strong>cosine similarity</strong>.</li>
+  <li><strong>RNNs</strong> read one token at a time with a hidden state, but forget long-range information and cannot run in parallel.</li>
+  <li><strong>Attention</strong> compares a query with every key (dot product ÷ √<var>d</var>), turns the scores into weights with softmax, and averages the values.</li>
+  <li><strong>Self-attention</strong> = softmax(<var>QK</var>ᵀ ÷ √<var>d</var>)<var>V</var>, for all words in parallel; <strong>multi-head</strong> attention learns several patterns at once.</li>
+  <li><strong>Positional encodings</strong> give attention a sense of word order.</li>
+  <li>A <strong>Transformer</strong> stacks blocks of attention + feed-forward, with residual connections and layer normalisation. With a <strong>causal mask</strong> it learns to <strong>predict the next token</strong>, and generates text by sampling with a <strong>temperature</strong>.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Attention</dt><dd>A weighted average of values, with weights from how well a query matches each key.</dd>
+  <dt>Byte-pair encoding (BPE)</dt><dd>A tokenisation method that repeatedly merges the most frequent pair of neighbouring pieces.</dd>
+  <dt>Causal mask</dt><dd>Hiding future positions so a word can only attend to itself and earlier words.</dd>
+  <dt>Cosine similarity</dt><dd>Dot product divided by the lengths: 1 = same direction, 0 = unrelated.</dd>
+  <dt>Embedding</dt><dd>A learned vector representing a token (or a sentence, an image…).</dd>
+  <dt>Hidden state</dt><dd>The vector in which an RNN keeps its memory of what it has read.</dd>
+  <dt>Multi-head attention</dt><dd>Several attention layers in parallel, each learning its own pattern.</dd>
+  <dt>Positional encoding</dt><dd>A vector added to each embedding to tell the model the token's position.</dd>
+  <dt>Query, key, value</dt><dd>The three vectors each token produces: what it seeks, what it offers, what it passes on.</dd>
+  <dt>Recurrent neural network (RNN)</dt><dd>A network that processes a sequence step by step, updating a hidden state.</dd>
+  <dt>Residual connection</dt><dd>Adding a layer's input to its output, so information can skip the layer.</dd>
+  <dt>Self-attention</dt><dd>Attention in which every position of a sequence attends to every position of the same sequence.</dd>
+  <dt>Self-supervised learning</dt><dd>Learning from labels hidden in the data itself, such as the next word of a text.</dd>
+  <dt>Temperature</dt><dd>A number dividing the scores before softmax: low = focused, high = varied.</dd>
+  <dt>Token</dt><dd>A piece of text (word, sub-word or character) that the model treats as one unit.</dd>
+  <dt>Transformer</dt><dd>A network made of stacked self-attention and feed-forward blocks.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 9</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>Why do modern systems use sub-word tokens rather than whole words or single letters?</li>
+  <li>Why is an embedding more useful than a token id?</li>
+  <li>Compute the cosine similarity of (3, 4) and (4, 3).</li>
+  <li>Give the two main weaknesses of recurrent networks.</li>
+  <li>In attention, what are the roles of the query, the key and the value?</li>
+  <li>Scores for three words are 2, 0 and 0. What are the attention weights (softmax)?</li>
+  <li>A sentence has 1,000 tokens. How many entries does one self-attention score table have? And for 2,000 tokens?</li>
+  <li>Why does a Transformer need positional encodings?</li>
+  <li>What does the causal mask do, and why is it needed when training a language model?</li>
+  <li>What happens to the generated text when the temperature is very low? Very high?</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li>Whole words give a huge vocabulary and cannot handle unknown words; letters give very long sequences of meaningless pieces. <b>Sub-words</b> keep the vocabulary manageable and can build <b>any word</b>.</li>
+  <li>An id is an arbitrary label. An embedding is a learned vector in which <b>similar meanings are close</b>, so the network can generalise from one word to similar ones.</li>
+  <li>(3×4 + 4×3) ÷ (5 × 5) = 24 ÷ 25 = <b>0.96</b>.</li>
+  <li><b>Short memory</b> (vanishing gradients, one hidden state for everything) and <b>no parallelism</b> (each step waits for the previous one).</li>
+  <li>The <b>query</b> says what a word looks for, the <b>key</b> what a word offers for matching, the <b>value</b> the information passed on when chosen.</li>
+  <li>e² ≈ 7.39; weights = 7.39 ÷ 9.39 ≈ <b>0.79</b>, and 1 ÷ 9.39 ≈ <b>0.11</b> for each of the others.</li>
+  <li>1,000 × 1,000 = <b>1,000,000</b>; for 2,000 tokens <b>4,000,000</b>: four times more.</li>
+  <li>Attention only uses dot products and averages, so without them it would treat a sentence as a <b>bag of words</b> and ignore order.</li>
+  <li>It <b>hides future tokens</b> (weight 0) so that each position can only use earlier words; otherwise the model could simply copy the word it must predict.</li>
+  <li>Very low: almost always the most likely token, so <b>safe but repetitive</b>. Very high: nearly uniform choices, so <b>varied but often nonsense</b>.</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 9.4:</b> scores ÷ √2: apple (1×2 + 0×0) ÷ 1.414 ≈ 1.41; fell 0 ÷ 1.414 = 0; it 1 ÷ 1.414 ≈ 0.71. Softmax: <b>apple ≈ 0.58</b>, fell ≈ 0.14, it ≈ 0.28. "fell" attends most to <b>apple</b>, the thing that fell. Output ≈ (0.72, 0.28).</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 10</div>
+  <p>Stage 4 begins: the hero stage. In Module 10 you will see how a Transformer becomes a <strong>large language model</strong>: pre-training on trillions of tokens, fine-tuning to follow instructions, prompting, and giving a model your own documents with <strong>retrieval-augmented generation</strong> (RAG).</p>
+</div>
+</section>
+
+</body>
+</html>

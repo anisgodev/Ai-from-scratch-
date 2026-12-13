@@ -14,6 +14,7 @@ A university-level course that explains artificial intelligence from the ground 
 | 6 | The Classic ML Toolbox | [dist/Module-06-Classic-ML-Toolbox.pdf](dist/Module-06-Classic-ML-Toolbox.pdf) |
 | 7 | Neural Networks | [dist/Module-07-Neural-Networks.pdf](dist/Module-07-Neural-Networks.pdf) |
 | 8 | Seeing and Hearing | [dist/Module-08-Seeing-and-Hearing.pdf](dist/Module-08-Seeing-and-Hearing.pdf) |
+| 9 | Language and Sequences | [dist/Module-09-Language-and-Sequences.pdf](dist/Module-09-Language-and-Sequences.pdf) |
 
 The full 12-module roadmap is on page 2 of Module 1.
 
@@ -28,7 +29,7 @@ The full 12-module roadmap is on page 2 of Module 1.
 
 Requires Node.js, Playwright with Chromium, the Inter font, and `pdfunite` (poppler-utils).
 
-Modules 2 to 8 have plotted figures computed by a script (`build/gen-module-0N-figures.py`), so their HTML is generated from `module-0N.src.html` first. For example:
+Modules 2 to 9 have plotted figures computed by a script (`build/gen-module-0N-figures.py`), so their HTML is generated from `module-0N.src.html` first. For example:
 
 ```sh
 python3 build/gen-module-02-figures.py modules/02-maths/module-02.src.html modules/02-maths/module-02.html

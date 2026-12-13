@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 9 · Language and Sequences</title>
+<link rel="stylesheet" href="../../assets/course.css">
+<style>.calc { white-space: pre-wrap; }</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 9<br>Language and<br>Sequences</h1>
+  <p class="sub">How machines read: tokens, embeddings, recurrent networks, attention, and the Transformer, the architecture behind every large language model.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    {{COVERART}}
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 5 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>Images are grids of numbers that arrive all at once. Language is different. It is a <strong>sequence</strong>: words come one after another, their <strong>order</strong> changes the meaning ("the dog bit the man" is not "the man bit the dog"), and a word can depend on another one far away ("The apple that my grandmother picked in her garden last autumn <em>was</em> delicious").</p>
+
+  <p>In this module we build, step by step, the tools that solve these problems. At the end you will understand the <strong>Transformer</strong>, published by Google researchers in 2017 in a paper called "Attention Is All You Need". Every large language model you have used, from ChatGPT to Claude, is a Transformer.</p>
+
+  <h3>What you need from earlier modules</h3>
+  <ul>
+    <li>Vectors, the dot product and matrices (Module 2).</li>
+    <li>Softmax (Module 5).</li>
+    <li>Neurons, layers, backpropagation and vanishing gradients (Module 7).</li>
+    <li>The idea of a learned feature and weight sharing (Module 8).</li>
+  </ul>
+
+  <h3>Contents of Module 9</h3>
+  <ul class="toc">
+    <li><span class="n">9.1</span><span>From text to numbers: tokens</span></li>
+    <li><span class="n">9.2</span><span>Embeddings: words as points in space</span></li>
+    <li><span class="n">9.3</span><span>Recurrent networks: reading word by word</span></li>
+    <li><span class="n">9.4</span><span>Attention: looking back at what matters</span></li>
+    <li><span class="n">9.5</span><span>Self-attention in full</span></li>
+    <li><span class="n">9.6</span><span>Where am I? Positional encoding</span></li>
+    <li><span class="n">9.7</span><span>The Transformer</span></li>
+    <li><span class="n">9.8</span><span>Generating text, and attention in code</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 9.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.1</div>
+  <h1>From text to numbers: tokens</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain what a token and a vocabulary are.</li>
+    <li>Explain why modern systems split text into sub-word pieces.</li>
+  </ul>
+</div>
+
+<p>A neural network only understands numbers. The first step is to cut text into small units called <strong>tokens</strong>, and to give each possible token a number, its <strong>id</strong>. The list of all possible tokens is the <strong>vocabulary</strong>.</p>
+
+<p>What should a token be? Whole words seem natural, but there are millions of them (with names, typos, new words like "unpeelable"), and any word missing from the vocabulary cannot be read at all. Single letters solve that, but make sequences very long and each piece almost meaningless. Modern systems take the middle road: <strong>sub-word tokens</strong>. Frequent words get their own token; rare words are built from frequent pieces.</p>
+
+<figure>
+  <svg viewBox="0 0 680 200" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{TOKENS}}
+  </svg>
+  <figcaption><b>Figure 9.1</b> · Tokenisation of a sentence. Common words are single tokens; the rare word "unpeelable" is split into known pieces. Each token is then replaced by its id in the vocabulary (ids here are illustrative).</figcaption>
+</figure>
+
+<p>The most common recipe, <strong>byte-pair encoding</strong> (BPE), starts from single characters and repeatedly merges the pair of neighbours that appears most often in a large text collection: "p" + "e" → "pe", then "pe" + "el" → "peel", and so on, until the vocabulary reaches the desired size. GPT-2 (2019), for example, used a vocabulary of 50,257 tokens. In English, one token is on average about three quarters of a word.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Assuming the model "sees" letters. It sees token ids. That is why language models sometimes struggle to count the letters in a word: "strawberry" may be one or two tokens, and the individual letters are not directly visible to the model.</p>
+</div>
+
+<!-- ================= 9.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.2</div>
+  <h1>Embeddings: words as points in space</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain what an embedding is and why it beats a plain id.</li>
+    <li>Measure the similarity of two embeddings with the cosine similarity.</li>
+  </ul>
+</div>
+
+<p>A token id like 18,342 is just a label: id 18,343 is not "almost the same word". Instead, each token gets a <strong>vector</strong> of numbers, its <strong>embedding</strong>, stored in a big table with one row per token. Real models use vectors of several hundred to several thousand numbers. These numbers are <strong>learned</strong> during training, like any other weights, and end up placing words with similar meanings close to each other.</p>
+
+<figure>
+  <svg viewBox="0 0 680 280" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{EMBED}}
+  </svg>
+  <figcaption><b>Figure 9.2</b> · A toy two-dimensional embedding space (real ones have hundreds of dimensions). Fruits, vehicles and colours form groups. The arrow from "man" to "woman" is almost the same as the arrow from "king" to "queen": directions can carry meaning.</figcaption>
+</figure>
+
+<h3>Measuring similarity</h3>
+<p>To compare two embeddings, we use the angle between them. The <strong>cosine similarity</strong> is the dot product (Module 2) divided by the two lengths. It is 1 when the vectors point the same way, 0 when they are unrelated (at right angles), and −1 when they are opposite.</p>
+
+<div class="formula">cos(a, b) = (a · b) ÷ (|a| × |b|)<span class="note">|a| is the length of a: √(a₁² + a₂² + …)</span></div>
+
+<div class="calc">apple = (0.9, 0.8)   pear = (0.8, 0.9)   car = (−0.6, 0.7)
+
+cos(apple, pear) = (0.9×0.8 + 0.8×0.9) ÷ (1.204 × 1.204)
+                 = 1.44 ÷ 1.45   ≈ 0.99   → very similar
+cos(apple, car)  = (0.9×(−0.6) + 0.8×0.7) ÷ (1.204 × 0.922)
+                 = 0.02 ÷ 1.11   ≈ 0.02   → unrelated</div>
+
+<h3>Where do the numbers come from?</h3>
+<p>The idea is summed up by the linguist John Firth (1957): "You shall know a word by the company it keeps." Words that appear in similar contexts ("I ate a ripe ___") get similar embeddings. In 2013, Tomas Mikolov and colleagues at Google trained such embeddings on billions of words (<strong>word2vec</strong>) and found the famous result: the vector king − man + woman lands closest to queen. In today's language models, the embedding table is simply the first layer of the network, trained together with everything else.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>An embedding turns a token into a <strong>point in a meaning space</strong>. Similar meanings are close together, and directions can encode relations such as gender, tense or "is a fruit". Embeddings are also used on their own, for example to search documents by meaning rather than by exact words (Module 10).</p>
+</div>
+
+<!-- ================= 9.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.3</div>
+  <h1>Recurrent networks: reading word by word</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe how a recurrent network keeps a memory of what it has read.</li>
+    <li>Explain the two weaknesses that led to attention.</li>
+  </ul>
+</div>
+
+<p>How can a network read a sequence of any length? The first successful answer was the <strong>recurrent neural network</strong> (RNN). It reads one token at a time and keeps a <strong>hidden state</strong> <var>h</var>: a vector that summarises everything read so far. At each step it combines the previous state with the new token:</p>
+
+<div class="formula">h<sub>t</sub> = tanh(W · h<sub>t−1</sub> + U · x<sub>t</sub> + b)<span class="note">the same weights W, U, b are used at every step (weight sharing over time)</span></div>
+
+<figure>
+  <svg viewBox="0 0 680 210" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{RNN}}
+  </svg>
+  <figcaption><b>Figure 9.3</b> · An RNN "unrolled" over a sentence. The same cell (same weights) is applied at every step; the hidden state carries the memory from left to right.</figcaption>
+</figure>
+
+<div class="calc">A one-number RNN with W = 0.5, U = 1, b = 0, starting from h0 = 0.
+Inputs x = 1, 0, 1:
+  h1 = tanh(0.5 × 0     + 1) = tanh(1)     ≈ 0.762
+  h2 = tanh(0.5 × 0.762 + 0) = tanh(0.381) ≈ 0.363   (memory fades)
+  h3 = tanh(0.5 × 0.363 + 1) = tanh(1.182) ≈ 0.828</div>
+
+<p>RNNs, and their improved version the <strong>LSTM</strong> (long short-term memory, Sepp Hochreiter and Jürgen Schmidhuber, 1997), powered machine translation and speech recognition in the 2010s. But they have two weaknesses:</p>
+<ul>
+  <li><strong>Short memory.</strong> Everything must squeeze through one hidden state, step after step. Look at <var>h</var><sub>2</sub> above: the first input already fades. Through backpropagation over many steps, slopes are multiplied again and again and <strong>vanish</strong> (Module 7). Information from 50 words back is mostly lost.</li>
+  <li><strong>Slow.</strong> Step 100 needs step 99, which needs step 98… The computation cannot be spread over the thousands of cores of a GPU.</li>
+</ul>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>An RNN reads like someone listening to a long phone message who may only keep one small note, rewriting it after every word. A Transformer reads like someone with the whole printed page in front of them, free to glance back at any word at any moment.</p>
+</div>
+
+<!-- ================= 9.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.4</div>
+  <h1>Attention: looking back at what matters</h1>
+  <div class="time">About 45 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain queries, keys and values.</li>
+    <li>Compute an attention output by hand.</li>
+  </ul>
+</div>
+
+<p>Read this sentence: "The apple fell from the tree because <em>it</em> was ripe." What does "it" refer to? You look back at the other words and decide that "apple" matters most. <strong>Attention</strong> lets a network do the same: when processing one word, it looks at all the words and takes a <strong>weighted average</strong> of their information, with large weights on the relevant ones. The idea was introduced for translation by Dzmitry Bahdanau, Kyunghyun Cho and Yoshua Bengio in 2014.</p>
+
+<h3>Queries, keys and values</h3>
+<p>Each word produces three vectors, a bit like searching a library:</p>
+<ul>
+  <li>a <strong>query</strong> <var>q</var>: what this word is looking for ("I am a pronoun: which noun do I refer to?");</li>
+  <li>a <strong>key</strong> <var>k</var>: what this word offers, used to be found ("I am a noun, a fruit");</li>
+  <li>a <strong>value</strong> <var>v</var>: the information this word passes on if it is chosen.</li>
+</ul>
+<p>The match between a query and a key is their <strong>dot product</strong>: large when they point the same way. Softmax turns the matches into weights that add up to 1, and the output is the weighted average of the values.</p>
+
+<div class="formula">output = Σ softmax(q · k<sub>j</sub> ÷ √d) × v<sub>j</sub><span class="note">d = length of the vectors; dividing by √d keeps the scores in a reasonable range</span></div>
+
+<h3>A worked example</h3>
+<p>Take three words with 2-number vectors. We compute what "it" pays attention to.</p>
+
+<div class="calc">word    key k        value v
+apple   (2, 0)       (1, 0)
+fell    (0, 2)       (0, 1)
+it      (1, 0.5)     (0.5, 0.5)
+Query of "it":  q = (2, 0.5)        d = 2, √d ≈ 1.414
+
+1. Scores q · k ÷ √d:
+   apple: (2×2 + 0.5×0) ÷ 1.414   = 4    ÷ 1.414 ≈ 2.83
+   fell:  (2×0 + 0.5×2) ÷ 1.414   = 1    ÷ 1.414 ≈ 0.71
+   it:    (2×1 + 0.5×0.5) ÷ 1.414 = 2.25 ÷ 1.414 ≈ 1.59
+2. Softmax → weights:  apple 0.71   fell 0.09   it 0.21
+3. Output = 0.71×(1, 0) + 0.09×(0, 1) + 0.21×(0.5, 0.5)
+          ≈ (0.81, 0.19)            → mostly "apple" information</div>
+
+<p>The output for "it" is now mostly made of the information carried by "apple". The word has absorbed its context. In a real network, the queries, keys and values are not chosen by hand: they come from learned weights (next lesson).</p>
+
+<figure>
+  <svg viewBox="0 0 680 290" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{ATTN}}
+  </svg>
+  <figcaption><b>Figure 9.4</b> · Attention weights for a whole sentence (illustrative). Each row is a word looking at the others; darker means more attention. The row for "it" puts most of its weight on "apple".</figcaption>
+</figure>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Repeat the worked example for the word "fell", whose query is <var>q</var> = (1, 0). Which word does it attend to most?</p>
+</div>
+
+<!-- ================= 9.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.5</div>
+  <h1>Self-attention in full</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Write self-attention with matrices.</li>
+    <li>Explain what multiple attention heads add.</li>
+  </ul>
+</div>
+
+<p>In <strong>self-attention</strong>, every word of a sequence attends to every word of the <em>same</em> sequence, all at once. Each word's embedding <var>x</var> is turned into its query, key and value by three learned weight matrices:</p>
+
+<div class="formula">q = W<sub>Q</sub> x     k = W<sub>K</sub> x     v = W<sub>V</sub> x<span class="note">the same three matrices for every word: weight sharing again</span></div>
+
+<p>Stack the embeddings of all <var>n</var> words as the rows of a matrix <var>X</var>. Then the queries, keys and values of all words are the matrices <var>Q</var>, <var>K</var>, <var>V</var>, and the whole layer is one famous line:</p>
+
+<div class="formula">Attention(Q, K, V) = softmax(Q Kᵀ ÷ √d) V<span class="note">Q Kᵀ is an n × n table of scores: every word against every word</span></div>
+
+<p>Because everything is a matrix multiplication, all positions are computed <strong>in parallel</strong>, which suits GPUs perfectly. And any word can reach any other in a single step, however far apart they are: the long-memory problem of RNNs disappears. The price: the score table has <var>n</var> × <var>n</var> entries, so doubling the length of the text multiplies this work by four.</p>
+
+<h3>Several heads</h3>
+<p>One attention pattern cannot capture everything: "it" should look at "apple" to know <em>what</em> it is, but "fell" should look at "tree" to know <em>where from</em>. <strong>Multi-head attention</strong> runs several attention layers side by side (for example 8 or 16 <strong>heads</strong>), each with its own <var>W</var><sub>Q</sub>, <var>W</var><sub>K</sub>, <var>W</var><sub>V</sub>, then joins their outputs. When researchers inspect trained models, they find heads that track grammar, others that link pronouns to nouns, others that look at the previous word.</p>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Self-attention is a <strong>learned, content-based mixing</strong> of information between positions. A convolution (Module 8) mixes a fixed neighbourhood; attention decides, for each word and each sentence, <em>which</em> positions to mix.</p>
+</div>
+
+<!-- ================= 9.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.6</div>
+  <h1>Where am I? Positional encoding</h1>
+  <div class="time">About 20 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain why attention alone ignores word order.</li>
+    <li>Describe how positional encodings fix this.</li>
+  </ul>
+</div>
+
+<p>Look again at the attention formula: it only uses dot products and averages. If we shuffle the words, every word gets exactly the same output as before, just in a different place. On its own, attention treats a sentence as a <strong>bag of words</strong>: "dog bites man" and "man bites dog" would look the same.</p>
+
+<p>The fix is to add to each token's embedding a vector that depends only on its <strong>position</strong>: a <strong>positional encoding</strong>. The original Transformer used waves: number <var>i</var> of the position vector is a sine or cosine of the position, with a different speed (frequency) for each number. Together they give every position a unique pattern, and nearby positions get similar patterns.</p>
+
+<figure>
+  <svg viewBox="0 0 680 230" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{POSENC}}
+  </svg>
+  <figcaption><b>Figure 9.5</b> · Sinusoidal positional encodings for 40 positions (rows) and 32 dimensions (columns). Left columns change fast, right columns slowly, like the hands of a clock: together they give every position its own signature.</figcaption>
+</figure>
+
+<p>Many recent models instead <strong>learn</strong> the position vectors, or rotate the queries and keys by an angle that depends on the position (rotary encodings). The goal is always the same: give attention a sense of order.</p>
+
+<!-- ================= 9.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.7</div>
+  <h1>The Transformer</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Name the parts of a Transformer block and say what each does.</li>
+    <li>Explain the causal mask and next-token prediction.</li>
+  </ul>
+</div>
+
+<p>A <strong>Transformer</strong> is a stack of identical <strong>blocks</strong>. Each block has two parts:</p>
+<ol>
+  <li><strong>Multi-head self-attention</strong>: words exchange information.</li>
+  <li><strong>Feed-forward network</strong>: a small two-layer network (Module 7) applied to each position separately, where each word "thinks" about what it has gathered.</li>
+</ol>
+<p>Around each part are two helpers. A <strong>residual connection</strong> adds the part's input to its output (output = <var>x</var> + part(<var>x</var>)), so information and slopes can flow straight through many blocks without vanishing. <strong>Layer normalisation</strong> rescales each vector to a standard size, which keeps training stable.</p>
+
+<figure>
+  <svg viewBox="0 0 680 320" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{BLOCK}}
+  </svg>
+  <figcaption><b>Figure 9.6</b> · Left: a decoder-only Transformer, as used by GPT-style language models. Right: the causal mask. Each word may attend only to itself and the words before it (blue); future words (grey) are hidden.</figcaption>
+</figure>
+
+<h3>Predicting the next token</h3>
+<p>A language model is trained on one simple task: given the tokens so far, <strong>predict the next one</strong>. The last block's output at each position goes through a final layer and a softmax over the whole vocabulary, and the loss is the log loss of the true next token (Module 5). Every position of every sentence in the training text is a free training example: no human labels are needed. This is called <strong>self-supervised</strong> learning.</p>
+
+<p>To make this fair, a word must not peek at the words it is supposed to predict. A <strong>causal mask</strong> sets the attention scores to future positions to −∞ before the softmax, so their weights become exactly 0.</p>
+
+<table>
+  <tr><th style="width:26%">Model (year)</th><th style="width:22%">Blocks</th><th>Parameters</th></tr>
+  <tr><td>Original Transformer, base (2017)</td><td>6 encoder + 6 decoder</td><td>about 65 million</td></tr>
+  <tr><td>GPT-2 (2019)</td><td>48</td><td>1.5 billion</td></tr>
+  <tr><td>GPT-3 (2020)</td><td>96</td><td>175 billion</td></tr>
+</table>
+
+<p>The original Transformer was built for translation and had two stacks: an <strong>encoder</strong> that reads the source sentence (without mask) and a <strong>decoder</strong> that writes the translation. Encoder-only models such as <strong>BERT</strong> (2018) are used to understand and classify text; decoder-only models such as <strong>GPT</strong> generate it. Since 2017 the block has barely changed; what grew is the number of blocks, the width, and above all the data.</p>
+
+<!-- ================= 9.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 9.8</div>
+  <h1>Generating text, and attention in code</h1>
+  <div class="time">About 30 minutes · code part optional</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how a model generates text token by token, and what temperature does.</li>
+    <li>Read a self-attention computation written from scratch.</li>
+  </ul>
+</div>
+
+<p>To generate text, a trained model repeats a simple loop: compute the probabilities of the next token, <strong>pick one</strong>, add it to the text, and start again. Always picking the most likely token gives dull, repetitive text. Instead we usually <strong>sample</strong>: draw a token at random according to the probabilities. The <strong>temperature</strong> <var>T</var> controls how adventurous this is: the model's scores are divided by <var>T</var> before the softmax.</p>
+
+<figure>
+  <svg viewBox="0 0 680 230" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{TEMP}}
+  </svg>
+  <figcaption><b>Figure 9.7</b> · Next-token probabilities after "The apple is", for scores red 2.0, sweet 1.5, green 1.0, blue −1.0. Low temperature sharpens the choice; high temperature flattens it.</figcaption>
+</figure>
+
+<div class="calc">T = 0.5:  red 0.66   sweet 0.24   green 0.09   blue 0.002   (focused)
+T = 1:    red 0.49   sweet 0.30   green 0.18   blue 0.025
+T = 2:    red 0.38   sweet 0.30   green 0.23   blue 0.086   (creative, riskier)</div>
+
+<h3>Self-attention from scratch</h3>
+<p>This plain Python program computes self-attention for the three words of Lesson 9.4, for every word at once. It follows the three steps: scores, softmax, weighted average.</p>
+
+<pre class="code">{{CODE}}</pre>
+
+<p>Running it (type <code>python attention_demo.py</code>) prints:</p>
+<pre class="out">{{OUTPUT}}</pre>
+
+<p>The last line matches your hand calculation. The second line answers the "Try it yourself" question of Lesson 9.4. The file is in the course repository: <code>modules/09-language-and-sequences/attention_demo.py</code>.</p>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 9</div>
+  <h1>Summary</h1>
+</header>
+
+<ul>
+  <li>Text is cut into <strong>tokens</strong> (often sub-words, with byte-pair encoding); each token has an id in the <strong>vocabulary</strong>.</li>
+  <li>An <strong>embedding</strong> is a learned vector per token; similar meanings get close vectors, compared with the <strong>cosine similarity</strong>.</li>
+  <li><strong>RNNs</strong> read one token at a time with a hidden state, but forget long-range information and cannot run in parallel.</li>
+  <li><strong>Attention</strong> compares a query with every key (dot product ÷ √<var>d</var>), turns the scores into weights with softmax, and averages the values.</li>
+  <li><strong>Self-attention</strong> = softmax(<var>QK</var>ᵀ ÷ √<var>d</var>)<var>V</var>, for all words in parallel; <strong>multi-head</strong> attention learns several patterns at once.</li>
+  <li><strong>Positional encodings</strong> give attention a sense of word order.</li>
+  <li>A <strong>Transformer</strong> stacks blocks of attention + feed-forward, with residual connections and layer normalisation. With a <strong>causal mask</strong> it learns to <strong>predict the next token</strong>, and generates text by sampling with a <strong>temperature</strong>.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Attention</dt><dd>A weighted average of values, with weights from how well a query matches each key.</dd>
+  <dt>Byte-pair encoding (BPE)</dt><dd>A tokenisation method that repeatedly merges the most frequent pair of neighbouring pieces.</dd>
+  <dt>Causal mask</dt><dd>Hiding future positions so a word can only attend to itself and earlier words.</dd>
+  <dt>Cosine similarity</dt><dd>Dot product divided by the lengths: 1 = same direction, 0 = unrelated.</dd>
+  <dt>Embedding</dt><dd>A learned vector representing a token (or a sentence, an image…).</dd>
+  <dt>Hidden state</dt><dd>The vector in which an RNN keeps its memory of what it has read.</dd>
+  <dt>Multi-head attention</dt><dd>Several attention layers in parallel, each learning its own pattern.</dd>
+  <dt>Positional encoding</dt><dd>A vector added to each embedding to tell the model the token's position.</dd>
+  <dt>Query, key, value</dt><dd>The three vectors each token produces: what it seeks, what it offers, what it passes on.</dd>
+  <dt>Recurrent neural network (RNN)</dt><dd>A network that processes a sequence step by step, updating a hidden state.</dd>
+  <dt>Residual connection</dt><dd>Adding a layer's input to its output, so information can skip the layer.</dd>
+  <dt>Self-attention</dt><dd>Attention in which every position of a sequence attends to every position of the same sequence.</dd>
+  <dt>Self-supervised learning</dt><dd>Learning from labels hidden in the data itself, such as the next word of a text.</dd>
+  <dt>Temperature</dt><dd>A number dividing the scores before softmax: low = focused, high = varied.</dd>
+  <dt>Token</dt><dd>A piece of text (word, sub-word or character) that the model treats as one unit.</dd>
+  <dt>Transformer</dt><dd>A network made of stacked self-attention and feed-forward blocks.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 9</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>Why do modern systems use sub-word tokens rather than whole words or single letters?</li>
+  <li>Why is an embedding more useful than a token id?</li>
+  <li>Compute the cosine similarity of (3, 4) and (4, 3).</li>
+  <li>Give the two main weaknesses of recurrent networks.</li>
+  <li>In attention, what are the roles of the query, the key and the value?</li>
+  <li>Scores for three words are 2, 0 and 0. What are the attention weights (softmax)?</li>
+  <li>A sentence has 1,000 tokens. How many entries does one self-attention score table have? And for 2,000 tokens?</li>
+  <li>Why does a Transformer need positional encodings?</li>
+  <li>What does the causal mask do, and why is it needed when training a language model?</li>
+  <li>What happens to the generated text when the temperature is very low? Very high?</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li>Whole words give a huge vocabulary and cannot handle unknown words; letters give very long sequences of meaningless pieces. <b>Sub-words</b> keep the vocabulary manageable and can build <b>any word</b>.</li>
+  <li>An id is an arbitrary label. An embedding is a learned vector in which <b>similar meanings are close</b>, so the network can generalise from one word to similar ones.</li>
+  <li>(3×4 + 4×3) ÷ (5 × 5) = 24 ÷ 25 = <b>0.96</b>.</li>
+  <li><b>Short memory</b> (vanishing gradients, one hidden state for everything) and <b>no parallelism</b> (each step waits for the previous one).</li>
+  <li>The <b>query</b> says what a word looks for, the <b>key</b> what a word offers for matching, the <b>value</b> the information passed on when chosen.</li>
+  <li>e² ≈ 7.39; weights = 7.39 ÷ 9.39 ≈ <b>0.79</b>, and 1 ÷ 9.39 ≈ <b>0.11</b> for each of the others.</li>
+  <li>1,000 × 1,000 = <b>1,000,000</b>; for 2,000 tokens <b>4,000,000</b>: four times more.</li>
+  <li>Attention only uses dot products and averages, so without them it would treat a sentence as a <b>bag of words</b> and ignore order.</li>
+  <li>It <b>hides future tokens</b> (weight 0) so that each position can only use earlier words; otherwise the model could simply copy the word it must predict.</li>
+  <li>Very low: almost always the most likely token, so <b>safe but repetitive</b>. Very high: nearly uniform choices, so <b>varied but often nonsense</b>.</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 9.4:</b> scores ÷ √2: apple (1×2 + 0×0) ÷ 1.414 ≈ 1.41; fell 0 ÷ 1.414 = 0; it 1 ÷ 1.414 ≈ 0.71. Softmax: <b>apple ≈ 0.58</b>, fell ≈ 0.14, it ≈ 0.28. "fell" attends most to <b>apple</b>, the thing that fell. Output ≈ (0.72, 0.28).</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 10</div>
+  <p>Stage 4 begins: the hero stage. In Module 10 you will see how a Transformer becomes a <strong>large language model</strong>: pre-training on trillions of tokens, fine-tuning to follow instructions, prompting, and giving a model your own documents with <strong>retrieval-augmented generation</strong> (RAG).</p>
+</div>
+</section>
+
+</body>
+</html>
