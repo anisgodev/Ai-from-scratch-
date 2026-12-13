@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 10 · Large Language Models</title>
+<link rel="stylesheet" href="../../assets/course.css">
+<style>.calc { white-space: pre-wrap; }</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 10<br>Large Language<br>Models</h1>
+  <p class="sub">How a next-token predictor becomes a helpful assistant: pre-training at scale, fine-tuning and human feedback, prompting, and connecting a model to your own documents.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    {{COVERART}}
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 5 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>Welcome to Stage 4, the hero stage. In Module 9 you built the Transformer and saw that it can be trained to <strong>predict the next token</strong>. A <strong>large language model</strong> (LLM) is exactly that, scaled up enormously and then carefully shaped into a helpful assistant. Nothing in this module needs new mathematics: it is about how the pieces you already know are put together, and how to use the result well.</p>
+
+  <p>We will also give our fruit company its own assistant, able to answer questions from the company's documents, and see why that needs more than a clever prompt.</p>
+
+  <h3>What you need from earlier modules</h3>
+  <ul>
+    <li>Tokens, embeddings, cosine similarity, the Transformer and temperature (Module 9).</li>
+    <li>Loss, gradient descent, learning rate (Module 5); overfitting (Modules 3 and 6).</li>
+    <li>Matrices and the size of a weight matrix (Modules 2 and 7).</li>
+  </ul>
+
+  <h3>Contents of Module 10</h3>
+  <ul class="toc">
+    <li><span class="n">10.1</span><span>What a large language model is</span></li>
+    <li><span class="n">10.2</span><span>Pre-training: reading the internet</span></li>
+    <li><span class="n">10.3</span><span>From predictor to assistant</span></li>
+    <li><span class="n">10.4</span><span>Fine-tuning on a budget: LoRA</span></li>
+    <li><span class="n">10.5</span><span>Prompting: talking to a model</span></li>
+    <li><span class="n">10.6</span><span>Limits: hallucinations and context</span></li>
+    <li><span class="n">10.7</span><span>Retrieval-augmented generation (RAG)</span></li>
+    <li><span class="n">10.8</span><span>RAG in code</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 10.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.1</div>
+  <h1>What a large language model is</h1>
+  <div class="time">About 20 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Define a large language model in one sentence.</li>
+    <li>Name the three training stages of a modern assistant.</li>
+  </ul>
+</div>
+
+<p>A <strong>large language model</strong> is a decoder-only Transformer (Module 9) with billions of parameters, trained to predict the next token on a huge amount of text. "Large" refers both to the model (from a few billion to hundreds of billions of parameters) and to the data (trillions of tokens).</p>
+
+<p>Predicting the next token sounds modest. But to predict well the next word of a chemistry textbook, a legal contract or a Python program, a model must pick up grammar, facts, reasoning patterns and coding conventions. Next-token prediction turns out to be a remarkably rich training task.</p>
+
+<p>Turning such a model into a useful assistant happens in three stages:</p>
+
+<figure>
+  <svg viewBox="0 0 680 200" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{PIPE}}
+  </svg>
+  <figcaption><b>Figure 10.1</b> · The three training stages of a modern assistant. Pre-training gives knowledge and skills; instruction tuning teaches the format of a helpful answer; human feedback refines which answers are preferred.</figcaption>
+</figure>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>Pre-training is like a student who has read an entire library but never had a conversation. Instruction tuning is a course in how to answer questions clearly. Human feedback is a mentor who reads the student's answers and says which ones are better.</p>
+</div>
+
+<!-- ================= 10.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.2</div>
+  <h1>Pre-training: reading the internet</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe the data and the cost of pre-training.</li>
+    <li>Explain what scaling laws say, and estimate training compute.</li>
+  </ul>
+</div>
+
+<p><strong>Pre-training</strong> is the long, expensive first stage. The model starts from random weights and reads a huge collection of text: web pages, books, encyclopaedias, scientific articles and source code. Before training, this data is <strong>cleaned</strong>: duplicates removed, low-quality and harmful pages filtered out, personal data reduced. As Module 3 taught, the quality of the data shapes the quality of the model.</p>
+
+<p>The training itself is the loop you know: take a batch of text, predict every next token, compute the log loss, backpropagate, take an Adam step. Only the scale is different: thousands of GPUs working together for weeks or months.</p>
+
+<h3>Scaling laws</h3>
+<p>In 2020, researchers at OpenAI (Jared Kaplan and colleagues) measured how the loss changes with model size, data size and compute. They found smooth <strong>scaling laws</strong>: the loss falls steadily, following a <em>power law</em>, as each of the three grows, over many orders of magnitude. On a log-log plot, these are almost straight lines. This predictability is why companies dared to train ever larger models.</p>
+
+<figure>
+  <svg viewBox="0 0 680 260" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{SCALE}}
+  </svg>
+  <figcaption><b>Figure 10.2</b> · Scaling laws (illustrative). Each grey curve is one model size trained for longer and longer. Small models flatten out early; the best loss at each compute budget (orange) falls along a smooth, predictable curve.</figcaption>
+</figure>
+
+<p>In 2022, DeepMind's <strong>Chinchilla</strong> study (Jordan Hoffmann and colleagues) refined the recipe: for a fixed compute budget, model size and data should grow together, with roughly <strong>20 training tokens per parameter</strong>. Many earlier models had been too big for the amount of data they saw.</p>
+
+<h3>How much compute?</h3>
+<p>A useful rule of thumb: training costs about <strong>6 floating-point operations</strong> (multiplications or additions) per parameter per training token: 2 for the forward pass and 4 for the backward pass.</p>
+
+<div class="formula">training compute ≈ 6 × N × D<span class="note">N = number of parameters, D = number of training tokens</span></div>
+
+<div class="calc">Chinchilla: N = 70 billion parameters, D = 1.4 trillion tokens
+  compute ≈ 6 × 70×10⁹ × 1.4×10¹²  ≈ 5.9 × 10²³ operations
+
+On 1,000 GPUs, each doing about 4 × 10¹⁴ useful operations
+per second (a realistic share of their peak speed):
+  time ≈ 5.9×10²³ ÷ (1,000 × 4×10¹⁴) ≈ 1.5 million seconds
+       ≈ 17 days</div>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Pre-training gives the model its <strong>knowledge and skills</strong>, but also its <strong>knowledge cutoff</strong>: it knows nothing that happened after its training data was collected. Everything later in this module adds behaviour or information on top of this base.</p>
+</div>
+
+<!-- ================= 10.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.3</div>
+  <h1>From predictor to assistant</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain supervised instruction tuning.</li>
+    <li>Describe reinforcement learning from human feedback (RLHF) and its alternatives.</li>
+  </ul>
+</div>
+
+<p>A pre-trained model only continues text. Ask it "What is the capital of Belgium?" and it may continue with "What is the capital of France? What is…", because lists of quiz questions are common on the web. It needs to learn the <em>role</em> of an assistant.</p>
+
+<h3>Stage 2: instruction tuning</h3>
+<p>We collect tens of thousands of examples of good conversations: an instruction and a high-quality answer, written or checked by people. Training continues on these examples with the same next-token loss, but only on the answer tokens. This is <strong>supervised fine-tuning</strong> (SFT). The model learns the format: answer the question, follow the instruction, stop when done.</p>
+
+<h3>Stage 3: learning from human preferences</h3>
+<p>It is much easier for people to say which of two answers is better than to write a perfect one. <strong>Reinforcement learning from human feedback</strong> (RLHF) uses this:</p>
+<ol>
+  <li>The model writes several answers to the same prompt.</li>
+  <li>People rank them ("answer B is more helpful and more honest than A").</li>
+  <li>A <strong>reward model</strong>, itself a neural network, is trained to predict these preferences as a score.</li>
+  <li>The language model is trained to produce answers with a high reward, while staying close to its earlier self so it does not drift into strange text. This step uses reinforcement learning (Module 11).</li>
+</ol>
+
+<figure>
+  <svg viewBox="0 0 680 230" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{RLHF}}
+  </svg>
+  <figcaption><b>Figure 10.3</b> · Reinforcement learning from human feedback. Human rankings train a reward model; the reward model then scores the language model's answers, and the language model is updated to earn higher scores.</figcaption>
+</figure>
+
+<p>In OpenAI's InstructGPT study (2022), people preferred the answers of a 1.3-billion-parameter model trained this way over those of the 175-billion-parameter GPT-3 it started from: alignment can matter more than size. Variants are now common. <strong>Direct preference optimisation</strong> (DPO, 2023) learns from the same comparisons without a separate reward model. Anthropic's <strong>Constitutional AI</strong> (2022) lets an AI model, guided by a written list of principles, provide much of the feedback itself.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Thinking fine-tuning adds a lot of new knowledge. Stages 2 and 3 mostly shape <strong>behaviour</strong>: tone, format, helpfulness, refusing harmful requests. Facts come mainly from pre-training. To give a model new facts, retrieval (Lesson 10.7) is usually the better tool.</p>
+</div>
+
+<!-- ================= 10.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.4</div>
+  <h1>Fine-tuning on a budget: LoRA</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain why full fine-tuning is expensive.</li>
+    <li>Compute how many parameters LoRA trains.</li>
+  </ul>
+</div>
+
+<p>Suppose our fruit company wants a model that writes product descriptions in its own style. Fine-tuning all the weights of a 7-billion-parameter model means storing and updating 7 billion numbers, plus Adam's extra memory for each of them, and keeping a full copy of the model for every task.</p>
+
+<p><strong>LoRA</strong> (low-rank adaptation, Edward Hu and colleagues at Microsoft, 2021) freezes the original weights and learns only a small <em>correction</em>. For a weight matrix <var>W</var> of size <var>d</var> × <var>d</var>, the correction is the product of two thin matrices: <var>B</var> (<var>d</var> × <var>r</var>) times <var>A</var> (<var>r</var> × <var>d</var>), with a small <strong>rank</strong> <var>r</var> such as 8.</p>
+
+<div class="formula">W′ = W + B × A<span class="note">W frozen; only A and B are trained</span></div>
+
+<figure>
+  <svg viewBox="0 0 680 216" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{LORA}}
+  </svg>
+  <figcaption><b>Figure 10.4</b> · LoRA. Instead of changing the big frozen matrix W, we learn two thin matrices B and A whose product has the same size as W.</figcaption>
+</figure>
+
+<div class="calc">One weight matrix with d = 4,096:
+  full fine-tuning:  4,096 × 4,096       = 16,777,216 trainable numbers
+  LoRA with r = 8:   4,096×8 + 8×4,096   =     65,536 trainable numbers
+  65,536 ÷ 16,777,216 ≈ 0.4%  → about 256 times fewer</div>
+
+<p>The small matrices can be trained on a single GPU and stored as a file of a few megabytes, and one base model can serve many tasks by switching corrections. A small change of a big model is usually enough to adapt its behaviour, which is why such a "low-rank" correction works so well.</p>
+
+<!-- ================= 10.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.5</div>
+  <h1>Prompting: talking to a model</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Write zero-shot, few-shot and step-by-step prompts.</li>
+    <li>Structure a clear prompt with role, context, task and format.</li>
+  </ul>
+</div>
+
+<p>The text we give a model is its <strong>prompt</strong>. Since the model's only job is to continue text well, the prompt shapes everything. In 2020, the GPT-3 paper showed that a large model can learn a new task from a few examples placed in the prompt, without changing any weight: <strong>in-context learning</strong>.</p>
+
+<table>
+  <tr><th style="width:20%">Technique</th><th style="width:44%">Example</th><th>When to use</th></tr>
+  <tr><td><b>Zero-shot</b></td><td>"Classify this review as positive or negative: 'The oranges were dry.'"</td><td>Simple, common tasks.</td></tr>
+  <tr><td><b>Few-shot</b></td><td>"'Sweet and juicy!' → positive. 'Arrived bruised.' → negative. 'The oranges were dry.' →"</td><td>A precise format or an unusual task: show, don't only tell.</td></tr>
+  <tr><td><b>Step by step</b></td><td>"A crate holds 24 apples; 3 crates lose 5 apples each. How many remain? Think step by step."</td><td>Maths and multi-step reasoning: the model writes its working before the answer (chain of thought).</td></tr>
+</table>
+
+<p>Asking for the reasoning first helps because the model produces one token at a time: the intermediate steps it writes become part of the text it then continues, like working on paper. Many recent models are trained to do this by themselves before answering.</p>
+
+<h3>Anatomy of a good prompt</h3>
+
+<figure>
+  <svg viewBox="0 0 680 230" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{PROMPT}}
+  </svg>
+  <figcaption><b>Figure 10.5</b> · A clear prompt has four parts: who the model is for this task, the context it needs, the precise task, and the format of the answer.</figcaption>
+</figure>
+
+<p>Applications usually split the prompt into a <strong>system prompt</strong>, written once by the developer (role, rules, tone), and the <strong>user messages</strong> of the conversation. The model sees all of them as one long sequence of tokens.</p>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Solve the crate problem of the table yourself, step by step. Then rewrite this vague prompt using the four parts of Figure 10.5: "Write something about our apples."</p>
+</div>
+
+<!-- ================= 10.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.6</div>
+  <h1>Limits: hallucinations and context</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain why language models sometimes state false things confidently.</li>
+    <li>Describe the context window and the knowledge cutoff.</li>
+  </ul>
+</div>
+
+<p>An LLM is trained to produce <strong>plausible</strong> continuations. Usually the most plausible answer is also the true one, but not always. When the model lacks the information, it can produce a fluent, confident and wrong answer: a <strong>hallucination</strong>, such as an invented book reference or a made-up company policy. Training with human feedback reduces this, for example by rewarding "I don't know", but does not remove it.</p>
+
+<table>
+  <tr><th style="width:24%">Limit</th><th style="width:42%">What it means</th><th>What helps</th></tr>
+  <tr><td><b>Hallucination</b></td><td>Confident statements that are false.</td><td>Give sources (RAG), ask for citations, check important facts.</td></tr>
+  <tr><td><b>Knowledge cutoff</b></td><td>Nothing after the training data was collected.</td><td>Provide recent documents or a search tool.</td></tr>
+  <tr><td><b>Context window</b></td><td>A maximum number of tokens the model can read at once (prompt plus answer).</td><td>Select the relevant parts (RAG), summarise.</td></tr>
+  <tr><td><b>Cost and speed</b></td><td>Every token in and out costs computation; long prompts are slower and more expensive.</td><td>Short, focused prompts; smaller models for simple tasks.</td></tr>
+  <tr><td><b>Private knowledge</b></td><td>The model never saw your company's internal documents.</td><td>RAG, or fine-tuning for style and format.</td></tr>
+</table>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Treat an LLM like a brilliant, well-read colleague who never says "I'm not sure" unless trained to. For anything important, give it the facts it needs and <strong>verify</strong> what comes back. Module 12 returns to the responsible use of AI.</p>
+</div>
+
+<!-- ================= 10.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.7</div>
+  <h1>Retrieval-augmented generation (RAG)</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe the steps of a RAG system.</li>
+    <li>Explain why RAG reduces hallucinations and handles private, recent data.</li>
+  </ul>
+</div>
+
+<p>Our fruit company wants an assistant that answers staff questions using its own handbook. The model has never seen the handbook, and the handbook is too long to paste into every prompt. <strong>Retrieval-augmented generation</strong> (RAG, Patrick Lewis and colleagues, 2020) solves this by looking up the relevant passages first, then giving them to the model.</p>
+
+<figure>
+  <svg viewBox="0 0 680 260" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{RAG}}
+  </svg>
+  <figcaption><b>Figure 10.6</b> · A RAG system. Once, in advance (top): documents are cut into chunks and embedded. For every question (bottom): embed the question, find the closest chunks, and add them to the prompt.</figcaption>
+</figure>
+
+<ol>
+  <li><strong>Chunk:</strong> cut the documents into passages of a few hundred tokens.</li>
+  <li><strong>Embed:</strong> turn each chunk into an embedding vector (Module 9) and store them in a <strong>vector database</strong>.</li>
+  <li><strong>Retrieve:</strong> embed the user's question the same way and find the chunks with the highest cosine similarity.</li>
+  <li><strong>Augment and generate:</strong> put those chunks in the prompt with an instruction such as "answer using only these documents, and cite them".</li>
+</ol>
+
+<h3>A worked example</h3>
+<p>Question: "At what temperature should we store oranges?" Four handbook sentences are compared with it (the scores come from the program of Lesson 10.8):</p>
+
+<div class="calc">0.41  Oranges must not be stored below 5 degrees or the peel ...
+0.19  Apples are stored at 1 to 4 degrees and keep for several ...
+0.00  Our sorting machine rejects fruit lighter than 100 grams.
+0.00  Customers can return damaged fruit within 7 days ...
+→ The first sentence is added to the prompt; the model answers
+  "Not below 5 °C", and can point to its source.</div>
+
+<p>RAG lets the model answer from <strong>up-to-date</strong> and <strong>private</strong> information without any retraining: update the documents, and the answers change. Because the answer is grounded in retrieved text that can be shown to the user, it is also easier to check. Its weak point is retrieval itself: if the right passage is not found, the model cannot use it.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Retrieving by exact words only. "Store" and "keep cold" mean almost the same, but share no word. Real RAG systems use learned embeddings that capture meaning, often combined with keyword search, so both kinds of match are found.</p>
+</div>
+
+<!-- ================= 10.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.8</div>
+  <h1>RAG in code</h1>
+  <div class="time">About 25 minutes · optional, for curious readers</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Read the retrieval half of a RAG system written from scratch.</li>
+    <li>Say what a production system would replace.</li>
+  </ul>
+</div>
+
+<p>This plain Python program does steps 2 to 4 of Lesson 10.7 for our four handbook sentences. To stay short, its "embedding" is crude: it counts words, after removing very common ones and keeping only the first five letters of each word, so that "store" and "stored" match. It stops just before calling a language model and prints the prompt it would send.</p>
+
+<pre class="code">{{CODE}}</pre>
+
+<p>Running it (type <code>python rag_demo.py</code>) prints:</p>
+<pre class="out">{{OUTPUT}}</pre>
+
+<p>A production system keeps the same three steps but replaces each part: a learned embedding model instead of word counts, a vector database instead of a Python list, the top few chunks instead of one, and a call to a language model at the end. The file is in the course repository: <code>modules/10-large-language-models/rag_demo.py</code>.</p>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 10</div>
+  <h1>Summary</h1>
+</header>
+
+<ul>
+  <li>An <strong>LLM</strong> is a large decoder-only Transformer trained to predict the next token on trillions of tokens.</li>
+  <li><strong>Pre-training</strong> gives knowledge and skills. Loss falls predictably with size, data and compute (<strong>scaling laws</strong>); training compute ≈ 6 × <var>N</var> × <var>D</var>; about 20 tokens per parameter is compute-efficient.</li>
+  <li><strong>Instruction tuning</strong> (SFT) teaches the assistant format; <strong>RLHF</strong> (or DPO) uses human preferences, through a reward model, to make answers more helpful and honest.</li>
+  <li><strong>LoRA</strong> fine-tunes cheaply by learning a low-rank correction <var>B</var> × <var>A</var> to frozen weights.</li>
+  <li><strong>Prompting</strong>: zero-shot, few-shot (in-context learning), step-by-step reasoning; give role, context, task and format.</li>
+  <li>LLMs can <strong>hallucinate</strong>, have a <strong>knowledge cutoff</strong> and a limited <strong>context window</strong>.</li>
+  <li><strong>RAG</strong> retrieves relevant chunks by embedding similarity and adds them to the prompt: grounded, up-to-date answers from private documents.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Chain of thought</dt><dd>Prompting (or training) a model to write intermediate reasoning steps before its answer.</dd>
+  <dt>Chunk</dt><dd>A passage of a document, stored and retrieved as one unit in RAG.</dd>
+  <dt>Context window</dt><dd>The maximum number of tokens a model can process at once.</dd>
+  <dt>Few-shot prompting</dt><dd>Putting a few solved examples in the prompt.</dd>
+  <dt>Hallucination</dt><dd>A fluent, confident but false statement produced by a model.</dd>
+  <dt>In-context learning</dt><dd>Learning a task from examples in the prompt, without changing weights.</dd>
+  <dt>Instruction tuning (SFT)</dt><dd>Fine-tuning on examples of instructions and good answers.</dd>
+  <dt>Knowledge cutoff</dt><dd>The date after which a model's training data contains nothing.</dd>
+  <dt>Large language model (LLM)</dt><dd>A very large Transformer trained to predict the next token.</dd>
+  <dt>LoRA</dt><dd>Low-rank adaptation: fine-tuning by training two small matrices added to frozen weights.</dd>
+  <dt>Pre-training</dt><dd>The first, largest training stage, on a huge general text collection.</dd>
+  <dt>Prompt</dt><dd>The input text given to a language model.</dd>
+  <dt>RAG</dt><dd>Retrieval-augmented generation: retrieving relevant documents and adding them to the prompt.</dd>
+  <dt>Reward model</dt><dd>A network trained to score answers the way people would rank them.</dd>
+  <dt>RLHF</dt><dd>Reinforcement learning from human feedback.</dd>
+  <dt>Scaling laws</dt><dd>Regular, predictable relations between loss and model size, data and compute.</dd>
+  <dt>System prompt</dt><dd>Instructions from the application developer, placed before the conversation.</dd>
+  <dt>Vector database</dt><dd>A store of embeddings that can quickly find the vectors closest to a query.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 10</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>What are the three training stages of a modern assistant, and what does each one give?</li>
+  <li>Estimate the training compute of a model with 1 billion parameters trained on 20 billion tokens.</li>
+  <li>According to the Chinchilla rule of thumb, how many tokens suit a 7-billion-parameter model?</li>
+  <li>Why is it useful to train a reward model rather than asking people to score every answer during training?</li>
+  <li>A matrix is 2,048 × 2,048. How many numbers does LoRA with rank 4 train for it?</li>
+  <li>What is the difference between zero-shot and few-shot prompting?</li>
+  <li>Why does asking a model to "think step by step" often improve its answers to maths problems?</li>
+  <li>Give two reasons why a language model may answer a question about your company incorrectly.</li>
+  <li>List the four steps of a RAG system.</li>
+  <li>Your company's prices change every week. Is fine-tuning or RAG the better way to keep an assistant up to date? Why?</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li><b>Pre-training</b> (knowledge and skills), <b>instruction tuning</b> (the assistant format), <b>human feedback</b> such as RLHF (preferred, more helpful and honest answers).</li>
+  <li>6 × 10⁹ × 2×10¹⁰ = <b>1.2 × 10²⁰</b> operations.</li>
+  <li>About 20 × 7 billion = <b>140 billion</b> tokens.</li>
+  <li>Training needs <b>millions</b> of scores; people can only rank a limited number of answers. The reward model <b>generalises</b> their preferences to every new answer, automatically.</li>
+  <li>2,048 × 4 + 4 × 2,048 = <b>16,384</b> (instead of 4,194,304).</li>
+  <li>Zero-shot gives only the <b>instruction</b>; few-shot adds a few <b>solved examples</b> in the prompt.</li>
+  <li>The model writes one token at a time; the <b>intermediate steps</b> it writes become context for the next tokens, like working on paper.</li>
+  <li>It never saw your <b>private documents</b>; its knowledge stops at its <b>cutoff</b>; it may <b>hallucinate</b> a plausible answer.</li>
+  <li><b>Chunk</b> the documents, <b>embed</b> them, <b>retrieve</b> the closest chunks for the question, <b>augment</b> the prompt and generate.</li>
+  <li><b>RAG</b>: just update the documents, no retraining needed, and answers can cite the current price list. Fine-tuning is slow to redo and poor at storing exact facts.</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 10.5:</b> 3 crates × 24 = 72 apples; 3 × 5 = 15 lost; 72 − 15 = <b>57</b> apples. A better prompt, for example: "You are the marketing writer of a family fruit farm (<b>role</b>). Our Jonagold apples are picked by hand in Belgium and sold at local markets (<b>context</b>). Write a product description for our website (<b>task</b>). Use three short sentences and a friendly tone, with no prices (<b>format</b>)."</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 11</div>
+  <p>Agents and reinforcement learning. In Module 11 you will see how a machine learns from <strong>rewards</strong> rather than labels, from a robot learning to walk to the RLHF step of this module, and how language models become <strong>agents</strong> that use tools, plan and act.</p>
+</div>
+</section>
+
+</body>
+</html>

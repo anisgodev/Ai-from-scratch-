@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 10 · Large Language Models</title>
+<link rel="stylesheet" href="../../assets/course.css">
+<style>.calc { white-space: pre-wrap; }</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 10<br>Large Language<br>Models</h1>
+  <p class="sub">How a next-token predictor becomes a helpful assistant: pre-training at scale, fine-tuning and human feedback, prompting, and connecting a model to your own documents.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    <rect x="40" y="40" width="240" height="56" rx="16" fill="#ffffff" fill-opacity="0.92"/>
+    <path d="M70,96 L62,114 L92,96 Z" fill="#ffffff" fill-opacity="0.92"/>
+    <text x="60.0" y="63.0" font-size="13" fill="#1e3a8a" text-anchor="start" font-weight="700">How should we</text>
+    <text x="60.0" y="82.0" font-size="13" fill="#1e3a8a" text-anchor="start" font-weight="700">store oranges?</text>
+    <rect x="120" y="130" width="250" height="78" rx="16" fill="#fb923c"/>
+    <path d="M330,208 L344,226 L312,208 Z" fill="#fb923c"/>
+    <text x="140.0" y="155.0" font-size="13" fill="#ffffff" text-anchor="start" font-weight="700">Not below 5 °C, or the</text>
+    <text x="140.0" y="174.0" font-size="13" fill="#ffffff" text-anchor="start" font-weight="700">peel gets damaged.</text>
+    <text x="140.0" y="195.0" font-size="10.5" fill="#ffffff" text-anchor="start">Source: handbook, p. 4</text>
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 5 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>Welcome to Stage 4, the hero stage. In Module 9 you built the Transformer and saw that it can be trained to <strong>predict the next token</strong>. A <strong>large language model</strong> (LLM) is exactly that, scaled up enormously and then carefully shaped into a helpful assistant. Nothing in this module needs new mathematics: it is about how the pieces you already know are put together, and how to use the result well.</p>
+
+  <p>We will also give our fruit company its own assistant, able to answer questions from the company's documents, and see why that needs more than a clever prompt.</p>
+
+  <h3>What you need from earlier modules</h3>
+  <ul>
+    <li>Tokens, embeddings, cosine similarity, the Transformer and temperature (Module 9).</li>
+    <li>Loss, gradient descent, learning rate (Module 5); overfitting (Modules 3 and 6).</li>
+    <li>Matrices and the size of a weight matrix (Modules 2 and 7).</li>
+  </ul>
+
+  <h3>Contents of Module 10</h3>
+  <ul class="toc">
+    <li><span class="n">10.1</span><span>What a large language model is</span></li>
+    <li><span class="n">10.2</span><span>Pre-training: reading the internet</span></li>
+    <li><span class="n">10.3</span><span>From predictor to assistant</span></li>
+    <li><span class="n">10.4</span><span>Fine-tuning on a budget: LoRA</span></li>
+    <li><span class="n">10.5</span><span>Prompting: talking to a model</span></li>
+    <li><span class="n">10.6</span><span>Limits: hallucinations and context</span></li>
+    <li><span class="n">10.7</span><span>Retrieval-augmented generation (RAG)</span></li>
+    <li><span class="n">10.8</span><span>RAG in code</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 10.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.1</div>
+  <h1>What a large language model is</h1>
+  <div class="time">About 20 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Define a large language model in one sentence.</li>
+    <li>Name the three training stages of a modern assistant.</li>
+  </ul>
+</div>
+
+<p>A <strong>large language model</strong> is a decoder-only Transformer (Module 9) with billions of parameters, trained to predict the next token on a huge amount of text. "Large" refers both to the model (from a few billion to hundreds of billions of parameters) and to the data (trillions of tokens).</p>
+
+<p>Predicting the next token sounds modest. But to predict well the next word of a chemistry textbook, a legal contract or a Python program, a model must pick up grammar, facts, reasoning patterns and coding conventions. Next-token prediction turns out to be a remarkably rich training task.</p>
+
+<p>Turning such a model into a useful assistant happens in three stages:</p>
+
+<figure>
+  <svg viewBox="0 0 680 200" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker></defs>
+    <rect x="20.0" y="30.0" width="195.0" height="118.0" rx="10" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.6"/>
+    <text x="117.0" y="54.0" font-size="12.5" fill="#1e3a8a" text-anchor="middle" font-weight="800">1 · Pre-training</text>
+    <text x="117.0" y="78.0" font-size="10.5" fill="#1b2333" text-anchor="middle">trillions of tokens</text>
+    <text x="117.0" y="92.0" font-size="10.5" fill="#1b2333" text-anchor="middle">of web, books, code</text>
+    <text x="117.0" y="120.0" font-size="11" fill="#1e3a8a" text-anchor="middle" font-weight="800">→ knowledge, skills</text>
+    <text x="117.0" y="138.0" font-size="9.5" fill="#5b6577" text-anchor="middle">weeks–months, huge cost</text>
+    <line x1="218.0" y1="89.0" x2="242.0" y2="89.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#ma)"/>
+    <rect x="245.0" y="30.0" width="195.0" height="118.0" rx="10" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.6"/>
+    <text x="342.0" y="54.0" font-size="12.5" fill="#0f766e" text-anchor="middle" font-weight="800">2 · Instruction tuning</text>
+    <text x="342.0" y="78.0" font-size="10.5" fill="#1b2333" text-anchor="middle">thousands of</text>
+    <text x="342.0" y="92.0" font-size="10.5" fill="#1b2333" text-anchor="middle">instruction + answer pairs</text>
+    <text x="342.0" y="120.0" font-size="11" fill="#0f766e" text-anchor="middle" font-weight="800">→ assistant format</text>
+    <text x="342.0" y="138.0" font-size="9.5" fill="#5b6577" text-anchor="middle">hours–days</text>
+    <line x1="443.0" y1="89.0" x2="467.0" y2="89.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#ma)"/>
+    <rect x="470.0" y="30.0" width="195.0" height="118.0" rx="10" fill="#fff7e6" stroke="#ea580c" stroke-width="1.6"/>
+    <text x="567.0" y="54.0" font-size="12.5" fill="#ea580c" text-anchor="middle" font-weight="800">3 · Human feedback</text>
+    <text x="567.0" y="78.0" font-size="10.5" fill="#1b2333" text-anchor="middle">people compare</text>
+    <text x="567.0" y="92.0" font-size="10.5" fill="#1b2333" text-anchor="middle">pairs of answers</text>
+    <text x="567.0" y="120.0" font-size="11" fill="#ea580c" text-anchor="middle" font-weight="800">→ preferred answers</text>
+    <text x="567.0" y="138.0" font-size="9.5" fill="#5b6577" text-anchor="middle">days</text>
+    <text x="20.0" y="178.0" font-size="10.5" fill="#1e3a8a" text-anchor="start" font-weight="700">base model</text>
+    <text x="117.0" y="178.0" font-size="10" fill="#5b6577" text-anchor="middle">→ continues any text</text>
+    <text x="660.0" y="178.0" font-size="10.5" fill="#ea580c" text-anchor="end" font-weight="700">assistant</text>
+    <line x1="20" y1="162" x2="660" y2="162" stroke="#c9d3e3" stroke-width="1"/>
+  </svg>
+  <figcaption><b>Figure 10.1</b> · The three training stages of a modern assistant. Pre-training gives knowledge and skills; instruction tuning teaches the format of a helpful answer; human feedback refines which answers are preferred.</figcaption>
+</figure>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>Pre-training is like a student who has read an entire library but never had a conversation. Instruction tuning is a course in how to answer questions clearly. Human feedback is a mentor who reads the student's answers and says which ones are better.</p>
+</div>
+
+<!-- ================= 10.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.2</div>
+  <h1>Pre-training: reading the internet</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe the data and the cost of pre-training.</li>
+    <li>Explain what scaling laws say, and estimate training compute.</li>
+  </ul>
+</div>
+
+<p><strong>Pre-training</strong> is the long, expensive first stage. The model starts from random weights and reads a huge collection of text: web pages, books, encyclopaedias, scientific articles and source code. Before training, this data is <strong>cleaned</strong>: duplicates removed, low-quality and harmful pages filtered out, personal data reduced. As Module 3 taught, the quality of the data shapes the quality of the model.</p>
+
+<p>The training itself is the loop you know: take a batch of text, predict every next token, compute the log loss, backpropagate, take an Adam step. Only the scale is different: thousands of GPUs working together for weeks or months.</p>
+
+<h3>Scaling laws</h3>
+<p>In 2020, researchers at OpenAI (Jared Kaplan and colleagues) measured how the loss changes with model size, data size and compute. They found smooth <strong>scaling laws</strong>: the loss falls steadily, following a <em>power law</em>, as each of the three grows, over many orders of magnitude. On a log-log plot, these are almost straight lines. This predictability is why companies dared to train ever larger models.</p>
+
+<figure>
+  <svg viewBox="0 0 680 260" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker></defs>
+    <rect x="80" y="20" width="440" height="190" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <clipPath id="sc"><rect x="80" y="20" width="440" height="190"/></clipPath>
+    <path clip-path="url(#sc)" d="M80.0,69.5 L82.8,71.2 L85.5,72.8 L88.2,74.4 L91.0,75.9 L93.8,77.4 L96.5,78.9 L99.3,80.4 L102.0,81.8 L104.7,83.1 L107.5,84.5 L110.3,85.8 L113.0,87.1 L115.7,88.4 L118.5,89.6 L121.2,90.8 L124.0,92.0 L126.8,93.1 L129.5,94.2 L132.2,95.3 L135.0,96.4 L137.8,97.4 L140.5,98.4 L143.2,99.4 L146.0,100.3 L148.8,101.3 L151.5,102.2 L154.3,103.1 L157.0,103.9 L159.7,104.8 L162.5,105.6 L165.3,106.4 L168.0,107.2 L170.7,107.9 L173.5,108.6 L176.2,109.4 L179.0,110.1 L181.8,110.7 L184.5,111.4 L187.2,112.0 L190.0,112.6 L192.8,113.2 L195.5,113.8 L198.2,114.4 L201.0,115.0 L203.8,115.5 L206.5,116.0 L209.3,116.5 L212.0,117.0 L214.7,117.5 L217.5,118.0 L220.3,118.4 L223.0,118.9 L225.7,119.3 L228.5,119.7 L231.2,120.1 L234.0,120.5 L236.8,120.9 L239.5,121.2 L242.2,121.6 L245.0,121.9 L247.8,122.3 L250.5,122.6 L253.2,122.9 L256.0,123.2 L258.8,123.5 L261.5,123.8 L264.3,124.1 L267.0,124.4 L269.8,124.6 L272.5,124.9 L275.2,125.1 L278.0,125.4 L280.7,125.6 L283.5,125.8 L286.2,126.1 L289.0,126.3 L291.8,126.5 L294.5,126.7 L297.2,126.9 L300.0,127.1 L302.8,127.2 L305.5,127.4 L308.2,127.6 L311.0,127.8 L313.8,127.9 L316.5,128.1 L319.3,128.2 L322.0,128.4 L324.8,128.5 L327.5,128.7 L330.2,128.8 L333.0,128.9 L335.7,129.0 L338.5,129.2 L341.2,129.3 L344.0,129.4 L346.8,129.5 L349.5,129.6 L352.2,129.7 L355.0,129.8 L357.8,129.9 L360.5,130.0 L363.2,130.1 L366.0,130.2 L368.8,130.3 L371.5,130.4 L374.3,130.4 L377.0,130.5 L379.7,130.6 L382.5,130.7 L385.3,130.7 L388.0,130.8 L390.7,130.9 L393.5,130.9 L396.2,131.0 L399.0,131.1 L401.8,131.1 L404.5,131.2 L407.2,131.2 L410.0,131.3 L412.8,131.3 L415.5,131.4 L418.2,131.4 L421.0,131.5 L423.8,131.5 L426.5,131.6 L429.3,131.6 L432.0,131.7 L434.7,131.7 L437.5,131.7 L440.3,131.8 L443.0,131.8 L445.7,131.9 L448.5,131.9 L451.2,131.9 L454.0,132.0 L456.8,132.0 L459.5,132.0 L462.2,132.0 L465.0,132.1 L467.8,132.1 L470.5,132.1 L473.2,132.1 L476.0,132.2 L478.8,132.2 L481.5,132.2 L484.3,132.2 L487.0,132.3 L489.7,132.3 L492.5,132.3 L495.3,132.3 L498.0,132.3 L500.7,132.4 L503.5,132.4 L506.2,132.4 L509.0,132.4 L511.8,132.4 L514.5,132.4 L517.2,132.5 L520.0,132.5" fill="none" stroke="#9aa3b2" stroke-width="1.6"/>
+    <path clip-path="url(#sc)" d="M107.5,71.5 L110.3,73.8 L113.0,76.1 L115.7,78.4 L118.5,80.6 L121.2,82.7 L124.0,84.8 L126.8,86.9 L129.5,89.0 L132.2,91.0 L135.0,92.9 L137.8,94.9 L140.5,96.8 L143.2,98.6 L146.0,100.4 L148.8,102.2 L151.5,104.0 L154.3,105.7 L157.0,107.3 L159.7,109.0 L162.5,110.6 L165.3,112.2 L168.0,113.7 L170.7,115.2 L173.5,116.7 L176.2,118.1 L179.0,119.5 L181.8,120.9 L184.5,122.2 L187.2,123.5 L190.0,124.8 L192.8,126.1 L195.5,127.3 L198.2,128.5 L201.0,129.6 L203.8,130.8 L206.5,131.9 L209.3,133.0 L212.0,134.0 L214.7,135.0 L217.5,136.0 L220.3,137.0 L223.0,137.9 L225.7,138.9 L228.5,139.8 L231.2,140.7 L234.0,141.5 L236.8,142.3 L239.5,143.1 L242.2,143.9 L245.0,144.7 L247.8,145.5 L250.5,146.2 L253.2,146.9 L256.0,147.6 L258.8,148.2 L261.5,148.9 L264.3,149.5 L267.0,150.1 L269.8,150.7 L272.5,151.3 L275.2,151.9 L278.0,152.4 L280.7,153.0 L283.5,153.5 L286.2,154.0 L289.0,154.5 L291.8,155.0 L294.5,155.4 L297.2,155.9 L300.0,156.3 L302.8,156.7 L305.5,157.1 L308.2,157.5 L311.0,157.9 L313.8,158.3 L316.5,158.7 L319.3,159.0 L322.0,159.4 L324.8,159.7 L327.5,160.0 L330.2,160.3 L333.0,160.6 L335.7,160.9 L338.5,161.2 L341.2,161.5 L344.0,161.8 L346.8,162.0 L349.5,162.3 L352.2,162.5 L355.0,162.8 L357.8,163.0 L360.5,163.2 L363.2,163.4 L366.0,163.6 L368.8,163.8 L371.5,164.0 L374.3,164.2 L377.0,164.4 L379.7,164.6 L382.5,164.8 L385.3,165.0 L388.0,165.1 L390.7,165.3 L393.5,165.4 L396.2,165.6 L399.0,165.7 L401.8,165.9 L404.5,166.0 L407.2,166.1 L410.0,166.3 L412.8,166.4 L415.5,166.5 L418.2,166.6 L421.0,166.7 L423.8,166.8 L426.5,167.0 L429.3,167.1 L432.0,167.2 L434.7,167.3 L437.5,167.3 L440.3,167.4 L443.0,167.5 L445.7,167.6 L448.5,167.7 L451.2,167.8 L454.0,167.8 L456.8,167.9 L459.5,168.0 L462.2,168.1 L465.0,168.1 L467.8,168.2 L470.5,168.3 L473.2,168.3 L476.0,168.4 L478.8,168.4 L481.5,168.5 L484.3,168.6 L487.0,168.6 L489.7,168.7 L492.5,168.7 L495.3,168.8 L498.0,168.8 L500.7,168.8 L503.5,168.9 L506.2,168.9 L509.0,169.0 L511.8,169.0 L514.5,169.1 L517.2,169.1 L520.0,169.1" fill="none" stroke="#9aa3b2" stroke-width="1.6"/>
+    <path clip-path="url(#sc)" d="M217.5,124.2 L220.3,125.9 L223.0,127.6 L225.7,129.3 L228.5,130.9 L231.2,132.5 L234.0,134.0 L236.8,135.5 L239.5,137.0 L242.2,138.4 L245.0,139.9 L247.8,141.2 L250.5,142.6 L253.2,143.9 L256.0,145.2 L258.8,146.4 L261.5,147.7 L264.3,148.9 L267.0,150.0 L269.8,151.2 L272.5,152.3 L275.2,153.4 L278.0,154.4 L280.7,155.5 L283.5,156.5 L286.2,157.5 L289.0,158.4 L291.8,159.3 L294.5,160.2 L297.2,161.1 L300.0,162.0 L302.8,162.8 L305.5,163.6 L308.2,164.4 L311.0,165.2 L313.8,166.0 L316.5,166.7 L319.3,167.4 L322.0,168.1 L324.8,168.8 L327.5,169.4 L330.2,170.1 L333.0,170.7 L335.7,171.3 L338.5,171.9 L341.2,172.4 L344.0,173.0 L346.8,173.5 L349.5,174.1 L352.2,174.6 L355.0,175.1 L357.8,175.5 L360.5,176.0 L363.2,176.5 L366.0,176.9 L368.8,177.3 L371.5,177.7 L374.3,178.1 L377.0,178.5 L379.7,178.9 L382.5,179.3 L385.3,179.6 L388.0,180.0 L390.7,180.3 L393.5,180.6 L396.2,180.9 L399.0,181.3 L401.8,181.6 L404.5,181.8 L407.2,182.1 L410.0,182.4 L412.8,182.7 L415.5,182.9 L418.2,183.2 L421.0,183.4 L423.8,183.6 L426.5,183.9 L429.3,184.1 L432.0,184.3 L434.7,184.5 L437.5,184.7 L440.3,184.9 L443.0,185.1 L445.7,185.3 L448.5,185.4 L451.2,185.6 L454.0,185.8 L456.8,185.9 L459.5,186.1 L462.2,186.2 L465.0,186.4 L467.8,186.5 L470.5,186.7 L473.2,186.8 L476.0,186.9 L478.8,187.1 L481.5,187.2 L484.3,187.3 L487.0,187.4 L489.7,187.5 L492.5,187.6 L495.3,187.7 L498.0,187.8 L500.7,187.9 L503.5,188.0 L506.2,188.1 L509.0,188.2 L511.8,188.3 L514.5,188.4 L517.2,188.5 L520.0,188.5" fill="none" stroke="#9aa3b2" stroke-width="1.6"/>
+    <path clip-path="url(#sc)" d="M327.5,160.4 L330.2,161.5 L333.0,162.6 L335.7,163.7 L338.5,164.8 L341.2,165.8 L344.0,166.8 L346.8,167.8 L349.5,168.8 L352.2,169.7 L355.0,170.6 L357.8,171.5 L360.5,172.4 L363.2,173.2 L366.0,174.0 L368.8,174.8 L371.5,175.6 L374.3,176.3 L377.0,177.1 L379.7,177.8 L382.5,178.5 L385.3,179.2 L388.0,179.8 L390.7,180.5 L393.5,181.1 L396.2,181.7 L399.0,182.3 L401.8,182.9 L404.5,183.4 L407.2,183.9 L410.0,184.5 L412.8,185.0 L415.5,185.5 L418.2,186.0 L421.0,186.4 L423.8,186.9 L426.5,187.3 L429.3,187.8 L432.0,188.2 L434.7,188.6 L437.5,189.0 L440.3,189.3 L443.0,189.7 L445.7,190.1 L448.5,190.4 L451.2,190.8 L454.0,191.1 L456.8,191.4 L459.5,191.7 L462.2,192.0 L465.0,192.3 L467.8,192.6 L470.5,192.9 L473.2,193.1 L476.0,193.4 L478.8,193.6 L481.5,193.9 L484.3,194.1 L487.0,194.3 L489.7,194.5 L492.5,194.8 L495.3,195.0 L498.0,195.2 L500.7,195.4 L503.5,195.6 L506.2,195.7 L509.0,195.9 L511.8,196.1 L514.5,196.3 L517.2,196.4 L520.0,196.6" fill="none" stroke="#9aa3b2" stroke-width="1.6"/>
+    <path clip-path="url(#sc)" d="M437.5,182.8 L440.3,183.5 L443.0,184.2 L445.7,184.9 L448.5,185.5 L451.2,186.1 L454.0,186.7 L456.8,187.3 L459.5,187.9 L462.2,188.4 L465.0,189.0 L467.8,189.5 L470.5,190.0 L473.2,190.5 L476.0,191.0 L478.8,191.5 L481.5,191.9 L484.3,192.4 L487.0,192.8 L489.7,193.2 L492.5,193.6 L495.3,194.0 L498.0,194.4 L500.7,194.8 L503.5,195.1 L506.2,195.5 L509.0,195.8 L511.8,196.1 L514.5,196.4 L517.2,196.8 L520.0,197.1" fill="none" stroke="#9aa3b2" stroke-width="1.6"/>
+    <path clip-path="url(#sc)" d="M80.0,69.5 L82.8,71.2 L85.5,72.8 L88.2,74.4 L91.0,75.9 L93.8,77.5 L96.5,79.1 L99.3,80.6 L102.0,82.1 L104.7,83.7 L107.5,85.2 L110.3,86.7 L113.0,88.2 L115.7,89.6 L118.5,91.1 L121.2,92.6 L124.0,94.0 L126.8,95.4 L129.5,96.9 L132.2,98.3 L135.0,99.7 L137.8,101.1 L140.5,102.4 L143.2,103.8 L146.0,105.2 L148.8,106.5 L151.5,107.8 L154.3,109.1 L157.0,110.4 L159.7,111.7 L162.5,113.0 L165.3,114.2 L168.0,115.5 L170.7,116.8 L173.5,118.0 L176.2,119.2 L179.0,120.4 L181.8,121.6 L184.5,122.8 L187.2,124.0 L190.0,125.1 L192.8,126.3 L195.5,127.4 L198.2,128.6 L201.0,129.6 L203.8,130.8 L206.5,131.9 L209.3,133.0 L212.0,134.0 L214.7,135.1 L217.5,136.1 L220.3,137.2 L223.0,138.2 L225.7,139.2 L228.5,140.2 L231.2,141.2 L234.0,142.2 L236.8,143.1 L239.5,144.1 L242.2,145.1 L245.0,146.0 L247.8,146.9 L250.5,147.8 L253.2,148.7 L256.0,149.6 L258.8,150.5 L261.5,151.4 L264.3,152.2 L267.0,153.1 L269.8,154.0 L272.5,154.8 L275.2,155.6 L278.0,156.4 L280.7,157.2 L283.5,158.0 L286.2,158.8 L289.0,159.6 L291.8,160.3 L294.5,161.1 L297.2,161.8 L300.0,162.6 L302.8,163.3 L305.5,164.0 L308.2,164.7 L311.0,165.4 L313.8,166.1 L316.5,166.8 L319.3,167.5 L322.0,168.1 L324.8,168.8 L327.5,169.4 L330.2,170.1 L333.0,170.7 L335.7,171.3 L338.5,171.9 L341.2,172.5 L344.0,173.1 L346.8,173.7 L349.5,174.3 L352.2,174.9 L355.0,175.4 L357.8,176.0 L360.5,176.5 L363.2,177.1 L366.0,177.6 L368.8,178.1 L371.5,178.6 L374.3,179.1 L377.0,179.6 L379.7,180.1 L382.5,180.6 L385.3,181.1 L388.0,181.6 L390.7,182.1 L393.5,182.5 L396.2,183.0 L399.0,183.4 L401.8,183.9 L404.5,184.3 L407.2,184.7 L410.0,185.1 L412.8,185.6 L415.5,186.0 L418.2,186.4 L421.0,186.8 L423.8,187.2 L426.5,187.5 L429.3,187.9 L432.0,188.3 L434.7,188.7 L437.5,189.0 L440.3,189.4 L443.0,189.7 L445.7,190.1 L448.5,190.4 L451.2,190.8 L454.0,191.1 L456.8,191.4 L459.5,191.7 L462.2,192.0 L465.0,192.4 L467.8,192.7 L470.5,193.0 L473.2,193.3 L476.0,193.6 L478.8,193.8 L481.5,194.1 L484.3,194.4 L487.0,194.7 L489.7,194.9 L492.5,195.2 L495.3,195.5 L498.0,195.7 L500.7,196.0 L503.5,196.2 L506.2,196.5 L509.0,196.7 L511.8,197.0 L514.5,197.2 L517.2,197.4 L520.0,197.6" fill="none" stroke="#ea580c" stroke-width="2.8" stroke-dasharray="7 4"/>
+    <text x="80.0" y="224.0" font-size="9.5" fill="#5b6577" text-anchor="middle">10<tspan dy='-5' font-size='7.5'>17</tspan></text>
+    <text x="190.0" y="224.0" font-size="9.5" fill="#5b6577" text-anchor="middle">10<tspan dy='-5' font-size='7.5'>19</tspan></text>
+    <text x="300.0" y="224.0" font-size="9.5" fill="#5b6577" text-anchor="middle">10<tspan dy='-5' font-size='7.5'>21</tspan></text>
+    <text x="410.0" y="224.0" font-size="9.5" fill="#5b6577" text-anchor="middle">10<tspan dy='-5' font-size='7.5'>23</tspan></text>
+    <text x="520.0" y="224.0" font-size="9.5" fill="#5b6577" text-anchor="middle">10<tspan dy='-5' font-size='7.5'>25</tspan></text>
+    <text x="74.0" y="189.0" font-size="9.5" fill="#5b6577" text-anchor="end">2</text>
+    <text x="74.0" y="127.9" font-size="9.5" fill="#5b6577" text-anchor="end">3</text>
+    <text x="74.0" y="84.6" font-size="9.5" fill="#5b6577" text-anchor="end">4</text>
+    <text x="74.0" y="51.0" font-size="9.5" fill="#5b6577" text-anchor="end">5</text>
+    <text x="300.0" y="242.0" font-size="10.5" fill="#1b2333" text-anchor="middle">training compute (operations, log scale)</text>
+    <text x="44.0" y="115.0" font-size="10.5" fill="#1b2333" text-anchor="middle" transform="rotate(-90 44 115.0)">loss (log scale)</text>
+    <line x1="538" y1="60" x2="560" y2="60" stroke="#9aa3b2" stroke-width="1.6"/>
+    <text x="566.0" y="64.0" font-size="10" fill="#1b2333" text-anchor="start">one model size</text>
+    <text x="566.0" y="78.0" font-size="9.5" fill="#5b6577" text-anchor="start">(small → large)</text>
+    <line x1="538" y1="100" x2="560" y2="100" stroke="#ea580c" stroke-width="2.8" stroke-dasharray="7 4"/>
+    <text x="566.0" y="104.0" font-size="10" fill="#1b2333" text-anchor="start">best loss for</text>
+    <text x="566.0" y="118.0" font-size="10" fill="#1b2333" text-anchor="start">each budget</text>
+  </svg>
+  <figcaption><b>Figure 10.2</b> · Scaling laws (illustrative). Each grey curve is one model size trained for longer and longer. Small models flatten out early; the best loss at each compute budget (orange) falls along a smooth, predictable curve.</figcaption>
+</figure>
+
+<p>In 2022, DeepMind's <strong>Chinchilla</strong> study (Jordan Hoffmann and colleagues) refined the recipe: for a fixed compute budget, model size and data should grow together, with roughly <strong>20 training tokens per parameter</strong>. Many earlier models had been too big for the amount of data they saw.</p>
+
+<h3>How much compute?</h3>
+<p>A useful rule of thumb: training costs about <strong>6 floating-point operations</strong> (multiplications or additions) per parameter per training token: 2 for the forward pass and 4 for the backward pass.</p>
+
+<div class="formula">training compute ≈ 6 × N × D<span class="note">N = number of parameters, D = number of training tokens</span></div>
+
+<div class="calc">Chinchilla: N = 70 billion parameters, D = 1.4 trillion tokens
+  compute ≈ 6 × 70×10⁹ × 1.4×10¹²  ≈ 5.9 × 10²³ operations
+
+On 1,000 GPUs, each doing about 4 × 10¹⁴ useful operations
+per second (a realistic share of their peak speed):
+  time ≈ 5.9×10²³ ÷ (1,000 × 4×10¹⁴) ≈ 1.5 million seconds
+       ≈ 17 days</div>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Pre-training gives the model its <strong>knowledge and skills</strong>, but also its <strong>knowledge cutoff</strong>: it knows nothing that happened after its training data was collected. Everything later in this module adds behaviour or information on top of this base.</p>
+</div>
+
+<!-- ================= 10.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.3</div>
+  <h1>From predictor to assistant</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain supervised instruction tuning.</li>
+    <li>Describe reinforcement learning from human feedback (RLHF) and its alternatives.</li>
+  </ul>
+</div>
+
+<p>A pre-trained model only continues text. Ask it "What is the capital of Belgium?" and it may continue with "What is the capital of France? What is…", because lists of quiz questions are common on the web. It needs to learn the <em>role</em> of an assistant.</p>
+
+<h3>Stage 2: instruction tuning</h3>
+<p>We collect tens of thousands of examples of good conversations: an instruction and a high-quality answer, written or checked by people. Training continues on these examples with the same next-token loss, but only on the answer tokens. This is <strong>supervised fine-tuning</strong> (SFT). The model learns the format: answer the question, follow the instruction, stop when done.</p>
+
+<h3>Stage 3: learning from human preferences</h3>
+<p>It is much easier for people to say which of two answers is better than to write a perfect one. <strong>Reinforcement learning from human feedback</strong> (RLHF) uses this:</p>
+<ol>
+  <li>The model writes several answers to the same prompt.</li>
+  <li>People rank them ("answer B is more helpful and more honest than A").</li>
+  <li>A <strong>reward model</strong>, itself a neural network, is trained to predict these preferences as a score.</li>
+  <li>The language model is trained to produce answers with a high reward, while staying close to its earlier self so it does not drift into strange text. This step uses reinforcement learning (Module 11).</li>
+</ol>
+
+<figure>
+  <svg viewBox="0 0 680 230" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker></defs>
+    <rect x="20.0" y="30.0" width="130.0" height="60.0" rx="10" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.6"/>
+    <text x="85.0" y="55.0" font-size="11.5" fill="#1e3a8a" text-anchor="middle" font-weight="800">language</text>
+    <text x="85.0" y="69.0" font-size="11.5" fill="#1e3a8a" text-anchor="middle" font-weight="800">model</text>
+    <rect x="200.0" y="18.0" width="150.0" height="84.0" rx="10" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.6"/>
+    <text x="275.0" y="36.0" font-size="10" fill="#5b6577" text-anchor="middle" font-weight="700">answers to one prompt</text>
+    <rect x="212.0" y="38.0" width="126.0" height="16.0" rx="4" fill="#f8fafc" stroke="#d6dce8" stroke-width="1"/>
+    <text x="220.0" y="50.0" font-size="9.5" fill="#1b2333" text-anchor="start">answer A</text>
+    <rect x="212.0" y="58.0" width="126.0" height="16.0" rx="4" fill="#f8fafc" stroke="#d6dce8" stroke-width="1"/>
+    <text x="220.0" y="70.0" font-size="9.5" fill="#1b2333" text-anchor="start">answer B</text>
+    <rect x="212.0" y="78.0" width="126.0" height="16.0" rx="4" fill="#f8fafc" stroke="#d6dce8" stroke-width="1"/>
+    <text x="220.0" y="90.0" font-size="9.5" fill="#1b2333" text-anchor="start">answer C</text>
+    <line x1="152.0" y1="60.0" x2="197.0" y2="60.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#ma)"/>
+    <rect x="400.0" y="30.0" width="120.0" height="60.0" rx="10" fill="#fff7e6" stroke="#ea580c" stroke-width="1.6"/>
+    <text x="460.0" y="52.0" font-size="11" fill="#9a5b00" text-anchor="middle" font-weight="800">people rank</text>
+    <text x="460.0" y="66.0" font-size="11" fill="#9a5b00" text-anchor="middle" font-weight="800">B &gt; A &gt; C</text>
+    <line x1="352.0" y1="60.0" x2="397.0" y2="60.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#ma)"/>
+    <rect x="400.0" y="140.0" width="120.0" height="60.0" rx="10" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.6"/>
+    <text x="460.0" y="164.0" font-size="11.5" fill="#0f766e" text-anchor="middle" font-weight="800">reward</text>
+    <text x="460.0" y="178.0" font-size="11.5" fill="#0f766e" text-anchor="middle" font-weight="800">model</text>
+    <line x1="460.0" y1="92.0" x2="460.0" y2="137.0" stroke="#ea580c" stroke-width="1.8" marker-end="url(#mo)"/>
+    <text x="470.0" y="118.0" font-size="9.5" fill="#ea580c" text-anchor="start" font-weight="700">trains</text>
+    <rect x="200.0" y="140.0" width="150.0" height="60.0" rx="10" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.6"/>
+    <text x="275.0" y="164.0" font-size="10.5" fill="#1b2333" text-anchor="middle" font-weight="700">new answer</text>
+    <text x="275.0" y="178.0" font-size="10.5" fill="#1b2333" text-anchor="middle" font-weight="700">→ score 0.83</text>
+    <line x1="397.0" y1="170.0" x2="353.0" y2="170.0" stroke="#0f766e" stroke-width="1.8" marker-end="url(#mt)"/>
+    <text x="375.0" y="162.0" font-size="9.5" fill="#0f766e" text-anchor="middle" font-weight="700">scores</text>
+    <path d="M198,170 L85,170 L85,94" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#mt)"/>
+    <text x="140.0" y="188.0" font-size="9.5" fill="#0f766e" text-anchor="middle" font-weight="700">update to earn</text>
+    <text x="140.0" y="200.0" font-size="9.5" fill="#0f766e" text-anchor="middle" font-weight="700">higher scores</text>
+    <text x="560.0" y="52.0" font-size="10" fill="#5b6577" text-anchor="start" font-weight="700">① collect</text>
+    <text x="560.0" y="66.0" font-size="10" fill="#5b6577" text-anchor="start">comparisons</text>
+    <text x="560.0" y="162.0" font-size="10" fill="#5b6577" text-anchor="start" font-weight="700">② optimise the</text>
+    <text x="560.0" y="176.0" font-size="10" fill="#5b6577" text-anchor="start">language model</text>
+  </svg>
+  <figcaption><b>Figure 10.3</b> · Reinforcement learning from human feedback. Human rankings train a reward model; the reward model then scores the language model's answers, and the language model is updated to earn higher scores.</figcaption>
+</figure>
+
+<p>In OpenAI's InstructGPT study (2022), people preferred the answers of a 1.3-billion-parameter model trained this way over those of the 175-billion-parameter GPT-3 it started from: alignment can matter more than size. Variants are now common. <strong>Direct preference optimisation</strong> (DPO, 2023) learns from the same comparisons without a separate reward model. Anthropic's <strong>Constitutional AI</strong> (2022) lets an AI model, guided by a written list of principles, provide much of the feedback itself.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Thinking fine-tuning adds a lot of new knowledge. Stages 2 and 3 mostly shape <strong>behaviour</strong>: tone, format, helpfulness, refusing harmful requests. Facts come mainly from pre-training. To give a model new facts, retrieval (Lesson 10.7) is usually the better tool.</p>
+</div>
+
+<!-- ================= 10.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.4</div>
+  <h1>Fine-tuning on a budget: LoRA</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain why full fine-tuning is expensive.</li>
+    <li>Compute how many parameters LoRA trains.</li>
+  </ul>
+</div>
+
+<p>Suppose our fruit company wants a model that writes product descriptions in its own style. Fine-tuning all the weights of a 7-billion-parameter model means storing and updating 7 billion numbers, plus Adam's extra memory for each of them, and keeping a full copy of the model for every task.</p>
+
+<p><strong>LoRA</strong> (low-rank adaptation, Edward Hu and colleagues at Microsoft, 2021) freezes the original weights and learns only a small <em>correction</em>. For a weight matrix <var>W</var> of size <var>d</var> × <var>d</var>, the correction is the product of two thin matrices: <var>B</var> (<var>d</var> × <var>r</var>) times <var>A</var> (<var>r</var> × <var>d</var>), with a small <strong>rank</strong> <var>r</var> such as 8.</p>
+
+<div class="formula">W′ = W + B × A<span class="note">W frozen; only A and B are trained</span></div>
+
+<figure>
+  <svg viewBox="0 0 680 216" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker></defs>
+    <rect x="20" y="30" width="140" height="140" fill="#e5e7eb" stroke="#9aa3b2" stroke-width="1.5"/>
+    <line x1="40" y1="30" x2="40" y2="170" stroke="#d1d5db"/>
+    <line x1="20" y1="50" x2="160" y2="50" stroke="#d1d5db"/>
+    <line x1="60" y1="30" x2="60" y2="170" stroke="#d1d5db"/>
+    <line x1="20" y1="70" x2="160" y2="70" stroke="#d1d5db"/>
+    <line x1="80" y1="30" x2="80" y2="170" stroke="#d1d5db"/>
+    <line x1="20" y1="90" x2="160" y2="90" stroke="#d1d5db"/>
+    <line x1="100" y1="30" x2="100" y2="170" stroke="#d1d5db"/>
+    <line x1="20" y1="110" x2="160" y2="110" stroke="#d1d5db"/>
+    <line x1="120" y1="30" x2="120" y2="170" stroke="#d1d5db"/>
+    <line x1="20" y1="130" x2="160" y2="130" stroke="#d1d5db"/>
+    <line x1="140" y1="30" x2="140" y2="170" stroke="#d1d5db"/>
+    <line x1="20" y1="150" x2="160" y2="150" stroke="#d1d5db"/>
+    <text x="90.0" y="96.0" font-size="22" fill="#5b6577" text-anchor="middle" font-weight="800">W</text>
+    <text x="90.0" y="116.0" font-size="10.5" fill="#5b6577" text-anchor="middle" font-weight="700">frozen</text>
+    <text x="90.0" y="190.0" font-size="10" fill="#5b6577" text-anchor="middle" font-weight="700">d × d = 16.8 million</text>
+    <text x="185.0" y="108.0" font-size="24" fill="#1b2333" text-anchor="middle" font-weight="800">+</text>
+    <rect x="215" y="30" width="22" height="140" fill="#fff7e6" stroke="#ea580c" stroke-width="1.8"/>
+    <text x="226.0" y="106.0" font-size="14" fill="#ea580c" text-anchor="middle" font-weight="800">B</text>
+    <text x="226.0" y="190.0" font-size="10" fill="#ea580c" text-anchor="middle" font-weight="700">d × r</text>
+    <text x="256.0" y="108.0" font-size="20" fill="#1b2333" text-anchor="middle" font-weight="800">×</text>
+    <rect x="275" y="89" width="140" height="22" fill="#fff7e6" stroke="#ea580c" stroke-width="1.8"/>
+    <text x="345.0" y="105.0" font-size="14" fill="#ea580c" text-anchor="middle" font-weight="800">A</text>
+    <text x="345.0" y="135.0" font-size="10" fill="#ea580c" text-anchor="middle" font-weight="700">r × d</text>
+    <text x="440.0" y="108.0" font-size="22" fill="#1b2333" text-anchor="middle" font-weight="800">=</text>
+    <rect x="465" y="30" width="140" height="140" fill="#fde8d7" stroke="#ea580c" stroke-width="1.5"/>
+    <text x="535.0" y="96.0" font-size="22" fill="#ea580c" text-anchor="middle" font-weight="800">W′</text>
+    <text x="535.0" y="116.0" font-size="10.5" fill="#ea580c" text-anchor="middle" font-weight="700">adapted</text>
+    <text x="320.0" y="206.0" font-size="10.5" fill="#ea580c" text-anchor="middle" font-weight="800">trained: 2 × d × r = 65,536  (r = 8)</text>
+    <text x="620.0" y="60.0" font-size="10" fill="#1b2333" text-anchor="start"></text>
+  </svg>
+  <figcaption><b>Figure 10.4</b> · LoRA. Instead of changing the big frozen matrix W, we learn two thin matrices B and A whose product has the same size as W.</figcaption>
+</figure>
+
+<div class="calc">One weight matrix with d = 4,096:
+  full fine-tuning:  4,096 × 4,096       = 16,777,216 trainable numbers
+  LoRA with r = 8:   4,096×8 + 8×4,096   =     65,536 trainable numbers
+  65,536 ÷ 16,777,216 ≈ 0.4%  → about 256 times fewer</div>
+
+<p>The small matrices can be trained on a single GPU and stored as a file of a few megabytes, and one base model can serve many tasks by switching corrections. A small change of a big model is usually enough to adapt its behaviour, which is why such a "low-rank" correction works so well.</p>
+
+<!-- ================= 10.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.5</div>
+  <h1>Prompting: talking to a model</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Write zero-shot, few-shot and step-by-step prompts.</li>
+    <li>Structure a clear prompt with role, context, task and format.</li>
+  </ul>
+</div>
+
+<p>The text we give a model is its <strong>prompt</strong>. Since the model's only job is to continue text well, the prompt shapes everything. In 2020, the GPT-3 paper showed that a large model can learn a new task from a few examples placed in the prompt, without changing any weight: <strong>in-context learning</strong>.</p>
+
+<table>
+  <tr><th style="width:20%">Technique</th><th style="width:44%">Example</th><th>When to use</th></tr>
+  <tr><td><b>Zero-shot</b></td><td>"Classify this review as positive or negative: 'The oranges were dry.'"</td><td>Simple, common tasks.</td></tr>
+  <tr><td><b>Few-shot</b></td><td>"'Sweet and juicy!' → positive. 'Arrived bruised.' → negative. 'The oranges were dry.' →"</td><td>A precise format or an unusual task: show, don't only tell.</td></tr>
+  <tr><td><b>Step by step</b></td><td>"A crate holds 24 apples; 3 crates lose 5 apples each. How many remain? Think step by step."</td><td>Maths and multi-step reasoning: the model writes its working before the answer (chain of thought).</td></tr>
+</table>
+
+<p>Asking for the reasoning first helps because the model produces one token at a time: the intermediate steps it writes become part of the text it then continues, like working on paper. Many recent models are trained to do this by themselves before answering.</p>
+
+<h3>Anatomy of a good prompt</h3>
+
+<figure>
+  <svg viewBox="0 0 680 230" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker></defs>
+    <rect x="20.0" y="18.0" width="640.0" height="42.0" rx="8" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.6"/>
+    <rect x="20" y="18" width="92" height="42" rx="8" fill="#1e3a8a"/>
+    <text x="66.0" y="44.0" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="800">ROLE</text>
+    <text x="126.0" y="44.0" font-size="11" fill="#1b2333" text-anchor="start">You are the customer-service assistant of FreshFruit, a fruit wholesaler.</text>
+    <rect x="20.0" y="70.0" width="640.0" height="42.0" rx="8" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.6"/>
+    <rect x="20" y="70" width="92" height="42" rx="8" fill="#0f766e"/>
+    <text x="66.0" y="96.0" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="800">CONTEXT</text>
+    <text x="126.0" y="96.0" font-size="11" fill="#1b2333" text-anchor="start">Our return policy: damaged fruit can be returned within 7 days.</text>
+    <rect x="20.0" y="122.0" width="640.0" height="42.0" rx="8" fill="#fff7e6" stroke="#ea580c" stroke-width="1.6"/>
+    <rect x="20" y="122" width="92" height="42" rx="8" fill="#ea580c"/>
+    <text x="66.0" y="148.0" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="800">TASK</text>
+    <text x="126.0" y="148.0" font-size="11" fill="#1b2333" text-anchor="start">A customer writes that 3 of 20 oranges arrived bruised. Reply to them.</text>
+    <rect x="20.0" y="174.0" width="640.0" height="42.0" rx="8" fill="#f1ebfd" stroke="#6d28d9" stroke-width="1.6"/>
+    <rect x="20" y="174" width="92" height="42" rx="8" fill="#6d28d9"/>
+    <text x="66.0" y="200.0" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="800">FORMAT</text>
+    <text x="126.0" y="200.0" font-size="11" fill="#1b2333" text-anchor="start">Answer in at most 4 sentences, polite, and end with the next step.</text>
+  </svg>
+  <figcaption><b>Figure 10.5</b> · A clear prompt has four parts: who the model is for this task, the context it needs, the precise task, and the format of the answer.</figcaption>
+</figure>
+
+<p>Applications usually split the prompt into a <strong>system prompt</strong>, written once by the developer (role, rules, tone), and the <strong>user messages</strong> of the conversation. The model sees all of them as one long sequence of tokens.</p>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Solve the crate problem of the table yourself, step by step. Then rewrite this vague prompt using the four parts of Figure 10.5: "Write something about our apples."</p>
+</div>
+
+<!-- ================= 10.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.6</div>
+  <h1>Limits: hallucinations and context</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain why language models sometimes state false things confidently.</li>
+    <li>Describe the context window and the knowledge cutoff.</li>
+  </ul>
+</div>
+
+<p>An LLM is trained to produce <strong>plausible</strong> continuations. Usually the most plausible answer is also the true one, but not always. When the model lacks the information, it can produce a fluent, confident and wrong answer: a <strong>hallucination</strong>, such as an invented book reference or a made-up company policy. Training with human feedback reduces this, for example by rewarding "I don't know", but does not remove it.</p>
+
+<table>
+  <tr><th style="width:24%">Limit</th><th style="width:42%">What it means</th><th>What helps</th></tr>
+  <tr><td><b>Hallucination</b></td><td>Confident statements that are false.</td><td>Give sources (RAG), ask for citations, check important facts.</td></tr>
+  <tr><td><b>Knowledge cutoff</b></td><td>Nothing after the training data was collected.</td><td>Provide recent documents or a search tool.</td></tr>
+  <tr><td><b>Context window</b></td><td>A maximum number of tokens the model can read at once (prompt plus answer).</td><td>Select the relevant parts (RAG), summarise.</td></tr>
+  <tr><td><b>Cost and speed</b></td><td>Every token in and out costs computation; long prompts are slower and more expensive.</td><td>Short, focused prompts; smaller models for simple tasks.</td></tr>
+  <tr><td><b>Private knowledge</b></td><td>The model never saw your company's internal documents.</td><td>RAG, or fine-tuning for style and format.</td></tr>
+</table>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Treat an LLM like a brilliant, well-read colleague who never says "I'm not sure" unless trained to. For anything important, give it the facts it needs and <strong>verify</strong> what comes back. Module 12 returns to the responsible use of AI.</p>
+</div>
+
+<!-- ================= 10.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.7</div>
+  <h1>Retrieval-augmented generation (RAG)</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe the steps of a RAG system.</li>
+    <li>Explain why RAG reduces hallucinations and handles private, recent data.</li>
+  </ul>
+</div>
+
+<p>Our fruit company wants an assistant that answers staff questions using its own handbook. The model has never seen the handbook, and the handbook is too long to paste into every prompt. <strong>Retrieval-augmented generation</strong> (RAG, Patrick Lewis and colleagues, 2020) solves this by looking up the relevant passages first, then giving them to the model.</p>
+
+<figure>
+  <svg viewBox="0 0 680 260" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker></defs>
+    <text x="14.0" y="22.0" font-size="11.5" fill="#1e3a8a" text-anchor="start" font-weight="800">Once, in advance</text>
+    <rect x="20.0" y="34.0" width="110.0" height="50.0" rx="10" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.6"/>
+    <text x="75.0" y="55.0" font-size="10.5" fill="#1e3a8a" text-anchor="middle" font-weight="700">handbook</text>
+    <text x="75.0" y="69.0" font-size="10.5" fill="#1e3a8a" text-anchor="middle" font-weight="700">documents</text>
+    <line x1="132.0" y1="59.0" x2="168.0" y2="59.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#ma)"/>
+    <rect x="170.0" y="34.0" width="120.0" height="50.0" rx="10" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.6"/>
+    <rect x="180.0" y="44.0" width="30.0" height="30.0" rx="3" fill="#f8fafc" stroke="#9aa3b2" stroke-width="1"/>
+    <rect x="216.0" y="44.0" width="30.0" height="30.0" rx="3" fill="#f8fafc" stroke="#9aa3b2" stroke-width="1"/>
+    <rect x="252.0" y="44.0" width="30.0" height="30.0" rx="3" fill="#f8fafc" stroke="#9aa3b2" stroke-width="1"/>
+    <text x="230.0" y="98.0" font-size="10" fill="#5b6577" text-anchor="middle" font-weight="700">1 · chunk</text>
+    <line x1="292.0" y1="59.0" x2="328.0" y2="59.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#ma)"/>
+    <rect x="330.0" y="34.0" width="110.0" height="50.0" rx="10" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.6"/>
+    <text x="385.0" y="55.0" font-size="9.5" fill="#1b2333" text-anchor="middle">[0.2, 0.7, …]</text>
+    <text x="385.0" y="69.0" font-size="9.5" fill="#1b2333" text-anchor="middle">[0.9, 0.1, …]</text>
+    <text x="385.0" y="98.0" font-size="10" fill="#5b6577" text-anchor="middle" font-weight="700">2 · embed</text>
+    <line x1="442.0" y1="59.0" x2="478.0" y2="59.0" stroke="#5b6577" stroke-width="1.8" marker-end="url(#ma)"/>
+    <ellipse cx="540" cy="44" rx="58" ry="10" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.6"/>
+    <path d="M482,44 L482,76 A58,10 0 0 0 598,76 L598,44" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.6"/>
+    <text x="540.0" y="68.0" font-size="10" fill="#1e3a8a" text-anchor="middle" font-weight="800">vector database</text>
+    <line x1="14" y1="114" x2="666" y2="114" stroke="#d6dce8" stroke-dasharray="5 4"/>
+    <text x="14.0" y="136.0" font-size="11.5" fill="#ea580c" text-anchor="start" font-weight="800">For every question</text>
+    <rect x="20.0" y="148.0" width="130.0" height="56.0" rx="10" fill="#fff7e6" stroke="#ea580c" stroke-width="1.6"/>
+    <text x="85.0" y="170.0" font-size="10" fill="#9a5b00" text-anchor="middle" font-weight="700">“What temperature</text>
+    <text x="85.0" y="184.0" font-size="10" fill="#9a5b00" text-anchor="middle" font-weight="700">for oranges?”</text>
+    <line x1="152.0" y1="176.0" x2="188.0" y2="176.0" stroke="#ea580c" stroke-width="1.8" marker-end="url(#mo)"/>
+    <rect x="190.0" y="148.0" width="100.0" height="56.0" rx="10" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.6"/>
+    <text x="240.0" y="172.0" font-size="10" fill="#1b2333" text-anchor="middle">embed the</text>
+    <text x="240.0" y="186.0" font-size="10" fill="#1b2333" text-anchor="middle">question</text>
+    <line x1="292.0" y1="176.0" x2="328.0" y2="176.0" stroke="#ea580c" stroke-width="1.8" marker-end="url(#mo)"/>
+    <rect x="330.0" y="148.0" width="120.0" height="56.0" rx="10" fill="#ffffff" stroke="#c9d3e3" stroke-width="1.6"/>
+    <text x="390.0" y="166.0" font-size="9.5" fill="#1b2333" text-anchor="middle">3 · retrieve the</text>
+    <text x="390.0" y="179.0" font-size="9.5" fill="#1b2333" text-anchor="middle">closest chunks</text>
+    <text x="390.0" y="192.0" font-size="9.5" fill="#1b2333" text-anchor="middle">(cosine similarity)</text>
+    <path d="M540,88 L540,120 L400,120 L400,146" fill="none" stroke="#1e3a8a" stroke-width="1.6" marker-end="url(#ma)"/>
+    <line x1="452.0" y1="176.0" x2="488.0" y2="176.0" stroke="#ea580c" stroke-width="1.8" marker-end="url(#mo)"/>
+    <rect x="490.0" y="148.0" width="170.0" height="56.0" rx="10" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.6"/>
+    <text x="575.0" y="168.0" font-size="10" fill="#0f766e" text-anchor="middle" font-weight="700">4 · prompt = question</text>
+    <text x="575.0" y="182.0" font-size="10" fill="#0f766e" text-anchor="middle" font-weight="700">+ chunks → LLM</text>
+    <line x1="575.0" y1="206.0" x2="575.0" y2="228.0" stroke="#0f766e" stroke-width="1.8" marker-end="url(#mt)"/>
+    <text x="575.0" y="246.0" font-size="10.5" fill="#0f766e" text-anchor="middle" font-weight="800">grounded answer + source</text>
+  </svg>
+  <figcaption><b>Figure 10.6</b> · A RAG system. Once, in advance (top): documents are cut into chunks and embedded. For every question (bottom): embed the question, find the closest chunks, and add them to the prompt.</figcaption>
+</figure>
+
+<ol>
+  <li><strong>Chunk:</strong> cut the documents into passages of a few hundred tokens.</li>
+  <li><strong>Embed:</strong> turn each chunk into an embedding vector (Module 9) and store them in a <strong>vector database</strong>.</li>
+  <li><strong>Retrieve:</strong> embed the user's question the same way and find the chunks with the highest cosine similarity.</li>
+  <li><strong>Augment and generate:</strong> put those chunks in the prompt with an instruction such as "answer using only these documents, and cite them".</li>
+</ol>
+
+<h3>A worked example</h3>
+<p>Question: "At what temperature should we store oranges?" Four handbook sentences are compared with it (the scores come from the program of Lesson 10.8):</p>
+
+<div class="calc">0.41  Oranges must not be stored below 5 degrees or the peel ...
+0.19  Apples are stored at 1 to 4 degrees and keep for several ...
+0.00  Our sorting machine rejects fruit lighter than 100 grams.
+0.00  Customers can return damaged fruit within 7 days ...
+→ The first sentence is added to the prompt; the model answers
+  "Not below 5 °C", and can point to its source.</div>
+
+<p>RAG lets the model answer from <strong>up-to-date</strong> and <strong>private</strong> information without any retraining: update the documents, and the answers change. Because the answer is grounded in retrieved text that can be shown to the user, it is also easier to check. Its weak point is retrieval itself: if the right passage is not found, the model cannot use it.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Retrieving by exact words only. "Store" and "keep cold" mean almost the same, but share no word. Real RAG systems use learned embeddings that capture meaning, often combined with keyword search, so both kinds of match are found.</p>
+</div>
+
+<!-- ================= 10.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 10.8</div>
+  <h1>RAG in code</h1>
+  <div class="time">About 25 minutes · optional, for curious readers</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Read the retrieval half of a RAG system written from scratch.</li>
+    <li>Say what a production system would replace.</li>
+  </ul>
+</div>
+
+<p>This plain Python program does steps 2 to 4 of Lesson 10.7 for our four handbook sentences. To stay short, its "embedding" is crude: it counts words, after removing very common ones and keeping only the first five letters of each word, so that "store" and "stored" match. It stops just before calling a language model and prints the prompt it would send.</p>
+
+<pre class="code"><span class="c"># Retrieval-augmented generation (the retrieval half), in plain Python.</span>
+import math, re
+
+documents = [
+    &quot;Apples are stored at 1 to 4 degrees and keep for several months.&quot;,
+    &quot;Oranges must not be stored below 5 degrees or the peel gets damaged.&quot;,
+    &quot;Our sorting machine rejects fruit lighter than 100 grams.&quot;,
+    &quot;Customers can return damaged fruit within 7 days for a refund.&quot;,
+]
+question = &quot;At what temperature should we store oranges?&quot;
+
+STOP = {&quot;a&quot;, &quot;at&quot;, &quot;be&quot;, &quot;the&quot;, &quot;or&quot;, &quot;to&quot;, &quot;and&quot;, &quot;for&quot;, &quot;must&quot;,
+        &quot;not&quot;, &quot;can&quot;, &quot;our&quot;, &quot;what&quot;, &quot;should&quot;, &quot;we&quot;, &quot;than&quot;, &quot;of&quot;}
+
+def words(text):
+    <span class="c"># lower case, drop common words, keep the first 5 letters</span>
+    <span class="c"># so that &quot;store&quot; and &quot;stored&quot; count as the same word</span>
+    return [w[:5] for w in re.findall(r&quot;[a-z0-9]+&quot;, text.lower())
+            if w not in STOP]
+
+<span class="c"># 1. a tiny embedding: count how often each vocabulary word appears</span>
+vocab = sorted({w for d in documents + [question] for w in words(d)})
+
+def embed(text):
+    ws = words(text)
+    return [ws.count(v) for v in vocab]
+
+def cosine(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    return dot / (math.sqrt(sum(x * x for x in a)) *
+                  math.sqrt(sum(y * y for y in b)))
+
+<span class="c"># 2. retrieve: score every document against the question</span>
+q = embed(question)
+scores = [cosine(q, embed(d)) for d in documents]
+for s, d in sorted(zip(scores, documents), reverse=True):
+    print(f&quot;{s:.2f}  {d[:52]}&quot;)
+
+<span class="c"># 3. augment: put the best document into the prompt</span>
+best = documents[scores.index(max(scores))]
+prompt = (&quot;Answer using only this document.\n&quot;
+          f&quot;Document: {best}\n&quot;
+          f&quot;Question: {question}&quot;)
+print(&quot;\nPrompt sent to the language model:\n&quot; + prompt)</pre>
+
+<p>Running it (type <code>python rag_demo.py</code>) prints:</p>
+<pre class="out">0.41  Oranges must not be stored below 5 degrees or the pe
+0.19  Apples are stored at 1 to 4 degrees and keep for sev
+0.00  Our sorting machine rejects fruit lighter than 100 g
+0.00  Customers can return damaged fruit within 7 days for
+
+Prompt sent to the language model:
+Answer using only this document.
+Document: Oranges must not be stored below 5 degrees or the peel gets damaged.
+Question: At what temperature should we store oranges?</pre>
+
+<p>A production system keeps the same three steps but replaces each part: a learned embedding model instead of word counts, a vector database instead of a Python list, the top few chunks instead of one, and a call to a language model at the end. The file is in the course repository: <code>modules/10-large-language-models/rag_demo.py</code>.</p>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 10</div>
+  <h1>Summary</h1>
+</header>
+
+<ul>
+  <li>An <strong>LLM</strong> is a large decoder-only Transformer trained to predict the next token on trillions of tokens.</li>
+  <li><strong>Pre-training</strong> gives knowledge and skills. Loss falls predictably with size, data and compute (<strong>scaling laws</strong>); training compute ≈ 6 × <var>N</var> × <var>D</var>; about 20 tokens per parameter is compute-efficient.</li>
+  <li><strong>Instruction tuning</strong> (SFT) teaches the assistant format; <strong>RLHF</strong> (or DPO) uses human preferences, through a reward model, to make answers more helpful and honest.</li>
+  <li><strong>LoRA</strong> fine-tunes cheaply by learning a low-rank correction <var>B</var> × <var>A</var> to frozen weights.</li>
+  <li><strong>Prompting</strong>: zero-shot, few-shot (in-context learning), step-by-step reasoning; give role, context, task and format.</li>
+  <li>LLMs can <strong>hallucinate</strong>, have a <strong>knowledge cutoff</strong> and a limited <strong>context window</strong>.</li>
+  <li><strong>RAG</strong> retrieves relevant chunks by embedding similarity and adds them to the prompt: grounded, up-to-date answers from private documents.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Chain of thought</dt><dd>Prompting (or training) a model to write intermediate reasoning steps before its answer.</dd>
+  <dt>Chunk</dt><dd>A passage of a document, stored and retrieved as one unit in RAG.</dd>
+  <dt>Context window</dt><dd>The maximum number of tokens a model can process at once.</dd>
+  <dt>Few-shot prompting</dt><dd>Putting a few solved examples in the prompt.</dd>
+  <dt>Hallucination</dt><dd>A fluent, confident but false statement produced by a model.</dd>
+  <dt>In-context learning</dt><dd>Learning a task from examples in the prompt, without changing weights.</dd>
+  <dt>Instruction tuning (SFT)</dt><dd>Fine-tuning on examples of instructions and good answers.</dd>
+  <dt>Knowledge cutoff</dt><dd>The date after which a model's training data contains nothing.</dd>
+  <dt>Large language model (LLM)</dt><dd>A very large Transformer trained to predict the next token.</dd>
+  <dt>LoRA</dt><dd>Low-rank adaptation: fine-tuning by training two small matrices added to frozen weights.</dd>
+  <dt>Pre-training</dt><dd>The first, largest training stage, on a huge general text collection.</dd>
+  <dt>Prompt</dt><dd>The input text given to a language model.</dd>
+  <dt>RAG</dt><dd>Retrieval-augmented generation: retrieving relevant documents and adding them to the prompt.</dd>
+  <dt>Reward model</dt><dd>A network trained to score answers the way people would rank them.</dd>
+  <dt>RLHF</dt><dd>Reinforcement learning from human feedback.</dd>
+  <dt>Scaling laws</dt><dd>Regular, predictable relations between loss and model size, data and compute.</dd>
+  <dt>System prompt</dt><dd>Instructions from the application developer, placed before the conversation.</dd>
+  <dt>Vector database</dt><dd>A store of embeddings that can quickly find the vectors closest to a query.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 10</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>What are the three training stages of a modern assistant, and what does each one give?</li>
+  <li>Estimate the training compute of a model with 1 billion parameters trained on 20 billion tokens.</li>
+  <li>According to the Chinchilla rule of thumb, how many tokens suit a 7-billion-parameter model?</li>
+  <li>Why is it useful to train a reward model rather than asking people to score every answer during training?</li>
+  <li>A matrix is 2,048 × 2,048. How many numbers does LoRA with rank 4 train for it?</li>
+  <li>What is the difference between zero-shot and few-shot prompting?</li>
+  <li>Why does asking a model to "think step by step" often improve its answers to maths problems?</li>
+  <li>Give two reasons why a language model may answer a question about your company incorrectly.</li>
+  <li>List the four steps of a RAG system.</li>
+  <li>Your company's prices change every week. Is fine-tuning or RAG the better way to keep an assistant up to date? Why?</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li><b>Pre-training</b> (knowledge and skills), <b>instruction tuning</b> (the assistant format), <b>human feedback</b> such as RLHF (preferred, more helpful and honest answers).</li>
+  <li>6 × 10⁹ × 2×10¹⁰ = <b>1.2 × 10²⁰</b> operations.</li>
+  <li>About 20 × 7 billion = <b>140 billion</b> tokens.</li>
+  <li>Training needs <b>millions</b> of scores; people can only rank a limited number of answers. The reward model <b>generalises</b> their preferences to every new answer, automatically.</li>
+  <li>2,048 × 4 + 4 × 2,048 = <b>16,384</b> (instead of 4,194,304).</li>
+  <li>Zero-shot gives only the <b>instruction</b>; few-shot adds a few <b>solved examples</b> in the prompt.</li>
+  <li>The model writes one token at a time; the <b>intermediate steps</b> it writes become context for the next tokens, like working on paper.</li>
+  <li>It never saw your <b>private documents</b>; its knowledge stops at its <b>cutoff</b>; it may <b>hallucinate</b> a plausible answer.</li>
+  <li><b>Chunk</b> the documents, <b>embed</b> them, <b>retrieve</b> the closest chunks for the question, <b>augment</b> the prompt and generate.</li>
+  <li><b>RAG</b>: just update the documents, no retraining needed, and answers can cite the current price list. Fine-tuning is slow to redo and poor at storing exact facts.</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 10.5:</b> 3 crates × 24 = 72 apples; 3 × 5 = 15 lost; 72 − 15 = <b>57</b> apples. A better prompt, for example: "You are the marketing writer of a family fruit farm (<b>role</b>). Our Jonagold apples are picked by hand in Belgium and sold at local markets (<b>context</b>). Write a product description for our website (<b>task</b>). Use three short sentences and a friendly tone, with no prices (<b>format</b>)."</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 11</div>
+  <p>Agents and reinforcement learning. In Module 11 you will see how a machine learns from <strong>rewards</strong> rather than labels, from a robot learning to walk to the RLHF step of this module, and how language models become <strong>agents</strong> that use tools, plan and act.</p>
+</div>
+</section>
+
+</body>
+</html>
