@@ -16,6 +16,7 @@ A university-level course that explains artificial intelligence from the ground 
 | 8 | Seeing and Hearing | [dist/Module-08-Seeing-and-Hearing.pdf](dist/Module-08-Seeing-and-Hearing.pdf) |
 | 9 | Language and Sequences | [dist/Module-09-Language-and-Sequences.pdf](dist/Module-09-Language-and-Sequences.pdf) |
 | 10 | Large Language Models | [dist/Module-10-Large-Language-Models.pdf](dist/Module-10-Large-Language-Models.pdf) |
+| 11 | Agents and Reinforcement Learning | [dist/Module-11-Agents-and-RL.pdf](dist/Module-11-Agents-and-RL.pdf) |
 
 The full 12-module roadmap is on page 2 of Module 1.
 
@@ -30,7 +31,7 @@ The full 12-module roadmap is on page 2 of Module 1.
 
 Requires Node.js, Playwright with Chromium, the Inter font, and `pdfunite` (poppler-utils).
 
-Modules 2 to 10 have plotted figures computed by a script (`build/gen-module-0N-figures.py`), so their HTML is generated from `module-0N.src.html` first. For example:
+Modules 2 to 11 have plotted figures computed by a script (`build/gen-module-0N-figures.py`), so their HTML is generated from `module-0N.src.html` first. For example:
 
 ```sh
 python3 build/gen-module-02-figures.py modules/02-maths/module-02.src.html modules/02-maths/module-02.html
