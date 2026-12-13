@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI from Scratch · Module 8 · Seeing and Hearing</title>
+<link rel="stylesheet" href="../../assets/course.css">
+<style>.calc { white-space: pre-wrap; }</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI from Scratch · From Zero to Hero</div>
+  <h1>Module 8<br>Seeing and<br>Hearing</h1>
+  <p class="sub">How convolutional neural networks read images and sounds: pixels, filters, feature maps, pooling, and the spectrogram that turns a sound into a picture.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+    {{COVERART}}
+  </svg>
+
+  <div class="meta"><span>University course · Introductory level</span><span>Estimated study time: 5 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>Until now our fruits were described by two numbers chosen by us: weight and colour. A real fruit-sorting machine has a <strong>camera</strong>. It receives a photo, thousands of numbers, and must decide by itself which patterns matter. Doing that well is the job of <strong>convolutional neural networks</strong> (CNNs), the networks behind face unlock, medical scan readers and self-driving car cameras.</p>
+
+  <p>The same ideas also work for <strong>sound</strong>. Once a sound is drawn as a picture of its frequencies, a CNN can "look" at it and recognise words, birds or engine faults.</p>
+
+  <h3>What you need from earlier modules</h3>
+  <ul>
+    <li>Neurons, layers, ReLU, the forward pass and backpropagation (Module 7).</li>
+    <li>Softmax for several classes, and training with mini-batches and Adam (Module 5).</li>
+    <li>Overfitting and the idea of a validation set (Modules 3 and 6).</li>
+  </ul>
+
+  <h3>Contents of Module 8</h3>
+  <ul class="toc">
+    <li><span class="n">8.1</span><span>How a computer sees an image</span></li>
+    <li><span class="n">8.2</span><span>Convolution: a sliding pattern detector</span></li>
+    <li><span class="n">8.3</span><span>Filters, feature maps and channels</span></li>
+    <li><span class="n">8.4</span><span>Pooling: keeping what matters</span></li>
+    <li><span class="n">8.5</span><span>A complete CNN</span></li>
+    <li><span class="n">8.6</span><span>Training CNNs with little data</span></li>
+    <li><span class="n">8.7</span><span>Hearing: sound as a picture</span></li>
+    <li><span class="n">8.8</span><span>Beyond labels, and a CNN in code</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz and answers</span></li>
+  </ul>
+</section>
+
+<!-- ================= 8.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 8.1</div>
+  <h1>How a computer sees an image</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe a digital image as a grid of numbers, in grey or in colour.</li>
+    <li>Explain why fully connected networks are a poor fit for images.</li>
+  </ul>
+</div>
+
+<p>A digital image is a grid of tiny squares called <strong>pixels</strong>. In a <strong>greyscale</strong> image, each pixel is one number, usually from 0 (black) to 255 (white). A <strong>colour</strong> image stores three numbers per pixel: the amounts of <strong>red, green and blue</strong> (RGB). We can see the image as three stacked grids, called <strong>channels</strong>.</p>
+
+<figure>
+  <svg viewBox="0 0 680 250" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{PIXELS}}
+  </svg>
+  <figcaption><b>Figure 8.1</b> · Left: a 16 × 16 greyscale image of a fruit. Middle: zooming in on the outlined 4 × 4 patch shows the numbers the computer actually receives. Right: a colour image is three such grids, one per channel.</figcaption>
+</figure>
+
+<p>So for a computer, a photo is just a big table of numbers. A 12-megapixel phone photo holds 12 million pixels × 3 channels = 36 million numbers.</p>
+
+<h3>Why not a fully connected network?</h3>
+<p>We could flatten the grid into one long list and feed it to the network of Module 7. Two problems appear:</p>
+<ul>
+  <li><strong>Too many weights.</strong> A small 224 × 224 colour image has 224 × 224 × 3 = 150,528 inputs. A first layer of 1,000 neurons would need over 150 million weights, for one layer. Such a network is slow and overfits badly.</li>
+  <li><strong>No sense of place.</strong> Flattening throws away which pixels are neighbours. And a fruit in the top-left corner and the same fruit in the bottom-right corner would light up completely different weights: the network would have to learn "fruit" separately at every position.</li>
+</ul>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Images have <strong>structure</strong>: nearby pixels belong together, and the same pattern (an edge, a stem, an eye) can appear anywhere. A good image network should look at <strong>small neighbourhoods</strong> and reuse the <strong>same detector everywhere</strong>. That is exactly what a convolution does.</p>
+</div>
+
+<!-- ================= 8.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 8.2</div>
+  <h1>Convolution: a sliding pattern detector</h1>
+  <div class="time">About 45 minutes · pen and paper recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Compute a convolution by hand on a small image.</li>
+    <li>Explain how a filter detects a pattern wherever it appears.</li>
+  </ul>
+</div>
+
+<p>A <strong>filter</strong> (also called a <strong>kernel</strong>) is a small grid of weights, typically 3 × 3. A <strong>convolution</strong> slides the filter over the image. At each position, it multiplies each filter weight by the pixel under it and adds everything up, exactly like a neuron's weighted sum, but looking only at a small window. The results, one per position, form a new grid called a <strong>feature map</strong>.</p>
+
+<h3>A worked example</h3>
+<p>Our image is 6 × 6: dark (0) on the left, bright (10) on the right. The filter subtracts the left column from the right column, so it reacts to a change from dark to bright, a <strong>vertical edge</strong>.</p>
+
+<figure>
+  <svg viewBox="0 0 680 250" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{CONV}}
+  </svg>
+  <figcaption><b>Figure 8.2</b> · A 3 × 3 vertical-edge filter sliding over a 6 × 6 image. The highlighted window (orange) gives the highlighted output cell. The feature map lights up exactly where the edge is.</figcaption>
+</figure>
+
+<div class="calc">Window at row 1, column 2 (orange in Figure 8.2):
+  pixels           filter          products
+  0  0  10         −1  0  1        0  0  10
+  0  0  10    ×    −1  0  1   →    0  0  10
+  0  0  10         −1  0  1        0  0  10
+  sum = 10 + 10 + 10 = 30
+
+Window at row 1, column 1 (all dark):   sum = 0
+Window at row 1, column 4 (all bright): −10 − 10 − 10 + 10 + 10 + 10 = 0</div>
+
+<p>The feature map is 0 on flat areas and 30 on the edge. Because the <em>same</em> nine weights are used at every position (<strong>weight sharing</strong>), the filter finds the edge wherever it is: if the edge moved left, the 30s would move left too.</p>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>Think of a magnifying glass with a stencil of a pattern. You slide it over a page, and at each spot you note how well the page matches the stencil. The notebook of scores is the feature map.</p>
+</div>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>A convolution layer is a layer of neurons with two restrictions: each neuron looks only at a small window (<strong>local connections</strong>), and all neurons in a feature map share the same weights (<strong>weight sharing</strong>). Our filter has 9 weights, whatever the size of the image.</p>
+</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>Apply the same filter to a 3 × 3 window whose rows are all <code>10 10 0</code> (bright to dark). What is the result? What does a negative result mean, and what would ReLU do to it?</p>
+</div>
+
+<!-- ================= 8.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 8.3</div>
+  <h1>Filters, feature maps and channels</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain what several filters and several channels mean.</li>
+    <li>Compute the size of a feature map and the parameters of a convolution layer.</li>
+  </ul>
+</div>
+
+<p>One filter finds one kind of pattern. A convolution layer uses <strong>many filters</strong> (often 16 to 512), each producing its own feature map. Figure 8.3 applies two hand-made filters to our fruit image: one finds vertical edges, the other horizontal edges.</p>
+
+<figure>
+  <svg viewBox="0 0 680 230" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{FILTERS}}
+  </svg>
+  <figcaption><b>Figure 8.3</b> · The fruit image and two feature maps (bright = strong response, in either direction). The vertical-edge filter reacts to the left and right sides of the fruit; the horizontal-edge filter to its top and bottom.</figcaption>
+</figure>
+
+<p>In a CNN, nobody designs these filters: their weights start random and are <strong>learned by backpropagation</strong>, exactly like the weights of Module 7. The network discovers by itself which patterns help to reduce the loss.</p>
+
+<h3>Several input channels</h3>
+<p>A colour image has 3 channels, so a filter must look at all three: a 3 × 3 filter on an RGB image is really a 3 × 3 × 3 block of 27 weights, plus one bias. Its output is still one feature map. In the next layer, the "image" is the stack of feature maps, so a layer that follows 16 filters has filters of depth 16.</p>
+
+<div class="calc">Parameters of a convolution layer =
+  number of filters × (filter height × filter width × input channels + 1)
+
+Example: 16 filters of 3 × 3 on an RGB image:
+  16 × (3 × 3 × 3 + 1) = 16 × 28 = 448 parameters
+  (a fully connected layer on the same 224 × 224 image: over 150 million)</div>
+
+<h3>Stride and padding</h3>
+<p>The <strong>stride</strong> is the step by which the filter moves: stride 2 skips every other position and halves the size of the map. <strong>Padding</strong> adds a border of zeros around the image so the filter can also be centred on edge pixels. The size of the output follows one formula:</p>
+
+<div class="formula">output size = (n + 2p − f) ÷ s + 1<span class="note">n = input size, f = filter size, p = padding, s = stride</span></div>
+
+<div class="calc">Our example:  n = 6, f = 3, p = 0, s = 1  →  (6 + 0 − 3) ÷ 1 + 1 = 4
+With padding 1:                            (6 + 2 − 3) ÷ 1 + 1 = 6  ("same" size)
+Stride 2, padding 1, n = 224:  (224 + 2 − 3) ÷ 2 + 1 = 112.5 → 112 (round down)</div>
+
+<div class="box try">
+  <div class="label">Try it yourself</div>
+  <p>(a) A 32 × 32 image goes through a 5 × 5 filter with no padding and stride 1. What size is the feature map? (b) A layer has 32 filters of 3 × 3 and its input has 16 channels. How many parameters does it have?</p>
+</div>
+
+<!-- ================= 8.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 8.4</div>
+  <h1>Pooling: keeping what matters</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Compute max pooling and average pooling by hand.</li>
+    <li>Explain why pooling makes a network more robust.</li>
+  </ul>
+</div>
+
+<p>After a convolution, a <strong>pooling</strong> layer shrinks each feature map. The most common is <strong>max pooling</strong> with 2 × 2 blocks and stride 2: cut the map into 2 × 2 blocks and keep only the largest value of each block. Each side is halved, so the map has four times fewer values. Pooling has no weights to learn.</p>
+
+<figure>
+  <svg viewBox="0 0 640 200" width="540" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{POOL}}
+  </svg>
+  <figcaption><b>Figure 8.4</b> · 2 × 2 max pooling. Each coloured block of the 4 × 4 map is replaced by its largest value.</figcaption>
+</figure>
+
+<div class="calc">Max pooling:      max(1, 3, 4, 6) = 6     max(2, 0, 1, 1) = 2
+                  max(0, 2, 1, 1) = 2     max(9, 7, 3, 5) = 9
+Average pooling:  (1 + 3 + 4 + 6) ÷ 4 = 3.5     (2 + 0 + 1 + 1) ÷ 4 = 1
+                  (0 + 2 + 1 + 1) ÷ 4 = 1       (9 + 7 + 3 + 5) ÷ 4 = 6</div>
+
+<p>Why throw information away? A feature map says "how strongly is this pattern present here". Max pooling keeps "the pattern is present somewhere in this small area" and forgets its exact position. So if the fruit moves by a pixel or two, the pooled output barely changes: the network becomes <strong>robust to small shifts</strong>. Shrinking the maps also makes the next layers cheaper and lets their filters see a <strong>wider area</strong> of the original image.</p>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Thinking pooling is the only way to shrink. Many modern networks use a convolution with stride 2 instead, which shrinks the map while still learning weights. Both ideas are common; the goal is the same.</p>
+</div>
+
+<!-- ================= 8.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 8.5</div>
+  <h1>A complete CNN</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe the layers of a typical CNN and follow the shape of the data through it.</li>
+    <li>Explain the hierarchy of features a CNN learns.</li>
+  </ul>
+</div>
+
+<p>A typical CNN repeats a block of <strong>convolution → ReLU → pooling</strong> a few times. The maps get smaller while the number of filters grows. At the end, the last maps are <strong>flattened</strong> into a list and passed to one or more fully connected layers, ending in a <strong>softmax</strong> (Module 5) that gives one probability per class.</p>
+
+<figure>
+  <svg viewBox="0 0 680 260" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{CNNARCH}}
+  </svg>
+  <figcaption><b>Figure 8.5</b> · A small CNN that reads 28 × 28 handwritten digits. Below each block: its output shape (channels @ height × width) and its number of parameters.</figcaption>
+</figure>
+
+<div class="calc">Conv 1:  8 filters  × (3 × 3 × 1 + 1)  =    80   → 8 @ 26 × 26
+Pool 1:  no weights                    =     0   → 8 @ 13 × 13
+Conv 2:  16 filters × (3 × 3 × 8 + 1)  = 1,168   → 16 @ 11 × 11
+Pool 2:  no weights (rounds down)      =     0   → 16 @ 5 × 5
+Flatten: 16 × 5 × 5                    =   400 numbers
+Dense:   400 × 10 + 10                 = 4,010   → 10 probabilities
+Total                                  = 5,258 parameters</div>
+
+<p>Compare with the fully connected digit reader of Module 7: 101,770 parameters. The CNN has about 20 times fewer, and in practice it is also more accurate, because its structure matches the structure of images.</p>
+
+<h3>A hierarchy of features</h3>
+<p>Each layer looks at the maps of the previous one, so its filters combine simpler patterns into more complex ones. When researchers visualise what trained CNNs respond to, they find the same hierarchy again and again:</p>
+<ul>
+  <li><strong>Early layers:</strong> edges, colour blobs, simple stripes.</li>
+  <li><strong>Middle layers:</strong> textures and shapes: dimpled orange peel, shiny apple skin, curves.</li>
+  <li><strong>Late layers:</strong> object parts and whole objects: stems, leaves, a whole fruit, a face.</li>
+</ul>
+<p>Interestingly, the visual cortex of mammals works in a similar layered way. In 1959, David Hubel and Torsten Wiesel found neurons in a cat's brain that respond to edges at particular angles (Nobel Prize, 1981). Kunihiko Fukushima's neocognitron (1980) and Yann LeCun's <strong>LeNet</strong> (1998, which read handwritten digits on bank cheques) were the first CNNs. In 2012, <strong>AlexNet</strong> (Module 1), with about 60 million parameters trained on GPUs, won the ImageNet challenge with a top-5 error of 15.3%, against 26.2% for the runner-up, and started the deep learning boom.</p>
+
+<!-- ================= 8.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 8.6</div>
+  <h1>Training CNNs with little data</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Use data augmentation to get more out of a small image dataset.</li>
+    <li>Explain transfer learning and when to use it.</li>
+  </ul>
+</div>
+
+<p>A CNN is trained like any network: forward pass, softmax and loss, backpropagation, Adam. Backpropagation simply runs through the convolutions too, and each shared filter weight adds up the blame from every position where it was used. The difficulty is data: AlexNet learned from 1.2 million labelled images. Our fruit company has perhaps 500 photos. Two techniques make this workable.</p>
+
+<h3>Data augmentation</h3>
+<p>A photo of an apple, flipped left to right, is still a photo of an apple. <strong>Data augmentation</strong> creates new training images by applying such label-preserving changes at random during training: flips, small rotations, crops and zooms, brightness and colour changes. The network sees a slightly different version of each photo at every epoch, so it cannot simply memorise them, and it learns that these changes don't matter.</p>
+
+<figure>
+  <svg viewBox="0 0 680 170" width="630" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{AUG}}
+  </svg>
+  <figcaption><b>Figure 8.6</b> · Data augmentation: one training image and four random variations. All keep the label "fruit".</figcaption>
+</figure>
+
+<div class="box pitfall">
+  <div class="label">Common pitfall</div>
+  <p>Augmenting in a way that changes the label. Flipping a photo of a fruit is fine; flipping a handwritten "6" upside down turns it into a "9". Always ask: would a human still give the same label?</p>
+</div>
+
+<h3>Transfer learning</h3>
+<p>The early and middle layers of a CNN learn general patterns (edges, textures, shapes) that are useful for almost any photo. So instead of starting from random weights, we take a network already trained on a huge dataset such as ImageNet (a <strong>pretrained</strong> model), remove its last layer, and add a new one for our own classes. We then train only the new layer, or the whole network with a small learning rate (<strong>fine-tuning</strong>). This is <strong>transfer learning</strong>: with a few hundred photos it can reach accuracy that would need tens of thousands of photos from scratch.</p>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>An experienced painter who starts painting fruit does not relearn how to hold a brush or mix colours. They reuse those skills and only learn what is new about fruit. A pretrained network does the same with its early layers.</p>
+</div>
+
+<!-- ================= 8.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 8.7</div>
+  <h1>Hearing: sound as a picture</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe how sound is stored as numbers.</li>
+    <li>Read a spectrogram and explain why CNNs can work on it.</li>
+  </ul>
+</div>
+
+<p>Sound is a vibration of the air. A microphone measures the air pressure many times per second; each measurement is a <strong>sample</strong>. CD audio uses 44,100 samples per second; speech systems often use 16,000. One second of speech is therefore a list of 16,000 numbers, called the <strong>waveform</strong>.</p>
+
+<p>The waveform is hard to read: what our ears notice is which <strong>frequencies</strong> (low or high pitches) are present, and how they change over time. A mathematical tool called the <strong>Fourier transform</strong> measures how much of each frequency a short slice of sound contains. Cut the sound into short overlapping slices (for example 25 milliseconds each), measure each slice, and place the results side by side: you get a <strong>spectrogram</strong>, an image with time across, frequency up, and brightness for loudness.</p>
+
+<figure>
+  <svg viewBox="0 0 680 300" width="480" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{SOUND}}
+  </svg>
+  <figcaption><b>Figure 8.7</b> · Top: the waveform of a short synthetic sound: a low note, a higher note, then a whistle sliding upwards. Bottom: its spectrogram. The two notes appear as horizontal lines, the slide as a rising line: patterns a CNN can detect like edges in a photo.</figcaption>
+</figure>
+
+<p>Once a sound is an image, everything in this module applies: convolution filters find patterns such as rising pitches or the start of a consonant, pooling makes them robust to small shifts in time, and a softmax names the class. This is how many systems recognise spoken commands ("Hey…"), bird species or a failing machine bearing. Many speech recognisers, such as OpenAI's Whisper (2022), also take a spectrogram as their input. Another option is a <strong>1-D convolution</strong> directly on the waveform: a filter that slides along time instead of across a grid. CNNs work on any grid-like data where the same pattern can appear in many places.</p>
+
+
+<!-- ================= 8.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 8.8</div>
+  <h1>Beyond labels, and a CNN in code</h1>
+  <div class="time">About 30 minutes · code part optional</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Tell classification, detection and segmentation apart.</li>
+    <li>Read a convolution written from scratch and a CNN in PyTorch.</li>
+  </ul>
+</div>
+
+<h3>Three vision tasks</h3>
+<table>
+  <tr><th style="width:22%">Task</th><th style="width:40%">Question answered</th><th>Example</th></tr>
+  <tr><td><b>Classification</b></td><td>What is in this image?</td><td>"apple" (one label per image)</td></tr>
+  <tr><td><b>Object detection</b></td><td>What objects are where?</td><td>A box around each fruit on the conveyor belt, with its label</td></tr>
+  <tr><td><b>Segmentation</b></td><td>Which class is each pixel?</td><td>Colouring every pixel of a bruise on an apple, or of a tumour in a scan</td></tr>
+</table>
+<p>All three use a CNN backbone like the one of Lesson 8.5; they differ in their last layers and their loss.</p>
+
+<h3>Convolution from scratch</h3>
+<p>This plain Python program repeats Lesson 8.2 and Lesson 8.4: it convolves the 6 × 6 image with the edge filter, applies ReLU, then 2 × 2 max pooling.</p>
+
+<pre class="code">{{CODE}}</pre>
+
+<p>Running it (type <code>python conv_demo.py</code>) prints:</p>
+<pre class="out">{{OUTPUT}}</pre>
+
+<p>The file is in the course repository: <code>modules/08-seeing-and-hearing/conv_demo.py</code>.</p>
+
+<h3>The CNN of Figure 8.5 in PyTorch</h3>
+<pre class="code" style="break-inside: avoid">from torch import nn
+
+model = nn.Sequential(
+    nn.Conv2d(1, 8, kernel_size=3),    <span class="c"># 8 filters: 1@28x28 -> 8@26x26</span>
+    nn.ReLU(),
+    nn.MaxPool2d(2),                   <span class="c"># -> 8@13x13</span>
+    nn.Conv2d(8, 16, kernel_size=3),   <span class="c"># -> 16@11x11</span>
+    nn.ReLU(),
+    nn.MaxPool2d(2),                   <span class="c"># -> 16@5x5</span>
+    nn.Flatten(),                      <span class="c"># -> 400 numbers</span>
+    nn.Linear(400, 10),                <span class="c"># 10 digit scores</span>
+)
+loss_fn = nn.CrossEntropyLoss()        <span class="c"># softmax + log loss</span></pre>
+
+<p>The training loop is the same as in Module 7. With this model, PyTorch counts exactly the 5,258 parameters you computed by hand.</p>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 8</div>
+  <h1>Summary</h1>
+</header>
+
+<ul>
+  <li>An image is a grid of <strong>pixels</strong>: one number each in greyscale, three (RGB <strong>channels</strong>) in colour. Fully connected layers need far too many weights and ignore neighbourhoods.</li>
+  <li>A <strong>convolution</strong> slides a small <strong>filter</strong> over the image and computes a weighted sum at each position, producing a <strong>feature map</strong>. <strong>Weight sharing</strong> lets one filter find its pattern anywhere.</li>
+  <li>Output size = (<var>n</var> + 2<var>p</var> − <var>f</var>) ÷ <var>s</var> + 1. Parameters = filters × (<var>f</var> × <var>f</var> × channels + 1).</li>
+  <li><strong>Max pooling</strong> keeps the largest value of each block: smaller maps, robustness to small shifts.</li>
+  <li>A CNN stacks <strong>conv → ReLU → pool</strong> blocks, then flattens into dense layers and a softmax. Layers learn a <strong>hierarchy</strong>: edges, textures, parts, objects.</li>
+  <li><strong>Data augmentation</strong> and <strong>transfer learning</strong> make CNNs work with small datasets.</li>
+  <li>A <strong>spectrogram</strong> turns sound into an image of frequencies over time, so CNNs can hear too.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>Channel</dt><dd>One grid of numbers in a stack: R, G or B in a colour image, or one feature map inside a CNN.</dd>
+  <dt>Convolution</dt><dd>Sliding a filter over a grid and computing a weighted sum at each position.</dd>
+  <dt>Convolutional neural network (CNN)</dt><dd>A network built mainly from convolution and pooling layers.</dd>
+  <dt>Data augmentation</dt><dd>Creating varied training examples with label-preserving changes such as flips and crops.</dd>
+  <dt>Feature map</dt><dd>The grid of a filter's responses at every position.</dd>
+  <dt>Filter (kernel)</dt><dd>A small grid of learned weights that detects one pattern.</dd>
+  <dt>Fine-tuning</dt><dd>Continuing to train a pretrained network on new data, with a small learning rate.</dd>
+  <dt>Fourier transform</dt><dd>A mathematical tool measuring how much of each frequency a signal contains.</dd>
+  <dt>Padding</dt><dd>A border of zeros added around an input before convolution.</dd>
+  <dt>Pixel</dt><dd>One small square of a digital image, stored as one or three numbers.</dd>
+  <dt>Pooling</dt><dd>Shrinking a feature map by keeping the maximum (or average) of each block.</dd>
+  <dt>Sample (audio)</dt><dd>One measurement of a sound wave; there are thousands per second.</dd>
+  <dt>Spectrogram</dt><dd>An image of a sound: time across, frequency up, brightness for loudness.</dd>
+  <dt>Stride</dt><dd>The step by which a filter or pooling window moves.</dd>
+  <dt>Transfer learning</dt><dd>Reusing a network trained on one task as the starting point for another.</dd>
+  <dt>Weight sharing</dt><dd>Using the same filter weights at every position of the input.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 8</div>
+  <h1>Self-check quiz</h1>
+  <div class="time">Answer without looking back, then check on the next page.</div>
+</header>
+
+<div class="quiz">
+<ol>
+  <li>How many numbers describe a 100 × 100 colour image?</li>
+  <li>Give two reasons why a fully connected network is a poor choice for images.</li>
+  <li>A 3 × 3 window has rows <code>1 2 3</code>, <code>0 1 0</code>, <code>2 0 1</code>. The filter has rows <code>0 1 0</code>, <code>1 −4 1</code>, <code>0 1 0</code>. What is the convolution result?</li>
+  <li>What does "weight sharing" mean, and why does it help?</li>
+  <li>A 64 × 64 input goes through a 3 × 3 convolution with padding 1 and stride 1. What is the output size?</li>
+  <li>How many parameters does a layer of 10 filters of 5 × 5 have on an RGB image?</li>
+  <li>Apply 2 × 2 max pooling to the map with rows <code>4 1</code> and <code>2 8</code>. What about average pooling?</li>
+  <li>In a trained CNN, which layers detect edges, and which detect whole objects?</li>
+  <li>You have 300 photos of fruit. Name two techniques that help a CNN learn well from so few.</li>
+  <li>What are the two axes of a spectrogram, and what does brightness show?</li>
+</ol>
+</div>
+
+<!-- ================= ANSWERS ================= -->
+<section class="page-break">
+<h2 style="margin-top:0">Answers</h2>
+<ol class="answers">
+  <li>100 × 100 × 3 = <b>30,000</b> numbers.</li>
+  <li><b>Too many weights</b> (one per pixel per neuron), and it <b>ignores neighbourhoods</b>: the same pattern at another position must be learned again.</li>
+  <li>0×1 + 1×2 + 0×3 + 1×0 − 4×1 + 1×0 + 0×2 + 1×0 + 0×1 = 2 − 4 = <b>−2</b>.</li>
+  <li>The <b>same filter weights</b> are used at every position. Far fewer parameters, and a pattern is detected <b>wherever it appears</b>.</li>
+  <li>(64 + 2 − 3) ÷ 1 + 1 = <b>64</b> × 64.</li>
+  <li>10 × (5 × 5 × 3 + 1) = 10 × 76 = <b>760</b>.</li>
+  <li>Max: <b>8</b>. Average: (4 + 1 + 2 + 8) ÷ 4 = <b>3.75</b>.</li>
+  <li><b>Early</b> layers detect edges; <b>late</b> layers detect parts and whole objects.</li>
+  <li><b>Data augmentation</b> and <b>transfer learning</b> (starting from a pretrained network).</li>
+  <li><b>Time</b> across, <b>frequency</b> up; brightness shows how <b>loud</b> each frequency is at each moment.</li>
+</ol>
+
+<h3>Answers to "Try it yourself"</h3>
+<p><b>Lesson 8.2:</b> each row gives −10 + 0 + 0 = −10, so the sum is <b>−30</b>. A negative result means the opposite edge: bright to dark. ReLU turns it into <b>0</b>, so this filter only reports dark-to-bright edges; another filter (with the signs swapped) would find the others.</p>
+<p><b>Lesson 8.3:</b> (a) (32 + 0 − 5) ÷ 1 + 1 = <b>28</b> × 28. (b) 32 × (3 × 3 × 16 + 1) = 32 × 145 = <b>4,640</b> parameters.</p>
+
+<div class="box key" style="margin-top:8mm">
+  <div class="label">Coming next · Module 9</div>
+  <p>Language and sequences. Words are not pixels: their order matters and sentences can be long. In Module 9 you will turn words into numbers with <strong>embeddings</strong>, discover <strong>attention</strong>, and build up the <strong>Transformer</strong>, the architecture behind large language models.</p>
+</div>
+</section>
+
+</body>
+</html>
