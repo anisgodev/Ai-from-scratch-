@@ -1,5 +1,7 @@
 # AI from Scratch: from zero to hero
 
+> A second course, **AI Architect: from Zero to Hero** (architecture patterns, then Java and Spring AI), lives in [architect/](architect/README.md).
+
 A university-level course that explains artificial intelligence from the ground up, with clear lessons and illustrations. Each module is delivered as a PDF.
 
 ## Modules

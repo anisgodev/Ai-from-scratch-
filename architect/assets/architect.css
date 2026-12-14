@@ -1,0 +1,26 @@
+/* "AI Architect: from Zero to Hero" reuses the AI from Scratch print style
+   and changes only the cover colours and a few code/diagram helpers. */
+@import url("../../assets/course.css");
+
+.cover { background: linear-gradient(160deg, #06201f 0%, #0f4c4a 50%, #1b7a72 100%); }
+.cover .kicker { color: #a7e3da; }
+.cover .sub { color: #d7f3ee; }
+.cover .meta { color: #a7e3da; }
+.lesson-head { border-bottom-color: #0f766e; }
+
+.part { break-before: page; height: 240mm; display: flex; flex-direction: column; justify-content: center; }
+.part .k { font-size: 10pt; letter-spacing: 0.2em; text-transform: uppercase; color: var(--orange); font-weight: 700; }
+.part h1 { font-size: 30pt; margin: 3mm 0 4mm; }
+
+.pattern { border: 1.5px solid var(--teal); border-radius: 8px; margin: 4mm 0; break-inside: avoid; overflow: hidden; }
+.pattern .ph { background: var(--teal); color: white; padding: 2mm 5mm; font-weight: 700; font-size: 10.5pt; }
+.pattern .ph span { font-weight: 400; opacity: 0.85; font-size: 9pt; margin-left: 2mm; }
+.pattern dl { margin: 0; padding: 2.5mm 5mm 3mm; display: grid; grid-template-columns: 30mm 1fr; gap: 1.2mm 4mm; font-size: 9.8pt; }
+.pattern dt { font-weight: 700; color: var(--teal); }
+.pattern dd { margin: 0; }
+
+pre.code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; line-height: 1.45; background: #0f172a; color: #e2e8f0; border-radius: 6px; padding: 3mm 4mm; white-space: pre-wrap; break-inside: avoid; }
+pre.code .c { color: #94a3b8; }
+.adr { background: #f6f8fb; border: 1px solid var(--line); border-radius: 6px; padding: 3mm 5mm; margin: 4mm 0; break-inside: avoid; font-size: 9.8pt; }
+.adr h4 { margin: 0 0 1.5mm; color: var(--blue); font-size: 10.5pt; }
+.adr p { margin: 0 0 1.2mm; }
