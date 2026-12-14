@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Architect · Module 2 · Model Integration Patterns</title>
+<link rel="stylesheet" href="../../assets/architect.css">
+<style>.cover svg.art { top: 135mm; width: 175mm; }</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="kicker">AI Architect · From Zero to Hero</div>
+  <h1>Module 2<br>Model Integration<br>Patterns</h1>
+  <p class="sub">How to connect an application to language models so that it stays up when a provider fails, costs a fraction of the naive design, and always returns data your code can trust.</p>
+
+  <svg class="art" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <line x1="200" y1="120" x2="200.0" y2="25.0" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <circle cx="200.0" cy="25.0" r="10" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.7)"/>
+    <line x1="200" y1="120" x2="293.8" y2="60.8" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <circle cx="293.8" cy="60.8" r="14" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.7)"/>
+    <line x1="200" y1="120" x2="317.0" y2="141.1" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <circle cx="317.0" cy="141.1" r="10" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.7)"/>
+    <line x1="200" y1="120" x2="252.1" y2="205.6" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <circle cx="252.1" cy="205.6" r="14" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.7)"/>
+    <line x1="200" y1="120" x2="147.9" y2="205.6" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <circle cx="147.9" cy="205.6" r="10" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.7)"/>
+    <line x1="200" y1="120" x2="83.0" y2="141.1" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <circle cx="83.0" cy="141.1" r="14" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.7)"/>
+    <line x1="200" y1="120" x2="106.2" y2="60.8" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <circle cx="106.2" cy="60.8" r="10" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.7)"/>
+    <circle cx="200" cy="120" r="36" fill="#fdba74" fill-opacity="0.9"/>
+    <text x="200" y="124" font-size="11" font-weight="800" fill="#0f2f2e" text-anchor="middle">GATEWAY</text>
+  </svg>
+
+  <div class="meta"><span>Part 1 · Architecture and design patterns</span><span>Estimated study time: 5 hours</span></div>
+</section>
+
+<!-- ================= INTRO ================= -->
+<section>
+  <h1>Before we start</h1>
+  <p>In Module 1 you met the seven building blocks of an AI system. This module opens block 5, the <strong>model layer</strong>: the code between your application and the language models it uses. It looks like the simplest block (send a prompt, get text back), yet most production incidents, surprise bills and "the app shows garbage" bugs start here.</p>
+
+  <p>You will learn six patterns that every AI architect uses: the <strong>model gateway</strong>, the <strong>model router</strong> and its cousin the <strong>cascade</strong>, the <strong>fallback chain</strong> with the circuit breaker, the <strong>semantic cache</strong>, <strong>structured output</strong>, and <strong>versioned prompts and pinned models</strong>. For each one you will see the problem it solves, a diagram, the numbers, and its risks.</p>
+
+  <h3>The case study of this module</h3>
+  <p><strong>Bancora</strong> is a fictional European retail bank with 2 million customers. Its mobile app has a chat assistant, <strong>Nova</strong>, that answers questions ("How do I block my card?"), explains products and fills in simple forms, such as disputing a card payment. Nova handles about <strong>60,000 model requests a day</strong>. The bank's requirements are strict: answers must be available at least 99.9% of the time, customer data must be processed in the EU, model spend must stay under $6,000 a month, and the app must receive answers in a fixed format it can display as cards. We design Nova's model layer step by step and assemble it in Lesson 2.8. You need the building blocks and cost formulas of Module 1, and embeddings from <em>AI from Scratch</em> (Module 9).</p>
+
+  <h3>Contents of Module 2</h3>
+  <ul class="toc">
+    <li><span class="n">2.1</span><span>Why the model layer needs patterns</span></li>
+    <li><span class="n">2.2</span><span>Pattern: Model Gateway</span></li>
+    <li><span class="n">2.3</span><span>Patterns: Model Router and Cascade</span></li>
+    <li><span class="n">2.4</span><span>Patterns: Timeouts, Retries, Circuit Breaker and Fallback Chain</span></li>
+    <li><span class="n">2.5</span><span>Pattern: Semantic Cache</span></li>
+    <li><span class="n">2.6</span><span>Pattern: Structured Output</span></li>
+    <li><span class="n">2.7</span><span>Pattern: Versioned Prompts and Pinned Models</span></li>
+    <li><span class="n">2.8</span><span>Case study: Bancora's model layer, end to end</span></li>
+    <li><span class="n">2.9</span><span>The same patterns in Spring AI: a preview of Part 2</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz, answers and design exercises</span></li>
+  </ul>
+</section>
+
+<!-- ================= 2.1 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 2.1</div>
+  <h1>Why the model layer needs patterns</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>List the forces that act on the model layer.</li>
+    <li>Explain why calling a provider directly from every service does not scale.</li>
+  </ul>
+</div>
+
+<p>The first version of almost every AI feature is written the same way: a developer copies the provider's example, pastes an API key into the configuration, and calls the model directly from the service that needs it. It works on day one. Then reality arrives, in the form of six <strong>forces</strong>:</p>
+
+<table>
+  <tr><th style="width:24%">Force</th><th>What happens in practice</th></tr>
+  <tr><td><b>Outages</b></td><td>Every provider has bad days. On 11 December 2024, for example, OpenAI's API, ChatGPT and Sora were unavailable for about four hours after a new monitoring service overloaded its infrastructure. Every product that called only that API was down too.</td></tr>
+  <tr><td><b>Rate limits</b></td><td>Providers cap requests and tokens per minute. Above the cap they answer "429 Too Many Requests".</td></tr>
+  <tr><td><b>Change</b></td><td>New models appear every few months, old ones are retired, prices move. A model that is best today will not be best next year.</td></tr>
+  <tr><td><b>Cost</b></td><td>Spend grows with traffic and with prompt size, and nobody sees the total if calls are scattered across services.</td></tr>
+  <tr><td><b>Unstructured output</b></td><td>Models return text. Your app needs a number, a date, an enum, a card. Sometimes the text is not what you asked for.</td></tr>
+  <tr><td><b>Data rules</b></td><td>Some data may only go to providers in certain regions, or may not leave the company at all.</td></tr>
+</table>
+
+<p>When four services each call three providers directly, each force has to be handled in four places. Keys are spread around, retry logic is copied (and copied differently), and nobody can answer the simple question "how much did we spend on AI last week, and on what?"</p>
+
+<figure>
+  <svg viewBox="0 0 680 252" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker><marker id="mb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#1e3a8a"/></marker><marker id="mr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#c62828"/></marker><marker id="mp" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9"/></marker></defs>
+    <text x="168.0" y="16.0" font-size="11" fill="#c62828" text-anchor="middle" font-weight="800">Without a gateway</text>
+    <rect x="8.0" y="34.0" width="92.0" height="32.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="54.0" y="54.0" font-size="9.3" fill="#1b2333" text-anchor="middle" font-weight="700">Chat app</text>
+    <rect x="8.0" y="80.0" width="92.0" height="32.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="54.0" y="100.0" font-size="9.3" fill="#1b2333" text-anchor="middle" font-weight="700">E-mail triage</text>
+    <rect x="8.0" y="126.0" width="92.0" height="32.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="54.0" y="146.0" font-size="9.3" fill="#1b2333" text-anchor="middle" font-weight="700">Fraud notes</text>
+    <rect x="8.0" y="172.0" width="92.0" height="32.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="54.0" y="192.0" font-size="9.3" fill="#1b2333" text-anchor="middle" font-weight="700">Advisor desk</text>
+    <rect x="236.0" y="52.0" width="92.0" height="32.0" rx="6" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.1"/>
+    <text x="282.0" y="72.0" font-size="9.3" fill="#1e3a8a" text-anchor="middle" font-weight="700">Provider A</text>
+    <rect x="236.0" y="110.0" width="92.0" height="32.0" rx="6" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.1"/>
+    <text x="282.0" y="130.0" font-size="9.3" fill="#1e3a8a" text-anchor="middle" font-weight="700">Provider B</text>
+    <rect x="236.0" y="168.0" width="92.0" height="32.0" rx="6" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.1"/>
+    <text x="282.0" y="188.0" font-size="9.3" fill="#1e3a8a" text-anchor="middle" font-weight="700">Self-hosted</text>
+    <line x1="101" y1="50" x2="235" y2="68" stroke="#1e3a8a" stroke-width="1.2" stroke-opacity="0.75"/>
+    <line x1="101" y1="50" x2="235" y2="126" stroke="#1e3a8a" stroke-width="1.2" stroke-opacity="0.75"/>
+    <line x1="101" y1="50" x2="235" y2="184" stroke="#1e3a8a" stroke-width="1.2" stroke-opacity="0.75"/>
+    <line x1="101" y1="96" x2="235" y2="68" stroke="#ea580c" stroke-width="1.2" stroke-opacity="0.75"/>
+    <line x1="101" y1="96" x2="235" y2="126" stroke="#ea580c" stroke-width="1.2" stroke-opacity="0.75"/>
+    <line x1="101" y1="96" x2="235" y2="184" stroke="#ea580c" stroke-width="1.2" stroke-opacity="0.75"/>
+    <line x1="101" y1="142" x2="235" y2="68" stroke="#0f766e" stroke-width="1.2" stroke-opacity="0.75"/>
+    <line x1="101" y1="142" x2="235" y2="126" stroke="#0f766e" stroke-width="1.2" stroke-opacity="0.75"/>
+    <line x1="101" y1="142" x2="235" y2="184" stroke="#0f766e" stroke-width="1.2" stroke-opacity="0.75"/>
+    <line x1="101" y1="188" x2="235" y2="68" stroke="#6d28d9" stroke-width="1.2" stroke-opacity="0.75"/>
+    <line x1="101" y1="188" x2="235" y2="126" stroke="#6d28d9" stroke-width="1.2" stroke-opacity="0.75"/>
+    <line x1="101" y1="188" x2="235" y2="184" stroke="#6d28d9" stroke-width="1.2" stroke-opacity="0.75"/>
+    <text x="168.0" y="232.0" font-size="9.5" fill="#c62828" text-anchor="middle" font-weight="700">12 integrations · 4 copies of retry logic</text>
+    <text x="168.0" y="246.0" font-size="9.5" fill="#c62828" text-anchor="middle" font-weight="700">API keys in every service · no total cost view</text>
+    <text x="512.0" y="16.0" font-size="11" fill="#0f766e" text-anchor="middle" font-weight="800">With a model gateway</text>
+    <rect x="352.0" y="34.0" width="92.0" height="32.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="398.0" y="54.0" font-size="9.3" fill="#1b2333" text-anchor="middle" font-weight="700">Chat app</text>
+    <rect x="352.0" y="80.0" width="92.0" height="32.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="398.0" y="100.0" font-size="9.3" fill="#1b2333" text-anchor="middle" font-weight="700">E-mail triage</text>
+    <rect x="352.0" y="126.0" width="92.0" height="32.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="398.0" y="146.0" font-size="9.3" fill="#1b2333" text-anchor="middle" font-weight="700">Fraud notes</text>
+    <rect x="352.0" y="172.0" width="92.0" height="32.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="398.0" y="192.0" font-size="9.3" fill="#1b2333" text-anchor="middle" font-weight="700">Advisor desk</text>
+    <rect x="580.0" y="52.0" width="92.0" height="32.0" rx="6" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.1"/>
+    <text x="626.0" y="72.0" font-size="9.3" fill="#1e3a8a" text-anchor="middle" font-weight="700">Provider A</text>
+    <rect x="580.0" y="110.0" width="92.0" height="32.0" rx="6" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.1"/>
+    <text x="626.0" y="130.0" font-size="9.3" fill="#1e3a8a" text-anchor="middle" font-weight="700">Provider B</text>
+    <rect x="580.0" y="168.0" width="92.0" height="32.0" rx="6" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.1"/>
+    <text x="626.0" y="188.0" font-size="9.3" fill="#1e3a8a" text-anchor="middle" font-weight="700">Self-hosted</text>
+    <rect x="482.0" y="34.0" width="64.0" height="170.0" rx="8" fill="#0f766e" stroke="#0f766e" stroke-width="1.5"/>
+    <text x="514.0" y="108.0" font-size="10" fill="white" text-anchor="middle" font-weight="800">Model</text>
+    <text x="514.0" y="122.0" font-size="10" fill="white" text-anchor="middle" font-weight="800">gateway</text>
+    <line x1="445.0" y1="50.0" x2="480.0" y2="50.0" stroke="#0f766e" stroke-width="1.3" marker-end="url(#mt)"/>
+    <line x1="445.0" y1="96.0" x2="480.0" y2="96.0" stroke="#0f766e" stroke-width="1.3" marker-end="url(#mt)"/>
+    <line x1="445.0" y1="142.0" x2="480.0" y2="142.0" stroke="#0f766e" stroke-width="1.3" marker-end="url(#mt)"/>
+    <line x1="445.0" y1="188.0" x2="480.0" y2="188.0" stroke="#0f766e" stroke-width="1.3" marker-end="url(#mt)"/>
+    <line x1="547.0" y1="68.0" x2="578.0" y2="68.0" stroke="#1e3a8a" stroke-width="1.3" marker-end="url(#mb)"/>
+    <line x1="547.0" y1="126.0" x2="578.0" y2="126.0" stroke="#1e3a8a" stroke-width="1.3" marker-end="url(#mb)"/>
+    <line x1="547.0" y1="184.0" x2="578.0" y2="184.0" stroke="#1e3a8a" stroke-width="1.3" marker-end="url(#mb)"/>
+    <text x="512.0" y="232.0" font-size="9.5" fill="#0f766e" text-anchor="middle" font-weight="700">7 integrations · retries, keys and metering</text>
+    <text x="512.0" y="246.0" font-size="9.5" fill="#0f766e" text-anchor="middle" font-weight="700">in one place · swap providers by configuration</text>
+    <line x1="340" y1="10" x2="340" y2="250" stroke="#eef2ff" stroke-width="2"/>
+  </svg>
+  <figcaption><b>Figure 2.1</b> · Direct calls create a mesh of integrations (left). A model gateway turns the mesh into a hub (right): each service talks to one interface, and every policy lives in one place.</figcaption>
+</figure>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>The patterns of this module are classic distributed-systems patterns (facade, adapter, cache, circuit breaker, retry) applied to a dependency that is slow, expensive, rate-limited, non-deterministic and changes every few months. If you treat the model as an unreliable remote service, you are already thinking like an AI architect.</p>
+</div>
+
+<!-- ================= 2.2 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 2.2</div>
+  <h1>Pattern: Model Gateway</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Describe the stages inside a model gateway.</li>
+    <li>Choose between a gateway library and a gateway service.</li>
+  </ul>
+</div>
+
+<p>You saw the pattern card for the model gateway in Module 1. Here we look inside. A gateway is a <strong>pipeline of policies</strong>: each request passes through the same stages, in the same order, whichever service sent it.</p>
+
+<figure>
+  <svg viewBox="0 0 680 192" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker><marker id="mb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#1e3a8a"/></marker><marker id="mr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#c62828"/></marker><marker id="mp" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9"/></marker></defs>
+    <rect x="4.0" y="62.0" width="50.0" height="40.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="29.0" y="79.0" font-size="9.3" fill="#1b2333" text-anchor="middle" font-weight="700">App</text>
+    <text x="29.0" y="91.0" font-size="9.3" fill="#1b2333" text-anchor="middle" font-weight="700">code</text>
+    <rect x="64.0" y="14.0" width="470.0" height="172.0" rx="10" fill="white" stroke="#0f766e" stroke-width="1.8"/>
+    <text x="299.0" y="32.0" font-size="10.5" fill="#0f766e" text-anchor="middle" font-weight="800">Model gateway (a library in each app, or a shared service)</text>
+    <line x1="55.0" y1="82.0" x2="72.0" y2="82.0" stroke="#0f766e" stroke-width="1.5" marker-end="url(#mt)"/>
+    <rect x="74.0" y="50.0" width="82.0" height="64.0" rx="7" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.3"/>
+    <text x="115.0" y="70.0" font-size="10.2" fill="#1e3a8a" text-anchor="middle" font-weight="800">Access</text>
+    <text x="115.0" y="86.0" font-size="8.6" fill="#5b6577" text-anchor="middle">who is calling?</text>
+    <text x="115.0" y="97.0" font-size="8.6" fill="#5b6577" text-anchor="middle">quota, budget</text>
+    <line x1="157.0" y1="82.0" x2="164.0" y2="82.0" stroke="#5b6577" stroke-width="1.3" marker-end="url(#ma)"/>
+    <rect x="165.0" y="50.0" width="82.0" height="64.0" rx="7" fill="#f1ebfd" stroke="#6d28d9" stroke-width="1.3"/>
+    <text x="206.0" y="70.0" font-size="10.2" fill="#6d28d9" text-anchor="middle" font-weight="800">Cache</text>
+    <text x="206.0" y="86.0" font-size="8.6" fill="#5b6577" text-anchor="middle">seen this</text>
+    <text x="206.0" y="97.0" font-size="8.6" fill="#5b6577" text-anchor="middle">before?</text>
+    <line x1="248.0" y1="82.0" x2="255.0" y2="82.0" stroke="#5b6577" stroke-width="1.3" marker-end="url(#ma)"/>
+    <rect x="256.0" y="50.0" width="82.0" height="64.0" rx="7" fill="#fff1e6" stroke="#ea580c" stroke-width="1.3"/>
+    <text x="297.0" y="70.0" font-size="10.2" fill="#ea580c" text-anchor="middle" font-weight="800">Router</text>
+    <text x="297.0" y="86.0" font-size="8.6" fill="#5b6577" text-anchor="middle">which model</text>
+    <text x="297.0" y="97.0" font-size="8.6" fill="#5b6577" text-anchor="middle">for this task?</text>
+    <line x1="339.0" y1="82.0" x2="346.0" y2="82.0" stroke="#5b6577" stroke-width="1.3" marker-end="url(#ma)"/>
+    <rect x="347.0" y="50.0" width="82.0" height="64.0" rx="7" fill="#fdecec" stroke="#c62828" stroke-width="1.3"/>
+    <text x="388.0" y="70.0" font-size="10.2" fill="#c62828" text-anchor="middle" font-weight="800">Resilience</text>
+    <text x="388.0" y="86.0" font-size="8.6" fill="#5b6577" text-anchor="middle">timeout, retry,</text>
+    <text x="388.0" y="97.0" font-size="8.6" fill="#5b6577" text-anchor="middle">circuit breaker</text>
+    <line x1="430.0" y1="82.0" x2="437.0" y2="82.0" stroke="#5b6577" stroke-width="1.3" marker-end="url(#ma)"/>
+    <rect x="438.0" y="50.0" width="82.0" height="64.0" rx="7" fill="#e3f5f2" stroke="#0f766e" stroke-width="1.3"/>
+    <text x="479.0" y="70.0" font-size="10.2" fill="#0f766e" text-anchor="middle" font-weight="800">Adapter</text>
+    <text x="479.0" y="86.0" font-size="8.6" fill="#5b6577" text-anchor="middle">translate to the</text>
+    <text x="479.0" y="97.0" font-size="8.6" fill="#5b6577" text-anchor="middle">provider's API</text>
+    <rect x="74.0" y="128.0" width="446.0" height="44.0" rx="7" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1" stroke-dasharray="4 3"/>
+    <text x="297.0" y="146.0" font-size="9.4" fill="#1b2333" text-anchor="middle" font-weight="700">Metering and logging: model, version, tokens in/out, cost, latency, errors</text>
+    <text x="297.0" y="161.0" font-size="8.8" fill="#5b6577" text-anchor="middle">feeds dashboards, budgets and alerts (Module 7)</text>
+    <rect x="560.0" y="34.0" width="112.0" height="34.0" rx="6" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.2"/>
+    <text x="616.0" y="55.0" font-size="9.6" fill="#1e3a8a" text-anchor="middle" font-weight="700">Provider A</text>
+    <line x1="520.0" y1="82.0" x2="557.0" y2="51.0" stroke="#1e3a8a" stroke-width="1.2" marker-end="url(#mb)"/>
+    <rect x="560.0" y="84.0" width="112.0" height="34.0" rx="6" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.2"/>
+    <text x="616.0" y="105.0" font-size="9.6" fill="#1e3a8a" text-anchor="middle" font-weight="700">Provider B</text>
+    <line x1="520.0" y1="82.0" x2="557.0" y2="101.0" stroke="#1e3a8a" stroke-width="1.2" marker-end="url(#mb)"/>
+    <rect x="560.0" y="134.0" width="112.0" height="34.0" rx="6" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.2"/>
+    <text x="616.0" y="155.0" font-size="9.6" fill="#1e3a8a" text-anchor="middle" font-weight="700">Self-hosted</text>
+    <line x1="520.0" y1="82.0" x2="557.0" y2="151.0" stroke="#1e3a8a" stroke-width="1.2" marker-end="url(#mb)"/>
+  </svg>
+  <figcaption><b>Figure 2.2</b> · Inside a model gateway. Each stage is one of the patterns of this module. Metering runs alongside, so every call is counted, whatever happens to it.</figcaption>
+</figure>
+
+<ol>
+  <li><strong>Access.</strong> Identify the calling application and team, check its quota and monthly budget.</li>
+  <li><strong>Cache.</strong> If an equivalent question was answered recently, return that answer (Lesson 2.5).</li>
+  <li><strong>Router.</strong> Pick the model for this request (Lesson 2.3).</li>
+  <li><strong>Resilience.</strong> Apply timeouts and retries, and switch to a fallback when a provider is failing (Lesson 2.4).</li>
+  <li><strong>Adapter.</strong> Translate the neutral request into the chosen provider's API format and the response back again.</li>
+</ol>
+
+<h3>Library or service?</h3>
+<p>A gateway can be a <strong>library</strong> that every application includes (Spring AI plays this role in Part 2), or a separate <strong>service</strong> that all applications call over the network (often called an <em>AI gateway</em> or <em>LLM proxy</em>). Large organisations often use both: a library inside each application, and a central service in front of the providers for keys, budgets and audit.</p>
+
+<table>
+  <tr><th style="width:20%"></th><th style="width:40%">Gateway library (in-process)</th><th>Gateway service (central proxy)</th></tr>
+  <tr><td><b>Latency</b></td><td>No extra network hop</td><td>One extra hop (a few milliseconds)</td></tr>
+  <tr><td><b>Language</b></td><td>One per language (Java, Python...)</td><td>Any language: it speaks HTTP</td></tr>
+  <tr><td><b>Central control</b></td><td>Policies spread across deployments</td><td>Keys, budgets, logs and audit in one place</td></tr>
+  <tr><td><b>Failure</b></td><td>Fails with the application</td><td>A shared dependency: must be highly available itself</td></tr>
+  <tr><td><b>Best for</b></td><td>One team, one language, a few apps</td><td>Many teams, many languages, strict governance</td></tr>
+</table>
+
+<div class="box pitfall">
+  <div class="label">Pitfall</div>
+  <p>Do not let the gateway reduce every provider to the lowest common denominator. Providers differ in useful ways (prompt caching, structured outputs, reasoning settings). A good gateway has a neutral core <em>and</em> a documented way to pass provider-specific options through.</p>
+</div>
+
+<!-- ================= 2.3 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 2.3</div>
+  <h1>Patterns: Model Router and Cascade</h1>
+  <div class="time">About 40 minutes · calculator recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Design a router and a cascade.</li>
+    <li>Compute what each one costs and saves.</li>
+    <li>Name the quality risk that each one introduces.</li>
+  </ul>
+</div>
+
+<p>Most traffic is easy. At Bancora, about 70% of Nova's questions are frequently asked ones ("What are your opening hours?", "How do I change my PIN?"). A small model answers them perfectly well, at a fraction of the price. Only a quarter need a large model, and a few should go to a person. There are two ways to exploit this.</p>
+
+<figure>
+  <svg viewBox="0 0 680 216" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker><marker id="mb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#1e3a8a"/></marker><marker id="mr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#c62828"/></marker><marker id="mp" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9"/></marker></defs>
+    <text x="170.0" y="14.0" font-size="10.5" fill="#1b2333" text-anchor="middle" font-weight="800">(a) Classify, then route</text>
+    <rect x="8.0" y="96.0" width="70.0" height="40.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="43.0" y="120.0" font-size="9.3" fill="#1b2333" text-anchor="middle" font-weight="700">Question</text>
+    <line x1="79.0" y1="116.0" x2="96.0" y2="116.0" stroke="#5b6577" stroke-width="1.3" marker-end="url(#ma)"/>
+    <rect x="98.0" y="90.0" width="82.0" height="52.0" rx="7" fill="#fff1e6" stroke="#ea580c" stroke-width="1.4"/>
+    <text x="139.0" y="110.0" font-size="8.8" fill="#ea580c" text-anchor="middle" font-weight="700">Router</text>
+    <text x="139.0" y="121.0" font-size="8.8" fill="#ea580c" text-anchor="middle" font-weight="700">small model</text>
+    <text x="139.0" y="132.0" font-size="8.8" fill="#ea580c" text-anchor="middle" font-weight="700">or rules</text>
+    <line x1="181.0" y1="116.0" x2="208.0" y2="50.0" stroke="#ea580c" stroke-width="1.3" marker-end="url(#ma)"/>
+    <rect x="210.0" y="30.0" width="124.0" height="40.0" rx="6" fill="white" stroke="#ea580c" stroke-width="1.3"/>
+    <text x="272.0" y="47.0" font-size="9.6" fill="#ea580c" text-anchor="middle" font-weight="800">Small model</text>
+    <text x="272.0" y="61.0" font-size="8.4" fill="#5b6577" text-anchor="middle">FAQ, small talk · 70%</text>
+    <line x1="181.0" y1="116.0" x2="208.0" y2="116.0" stroke="#1e3a8a" stroke-width="1.3" marker-end="url(#ma)"/>
+    <rect x="210.0" y="96.0" width="124.0" height="40.0" rx="6" fill="white" stroke="#1e3a8a" stroke-width="1.3"/>
+    <text x="272.0" y="113.0" font-size="9.6" fill="#1e3a8a" text-anchor="middle" font-weight="800">Large model</text>
+    <text x="272.0" y="127.0" font-size="8.4" fill="#5b6577" text-anchor="middle">advice, multi-step · 25%</text>
+    <line x1="181.0" y1="116.0" x2="208.0" y2="182.0" stroke="#c62828" stroke-width="1.3" marker-end="url(#ma)"/>
+    <rect x="210.0" y="162.0" width="124.0" height="40.0" rx="6" fill="white" stroke="#c62828" stroke-width="1.3"/>
+    <text x="272.0" y="179.0" font-size="9.6" fill="#c62828" text-anchor="middle" font-weight="800">Human or specialist</text>
+    <text x="272.0" y="193.0" font-size="8.4" fill="#5b6577" text-anchor="middle">complaints, fraud · 5%</text>
+    <line x1="345" y1="8" x2="345" y2="214" stroke="#eef2ff" stroke-width="2"/>
+    <text x="512.0" y="14.0" font-size="10.5" fill="#1b2333" text-anchor="middle" font-weight="800">(b) Cascade: try small first, escalate if unsure</text>
+    <rect x="356.0" y="30.0" width="70.0" height="36.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="391.0" y="52.0" font-size="9.3" fill="#1b2333" text-anchor="middle" font-weight="700">Question</text>
+    <line x1="427.0" y1="48.0" x2="446.0" y2="48.0" stroke="#5b6577" stroke-width="1.3" marker-end="url(#ma)"/>
+    <rect x="448.0" y="30.0" width="92.0" height="36.0" rx="6" fill="#fff1e6" stroke="#ea580c" stroke-width="1.3"/>
+    <text x="494.0" y="52.0" font-size="9.6" fill="#ea580c" text-anchor="middle" font-weight="800">Small model</text>
+    <line x1="494.0" y1="67.0" x2="494.0" y2="88.0" stroke="#5b6577" stroke-width="1.3" marker-end="url(#ma)"/>
+    <polygon points="494,90 552,118 494,146 436,118" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <text x="494.0" y="115.0" font-size="9" fill="#1b2333" text-anchor="middle" font-weight="700">good</text>
+    <text x="494.0" y="126.0" font-size="9" fill="#1b2333" text-anchor="middle" font-weight="700">enough?</text>
+    <line x1="553.0" y1="118.0" x2="590.0" y2="118.0" stroke="#0f766e" stroke-width="1.4" marker-end="url(#mt)"/>
+    <text x="571.0" y="112.0" font-size="8.8" fill="#0f766e" text-anchor="middle" font-weight="700">yes</text>
+    <rect x="592.0" y="100.0" width="80.0" height="36.0" rx="6" fill="#e3f5f2" stroke="#0f766e" stroke-width="1.3"/>
+    <text x="632.0" y="122.0" font-size="9.6" fill="#0f766e" text-anchor="middle" font-weight="800">Answer</text>
+    <line x1="494.0" y1="147.0" x2="494.0" y2="170.0" stroke="#c62828" stroke-width="1.4" marker-end="url(#mr)"/>
+    <text x="502.0" y="162.0" font-size="8.8" fill="#c62828" text-anchor="start" font-weight="700">no</text>
+    <rect x="448.0" y="172.0" width="92.0" height="36.0" rx="6" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.3"/>
+    <text x="494.0" y="194.0" font-size="9.6" fill="#1e3a8a" text-anchor="middle" font-weight="800">Large model</text>
+    <path d="M541,190 L632,190 L632,140" fill="none" stroke="#0f766e" stroke-width="1.4" marker-end="url(#mt)"/>
+    <text x="380.0" y="110.0" font-size="8.6" fill="#5b6577" text-anchor="middle">checked by a</text>
+    <text x="380.0" y="122.0" font-size="8.6" fill="#5b6577" text-anchor="middle">validator or</text>
+    <text x="380.0" y="134.0" font-size="8.6" fill="#5b6577" text-anchor="middle">self-score</text>
+  </svg>
+  <figcaption><b>Figure 2.3</b> · Two routing designs. (a) A router decides up front which model gets the request. (b) A cascade always tries the cheap model first and escalates only when its answer is not good enough.</figcaption>
+</figure>
+
+<div class="pattern">
+  <div class="ph">Model Router <span>family: model integration</span></div>
+  <dl>
+    <dt>Problem</dt><dd>One model for everything is either too expensive (large) or too weak (small).</dd>
+    <dt>Solution</dt><dd>Classify each request (with rules, a small classifier model or a small LLM) and send it to the cheapest model that handles that class well. Send some classes to a person.</dd>
+    <dt>Consequences</dt><dd>+ Large savings; sensitive topics get special handling. − A wrong classification sends a hard question to a weak model. The router itself costs a little time and money.</dd>
+  </dl>
+</div>
+
+<div class="pattern">
+  <div class="ph">Cascade <span>family: model integration</span></div>
+  <dl>
+    <dt>Problem</dt><dd>You cannot tell in advance which requests are hard.</dd>
+    <dt>Solution</dt><dd>Send every request to the small model, check the answer (a validator, a confidence score or a quick self-check), and escalate to the large model only if the check fails.</dd>
+    <dt>Consequences</dt><dd>+ No separate classifier; the check sees the real answer. − Escalated requests pay twice and wait twice. Only works if the check is reliable.</dd>
+  </dl>
+</div>
+
+<h3>Worked example: what routing saves at Bancora</h3>
+<p>Each Nova request has about 1,200 input and 200 output tokens, and there are 1.8 million requests a month. With the illustrative prices of Module 1 (large: $3 and $15 per million input and output tokens; small: $0.25 and $1.25):</p>
+
+<div class="calc">Large model  1,200 × $3.00/1M + 200 × $15.00/1M          = $0.0066
+Small model  1,200 × $0.25/1M + 200 × $1.25/1M           = $0.00055
+Router call  300 tokens in, 5 out, on the small model    = $0.000081
+
+Router:  0.70 × 0.00055 + 0.30 × 0.0066 + 0.000081         = $0.00245
+Cascade: 0.00055 (always) + 0.25 × 0.0066 (escalations) = $0.00220
+
+Per month (1.8 million requests)
+  large model for everything   $11,880
+  router (70% small)           $4,403   (63% less)
+  cascade (25% escalated)      $3,960   (67% less)</div>
+
+<p>Both designs cut the bill by about two thirds. The router is a little more expensive here because the 5% sent to a person are counted at the large-model price for simplicity, and because the router call is paid on every request. The cascade is cheaper, but a quarter of its users wait for <em>two</em> model calls. For Nova, where first-token latency is a requirement, the architect chooses the <strong>router</strong>, and keeps the cascade for back-office jobs where latency does not matter.</p>
+
+<div class="box pitfall">
+  <div class="label">Pitfall</div>
+  <p>Savings are easy to measure; quality losses are not. Before switching on a router, run your evaluation set (Module 7) through both paths and compare. Track the <strong>misroute rate</strong>: how often a hard question was sent to the small model and answered badly.</p>
+</div>
+
+<!-- ================= 2.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 2.4</div>
+  <h1>Patterns: Timeouts, Retries, Circuit Breaker and Fallback Chain</h1>
+  <div class="time">About 45 minutes · calculator recommended</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Set timeouts and retries that fit a latency budget.</li>
+    <li>Explain the three states of a circuit breaker.</li>
+    <li>Design a fallback chain and compute the availability it buys.</li>
+  </ul>
+</div>
+
+<p>Model calls fail in three ways: they are <strong>slow</strong> (no answer after many seconds), they are <strong>refused</strong> (429: rate limit), or they <strong>break</strong> (5xx: server error). Resilience patterns turn these failures into a small delay or a slightly weaker answer, instead of an error screen.</p>
+
+<h3>Timeouts and retries</h3>
+<ul>
+  <li><strong>Always set a timeout.</strong> With streaming, put it on the <em>time to first token</em>: if nothing arrives in 2 seconds, something is wrong.</li>
+  <li><strong>Retry only what can succeed.</strong> Retry timeouts, 429 and 5xx. Never retry a 400 (bad request): it will fail again and cost money.</li>
+  <li><strong>Back off, with jitter.</strong> Wait longer before each retry (0.5 s, then 1 s...) and add a random part, so thousands of clients do not retry at the same instant. If the provider sends a <code>Retry-After</code> header, respect it.</li>
+</ul>
+
+<p>Retries must fit the latency budget. A common default (4 s timeout, two retries after 0.5 s and 1 s) can keep a user waiting <strong>13.5 s</strong> before failing: 4 + 0.5 + 4 + 1 + 4. That is far too long for a chat. Nova uses a 2 s first-token timeout and <strong>one</strong> retry, then moves on to another provider: the switch happens after at most 2 + 0.5 + 2 = <strong>4.5 s</strong>.</p>
+
+<h3>The circuit breaker</h3>
+<p>When a provider is down, retrying every request wastes time and makes things worse for the provider. A <strong>circuit breaker</strong>, named after the electrical switch, notices that calls are failing and stops making them for a while.</p>
+
+<figure>
+  <svg viewBox="0 0 680 270" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker><marker id="mb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#1e3a8a"/></marker><marker id="mr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#c62828"/></marker><marker id="mp" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9"/></marker></defs>
+    <circle cx="150" cy="90" r="44" fill="#e3f5f2" stroke="#0f766e" stroke-width="2"/>
+    <text x="150.0" y="94.0" font-size="10.5" fill="#0f766e" text-anchor="middle" font-weight="800">CLOSED</text>
+    <circle cx="530" cy="90" r="44" fill="#fdecec" stroke="#c62828" stroke-width="2"/>
+    <text x="530.0" y="94.0" font-size="10.5" fill="#c62828" text-anchor="middle" font-weight="800">OPEN</text>
+    <circle cx="340" cy="190" r="44" fill="#fff1e6" stroke="#ea580c" stroke-width="2"/>
+    <text x="340.0" y="194.0" font-size="10.5" fill="#ea580c" text-anchor="middle" font-weight="800">HALF-OPEN</text>
+    <text x="96.0" y="80.0" font-size="9" fill="#5b6577" text-anchor="end">calls go to the</text>
+    <text x="96.0" y="92.0" font-size="9" fill="#5b6577" text-anchor="end">provider; failures</text>
+    <text x="96.0" y="104.0" font-size="9" fill="#5b6577" text-anchor="end">are counted</text>
+    <text x="584.0" y="80.0" font-size="9" fill="#5b6577" text-anchor="start">calls fail at once</text>
+    <text x="584.0" y="92.0" font-size="9" fill="#5b6577" text-anchor="start">and go to the</text>
+    <text x="584.0" y="104.0" font-size="9" fill="#5b6577" text-anchor="start">fallback</text>
+    <text x="340.0" y="248.0" font-size="8.8" fill="#5b6577" text-anchor="middle">a few trial calls</text>
+    <text x="340.0" y="259.0" font-size="8.8" fill="#5b6577" text-anchor="middle">test the provider</text>
+    <path d="M195,78 Q340,20 485,78" fill="none" stroke="#c62828" stroke-width="1.6" marker-end="url(#mr)"/>
+    <text x="340.0" y="40.0" font-size="9.4" fill="#c62828" text-anchor="middle" font-weight="700">failure rate above 50% over the last 20 calls</text>
+    <path d="M520,134 Q500,190 386,196" fill="none" stroke="#ea580c" stroke-width="1.6" marker-end="url(#mo)"/>
+    <text x="505.0" y="200.0" font-size="9.4" fill="#ea580c" text-anchor="start" font-weight="700">after 30 s</text>
+    <path d="M296,190 Q200,190 158,136" fill="none" stroke="#0f766e" stroke-width="1.6" marker-end="url(#mt)"/>
+    <text x="200.0" y="204.0" font-size="9.4" fill="#0f766e" text-anchor="end" font-weight="700">trial calls succeed</text>
+    <path d="M378,168 Q450,120 488,108" fill="none" stroke="#c62828" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#mr)"/>
+    <text x="418.0" y="128.0" font-size="9.0" fill="#c62828" text-anchor="middle" font-weight="700">a trial fails</text>
+  </svg>
+  <figcaption><b>Figure 2.4</b> · The three states of a circuit breaker. While it is open, requests do not wait for timeouts: they go straight to the fallback. The thresholds shown are typical starting values.</figcaption>
+</figure>
+
+<h3>The fallback chain</h3>
+<p>Where should a request go when the breaker is open? A <strong>fallback chain</strong> lists the alternatives in order of preference. Each step gives up a little quality to stay available, and the last step works without any model:</p>
+
+<figure>
+  <svg viewBox="0 0 680 156" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker><marker id="mb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#1e3a8a"/></marker><marker id="mr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#c62828"/></marker><marker id="mp" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9"/></marker></defs>
+    <rect x="6.0" y="30.0" width="112.0" height="62.0" rx="8" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.4"/>
+    <text x="62.0" y="52.0" font-size="10" fill="#1e3a8a" text-anchor="middle" font-weight="800">1 · Primary</text>
+    <text x="62.0" y="68.0" font-size="8.8" fill="#5b6577" text-anchor="middle">Provider A,</text>
+    <text x="62.0" y="79.0" font-size="8.8" fill="#5b6577" text-anchor="middle">large model</text>
+    <line x1="119.0" y1="61.0" x2="142.0" y2="61.0" stroke="#c62828" stroke-width="1.4" marker-end="url(#mr)"/>
+    <rect x="143.0" y="30.0" width="112.0" height="62.0" rx="8" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.4"/>
+    <text x="199.0" y="52.0" font-size="10" fill="#1e3a8a" text-anchor="middle" font-weight="800">2 · Retry once</text>
+    <text x="199.0" y="68.0" font-size="8.8" fill="#5b6577" text-anchor="middle">same provider,</text>
+    <text x="199.0" y="79.0" font-size="8.8" fill="#5b6577" text-anchor="middle">after 0.5 s</text>
+    <line x1="256.0" y1="61.0" x2="279.0" y2="61.0" stroke="#c62828" stroke-width="1.4" marker-end="url(#mr)"/>
+    <rect x="280.0" y="30.0" width="112.0" height="62.0" rx="8" fill="#f1ebfd" stroke="#6d28d9" stroke-width="1.4"/>
+    <text x="336.0" y="52.0" font-size="10" fill="#6d28d9" text-anchor="middle" font-weight="800">3 · Secondary</text>
+    <text x="336.0" y="68.0" font-size="8.8" fill="#5b6577" text-anchor="middle">Provider B,</text>
+    <text x="336.0" y="79.0" font-size="8.8" fill="#5b6577" text-anchor="middle">similar model</text>
+    <line x1="393.0" y1="61.0" x2="416.0" y2="61.0" stroke="#c62828" stroke-width="1.4" marker-end="url(#mr)"/>
+    <rect x="417.0" y="30.0" width="112.0" height="62.0" rx="8" fill="#fff1e6" stroke="#ea580c" stroke-width="1.4"/>
+    <text x="473.0" y="52.0" font-size="10" fill="#ea580c" text-anchor="middle" font-weight="800">4 · Smaller model</text>
+    <text x="473.0" y="68.0" font-size="8.8" fill="#5b6577" text-anchor="middle">self-hosted,</text>
+    <text x="473.0" y="79.0" font-size="8.8" fill="#5b6577" text-anchor="middle">shorter answer</text>
+    <line x1="530.0" y1="61.0" x2="553.0" y2="61.0" stroke="#c62828" stroke-width="1.4" marker-end="url(#mr)"/>
+    <rect x="554.0" y="30.0" width="112.0" height="62.0" rx="8" fill="#fdecec" stroke="#c62828" stroke-width="1.4"/>
+    <text x="610.0" y="52.0" font-size="10" fill="#c62828" text-anchor="middle" font-weight="800">5 · Degrade</text>
+    <text x="610.0" y="68.0" font-size="8.8" fill="#5b6577" text-anchor="middle">help links and</text>
+    <text x="610.0" y="79.0" font-size="8.8" fill="#5b6577" text-anchor="middle">"talk to a person"</text>
+    <text x="340.0" y="16.0" font-size="9.4" fill="#c62828" text-anchor="middle" font-weight="700">each arrow: timeout, rate limit (429), server error (5xx) or circuit open</text>
+    <line x1="6" y1="112" x2="674" y2="112" stroke="#1b2333" stroke-width="1"/>
+    <text x="6.0" y="128.0" font-size="9" fill="#5b6577" text-anchor="start">quality</text>
+    <text x="674.0" y="128.0" font-size="9" fill="#5b6577" text-anchor="end">availability</text>
+    <path d="M6,112 L6,106 M674,112 L674,106" stroke="#1b2333"/>
+    <text x="340.0" y="146.0" font-size="9.6" fill="#1b2333" text-anchor="middle" font-weight="700">Each step trades a little quality for staying up. The last step never fails: it needs no model at all.</text>
+  </svg>
+  <figcaption><b>Figure 2.5</b> · Nova's fallback chain. The secondary model must be tested with the same evaluation set as the primary: a fallback you never tested is not a fallback.</figcaption>
+</figure>
+
+<h3>What a second provider buys</h3>
+<p>A month has 43,200 minutes. If one provider is available 99.5% of the time, it is down for 0.005 × 43,200 = <strong>216 minutes</strong> a month. With two providers whose failures are independent, both are down at the same time with probability 0.005 × 0.005 = 0.000025, an availability of 99.9975%:</p>
+
+<figure>
+  <svg viewBox="0 0 680 162" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker><marker id="mb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#1e3a8a"/></marker><marker id="mr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#c62828"/></marker><marker id="mp" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9"/></marker></defs>
+    <line x1="250.0" y1="10" x2="250.0" y2="126" stroke="#eef0f4"/>
+    <text x="250.0" y="140.0" font-size="9" fill="#5b6577" text-anchor="middle">0</text>
+    <line x1="353.6" y1="10" x2="353.6" y2="126" stroke="#eef0f4"/>
+    <text x="353.6" y="140.0" font-size="9" fill="#5b6577" text-anchor="middle">60</text>
+    <line x1="457.3" y1="10" x2="457.3" y2="126" stroke="#eef0f4"/>
+    <text x="457.3" y="140.0" font-size="9" fill="#5b6577" text-anchor="middle">120</text>
+    <line x1="560.9" y1="10" x2="560.9" y2="126" stroke="#eef0f4"/>
+    <text x="560.9" y="140.0" font-size="9" fill="#5b6577" text-anchor="middle">180</text>
+    <text x="440.0" y="156.0" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">minutes of downtime per month</text>
+    <text x="242.0" y="34.0" font-size="9.6" fill="#1b2333" text-anchor="end" font-weight="700">One provider, 99.5% a month</text>
+    <rect x="250" y="18" width="373.1" height="22" rx="3" fill="#c62828" fill-opacity="0.85"/>
+    <text x="629.1" y="33.0" font-size="9.6" fill="#c62828" text-anchor="start" font-weight="800">216 min</text>
+    <text x="242.0" y="70.0" font-size="9.6" fill="#1b2333" text-anchor="end" font-weight="700">One provider, 99.9% a month</text>
+    <rect x="250" y="54" width="74.6" height="22" rx="3" fill="#ea580c" fill-opacity="0.85"/>
+    <text x="330.6" y="69.0" font-size="9.6" fill="#ea580c" text-anchor="start" font-weight="800">43 min</text>
+    <text x="242.0" y="106.0" font-size="9.6" fill="#1b2333" text-anchor="end" font-weight="700">Two independent providers, 99.5% each</text>
+    <rect x="250" y="90" width="2.0" height="22" rx="3" fill="#0f766e" fill-opacity="0.85"/>
+    <text x="258.0" y="105.0" font-size="9.6" fill="#0f766e" text-anchor="start" font-weight="800">1.1 min</text>
+  </svg>
+  <figcaption><b>Figure 2.6</b> · Downtime per month. A second, independent provider reduces model downtime from hours to about a minute, in theory.</figcaption>
+</figure>
+
+<p>"In theory", because the two failures are rarely fully independent: both providers may run in the same cloud region, both may be flooded by the same traffic spike, and switching takes a few seconds per request. Still, the improvement is real and large. For Bancora's 99.9% target (43 minutes a month), a single 99.5% provider is not enough; two are.</p>
+
+<div class="box analogy">
+  <div class="label">Analogy</div>
+  <p>A hospital does not rely on the power grid alone. It has a diesel generator (secondary provider), battery-powered emergency lights (smaller model) and, if all else fails, torches and paper forms (degraded mode). Nobody hopes to use them, and everybody tests them every month.</p>
+</div>
+
+<!-- ================= 2.5 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 2.5</div>
+  <h1>Pattern: Semantic Cache</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain how a semantic cache differs from an ordinary cache.</li>
+    <li>Choose a similarity threshold and understand what it trades.</li>
+    <li>Name the questions that must never be cached.</li>
+  </ul>
+</div>
+
+<p>An ordinary cache stores answers by their exact key: the same question, letter for letter, gets the stored answer. But customers rarely type the same sentence twice. "How do I block my card?", "how can I freeze my bank card" and "card stolen, how to block it" are different strings with the same meaning. A <strong>semantic cache</strong> stores questions as <strong>embeddings</strong> (Module 9 of <em>AI from Scratch</em>) and serves a cached answer when a new question is <em>close enough in meaning</em> to a stored one.</p>
+
+<figure>
+  <svg viewBox="0 0 680 220" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker><marker id="mb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#1e3a8a"/></marker><marker id="mr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#c62828"/></marker><marker id="mp" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9"/></marker></defs>
+    <rect x="4.0" y="20.0" width="150.0" height="46.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="79.0" y="38.0" font-size="9.2" fill="#1b2333" text-anchor="middle" font-weight="700">"How can I freeze</text>
+    <text x="79.0" y="50.0" font-size="9.2" fill="#1b2333" text-anchor="middle" font-weight="700">my card?"</text>
+    <line x1="155.0" y1="43.0" x2="176.0" y2="43.0" stroke="#5b6577" stroke-width="1.3" marker-end="url(#ma)"/>
+    <polygon points="236,14 296,43 236,72 176,43" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.2"/>
+    <text x="236.0" y="39.0" font-size="8.6" fill="#1b2333" text-anchor="middle" font-weight="700">personal or</text>
+    <text x="236.0" y="50.0" font-size="8.6" fill="#1b2333" text-anchor="middle" font-weight="700">account data?</text>
+    <line x1="236.0" y1="73.0" x2="236.0" y2="178.0" stroke="#c62828" stroke-width="1.3" marker-end="url(#mr)"/>
+    <text x="242.0" y="128.0" font-size="8.8" fill="#c62828" text-anchor="start" font-weight="700">yes: never cache</text>
+    <line x1="297.0" y1="43.0" x2="318.0" y2="43.0" stroke="#0f766e" stroke-width="1.3" marker-end="url(#mt)"/>
+    <text x="307.0" y="36.0" font-size="8.6" fill="#0f766e" text-anchor="middle" font-weight="700">no</text>
+    <rect x="320.0" y="22.0" width="96.0" height="42.0" rx="6" fill="#e3f5f2" stroke="#0f766e" stroke-width="1.3"/>
+    <text x="368.0" y="39.0" font-size="9" fill="#0f766e" text-anchor="middle" font-weight="700">embed and</text>
+    <text x="368.0" y="51.0" font-size="9" fill="#0f766e" text-anchor="middle" font-weight="700">search cache</text>
+    <line x1="417.0" y1="43.0" x2="440.0" y2="43.0" stroke="#0f766e" stroke-width="1.3" marker-end="url(#mt)"/>
+    <rect x="442.0" y="8.0" width="232.0" height="72.0" rx="6" fill="white" stroke="#6d28d9" stroke-width="1.2"/>
+    <text x="452.0" y="24.0" font-size="8.8" fill="#5b6577" text-anchor="start">nearest cached question:</text>
+    <text x="452.0" y="40.0" font-size="9.4" fill="#1b2333" text-anchor="start" font-weight="700">"How do I block my bank card?"</text>
+    <text x="452.0" y="58.0" font-size="9.4" fill="#6d28d9" text-anchor="start" font-weight="800">similarity 0.95 ≥ threshold 0.92</text>
+    <text x="452.0" y="72.0" font-size="8.8" fill="#6d28d9" text-anchor="start" font-weight="700">→ hit: return the stored answer</text>
+    <line x1="558.0" y1="81.0" x2="558.0" y2="108.0" stroke="#6d28d9" stroke-width="1.3" marker-end="url(#mp)"/>
+    <rect x="470.0" y="110.0" width="176.0" height="40.0" rx="6" fill="#f1ebfd" stroke="#6d28d9" stroke-width="1.3"/>
+    <text x="558.0" y="126.0" font-size="8.8" fill="#6d28d9" text-anchor="middle" font-weight="700">HIT: answer in ~40 ms</text>
+    <text x="558.0" y="138.0" font-size="8.8" fill="#6d28d9" text-anchor="middle" font-weight="700">no model call, no token cost</text>
+    <path d="M368,65 L368,128 L330,128" fill="none" stroke="#1e3a8a" stroke-width="1.3" marker-end="url(#mb)"/>
+    <text x="374.0" y="100.0" font-size="8.6" fill="#1e3a8a" text-anchor="start" font-weight="700">miss (below</text>
+    <text x="374.0" y="111.0" font-size="8.6" fill="#1e3a8a" text-anchor="start" font-weight="700">threshold)</text>
+    <rect x="250.0" y="110.0" width="78.0" height="36.0" rx="6" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.2"/>
+    <text x="289.0" y="132.0" font-size="9.2" fill="#1e3a8a" text-anchor="middle" font-weight="800">call model</text>
+    <line x1="289.0" y1="147.0" x2="289.0" y2="176.0" stroke="#1e3a8a" stroke-width="1.3" marker-end="url(#mb)"/>
+    <rect x="250.0" y="178.0" width="200.0" height="36.0" rx="6" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.2"/>
+    <text x="350.0" y="193.0" font-size="8.6" fill="#1e3a8a" text-anchor="middle" font-weight="700">store question, embedding, answer</text>
+    <text x="350.0" y="204.0" font-size="8.6" fill="#1e3a8a" text-anchor="middle" font-weight="700">with an expiry date (TTL)</text>
+    <rect x="80.0" y="180.0" width="156.0" height="34.0" rx="6" fill="#fdecec" stroke="#c62828" stroke-width="1.2"/>
+    <text x="158.0" y="194.0" font-size="8.6" fill="#c62828" text-anchor="middle" font-weight="700">call model with the</text>
+    <text x="158.0" y="205.0" font-size="8.6" fill="#c62828" text-anchor="middle" font-weight="700">customer's own data</text>
+  </svg>
+  <figcaption><b>Figure 2.7</b> · A semantic cache with a scope guard. Questions about the customer's own data bypass the cache completely. Other questions are embedded and compared with past questions; above the threshold, the stored answer is returned.</figcaption>
+</figure>
+
+<h3>The threshold is a trade-off</h3>
+<p>The <strong>similarity threshold</strong> decides how close is "close enough". Set it low and the cache answers many questions, including some it should not ("How do I <em>unblock</em> my card?" is very similar to "How do I block my card?"). Set it high and it rarely helps.</p>
+
+<figure>
+  <svg viewBox="0 0 680 236" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker><marker id="mb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#1e3a8a"/></marker><marker id="mr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#c62828"/></marker><marker id="mp" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9"/></marker></defs>
+    <rect x="301.0" y="14" width="63.0" height="170" fill="#e3f5f2"/>
+    <text x="332.5" y="26.0" font-size="8.8" fill="#0f766e" text-anchor="middle" font-weight="800">sweet spot</text>
+    <line x1="70" y1="184.0" x2="490" y2="184.0" stroke="#eef0f4"/>
+    <text x="64.0" y="187.5" font-size="9" fill="#5b6577" text-anchor="end">0%</text>
+    <line x1="70" y1="150.0" x2="490" y2="150.0" stroke="#eef0f4"/>
+    <text x="64.0" y="153.5" font-size="9" fill="#5b6577" text-anchor="end">10%</text>
+    <line x1="70" y1="116.0" x2="490" y2="116.0" stroke="#eef0f4"/>
+    <text x="64.0" y="119.5" font-size="9" fill="#5b6577" text-anchor="end">20%</text>
+    <line x1="70" y1="82.0" x2="490" y2="82.0" stroke="#eef0f4"/>
+    <text x="64.0" y="85.5" font-size="9" fill="#5b6577" text-anchor="end">30%</text>
+    <line x1="70" y1="48.0" x2="490" y2="48.0" stroke="#eef0f4"/>
+    <text x="64.0" y="51.5" font-size="9" fill="#5b6577" text-anchor="end">40%</text>
+    <line x1="70" y1="14.0" x2="490" y2="14.0" stroke="#eef0f4"/>
+    <text x="64.0" y="17.5" font-size="9" fill="#5b6577" text-anchor="end">50%</text>
+    <text x="70.0" y="198.0" font-size="9" fill="#5b6577" text-anchor="middle">0.80</text>
+    <text x="175.0" y="198.0" font-size="9" fill="#5b6577" text-anchor="middle">0.85</text>
+    <text x="280.0" y="198.0" font-size="9" fill="#5b6577" text-anchor="middle">0.90</text>
+    <text x="385.0" y="198.0" font-size="9" fill="#5b6577" text-anchor="middle">0.95</text>
+    <text x="490.0" y="198.0" font-size="9" fill="#5b6577" text-anchor="middle">1.00</text>
+    <line x1="70" y1="184" x2="490" y2="184" stroke="#1b2333"/><line x1="70" y1="14" x2="70" y2="184" stroke="#1b2333"/>
+    <text x="280.0" y="214.0" font-size="9.5" fill="#1b2333" text-anchor="middle" font-weight="700">similarity threshold</text>
+    <text x="24.0" y="99.0" font-size="9.2" fill="#1b2333" text-anchor="middle" font-weight="700" transform="rotate(-90 24 99.0)">share of cacheable questions</text>
+    <polyline points="70.0,14.1 74.2,14.1 78.4,14.1 82.6,14.1 86.8,14.1 91.0,14.2 95.2,14.2 99.4,14.2 103.6,14.2 107.8,14.2 112.0,14.3 116.2,14.3 120.4,14.3 124.6,14.3 128.8,14.4 133.0,14.4 137.2,14.5 141.4,14.5 145.6,14.6 149.8,14.6 154.0,14.7 158.2,14.8 162.4,14.8 166.6,14.9 170.8,15.0 175.0,15.1 179.2,15.3 183.4,15.4 187.6,15.5 191.8,15.7 196.0,15.9 200.2,16.1 204.4,16.3 208.6,16.5 212.8,16.8 217.0,17.1 221.2,17.4 225.4,17.7 229.6,18.1 233.8,18.5 238.0,19.0 242.2,19.5 246.4,20.0 250.6,20.7 254.8,21.3 259.0,22.1 263.2,22.9 267.4,23.7 271.6,24.7 275.8,25.8 280.0,26.9 284.2,28.1 288.4,29.5 292.6,31.0 296.8,32.5 301.0,34.3 305.2,36.1 309.4,38.1 313.6,40.3 317.8,42.6 322.0,45.0 326.2,47.6 330.4,50.4 334.6,53.4 338.8,56.5 343.0,59.7 347.2,63.1 351.4,66.7 355.6,70.4 359.8,74.2 364.0,78.2 368.2,82.2 372.4,86.3 376.6,90.5 380.8,94.8 385.0,99.0 389.2,103.2 393.4,107.5 397.6,111.7 401.8,115.8 406.0,119.8 410.2,123.8 414.4,127.6 418.6,131.3 422.8,134.9 427.0,138.3 431.2,141.5 435.4,144.6 439.6,147.6 443.8,150.4 448.0,153.0 452.2,155.4 456.4,157.7 460.6,159.9 464.8,161.9 469.0,163.7 473.2,165.5 477.4,167.0 481.6,168.5 485.8,169.9 490.0,171.1" fill="none" stroke="#6d28d9" stroke-width="2.4"/>
+    <polyline points="70.0,150.2 74.2,150.2 78.4,150.2 82.6,150.2 86.8,150.3 91.0,150.3 95.2,150.4 99.4,150.4 103.6,150.5 107.8,150.5 112.0,150.6 116.2,150.7 120.4,150.8 124.6,150.9 128.8,151.0 133.0,151.2 137.2,151.3 141.4,151.5 145.6,151.7 149.8,151.9 154.0,152.2 158.2,152.5 162.4,152.8 166.6,153.2 170.8,153.6 175.0,154.1 179.2,154.6 183.4,155.1 187.6,155.7 191.8,156.4 196.0,157.1 200.2,157.9 204.4,158.7 208.6,159.6 212.8,160.5 217.0,161.5 221.2,162.6 225.4,163.6 229.6,164.7 233.8,165.9 238.0,167.0 242.2,168.1 246.4,169.3 250.6,170.4 254.8,171.4 259.0,172.5 263.2,173.5 267.4,174.4 271.6,175.3 275.8,176.1 280.0,176.9 284.2,177.6 288.4,178.3 292.6,178.9 296.8,179.4 301.0,179.9 305.2,180.4 309.4,180.8 313.6,181.2 317.8,181.5 322.0,181.8 326.2,182.1 330.4,182.3 334.6,182.5 338.8,182.7 343.0,182.8 347.2,183.0 351.4,183.1 355.6,183.2 359.8,183.3 364.0,183.4 368.2,183.5 372.4,183.5 376.6,183.6 380.8,183.6 385.0,183.7 389.2,183.7 393.4,183.8 397.6,183.8 401.8,183.8 406.0,183.8 410.2,183.9 414.4,183.9 418.6,183.9 422.8,183.9 427.0,183.9 431.2,183.9 435.4,183.9 439.6,183.9 443.8,184.0 448.0,184.0 452.2,184.0 456.4,184.0 460.6,184.0 464.8,184.0 469.0,184.0 473.2,184.0 477.4,184.0 481.6,184.0 485.8,184.0 490.0,184.0" fill="none" stroke="#c62828" stroke-width="2.4"/>
+    <line x1="510" y1="50" x2="532" y2="50" stroke="#6d28d9" stroke-width="2.4"/>
+    <text x="538.0" y="54.0" font-size="9.8" fill="#6d28d9" text-anchor="start" font-weight="800">cache hits</text>
+    <text x="538.0" y="67.0" font-size="8.8" fill="#5b6577" text-anchor="start">(saved model calls)</text>
+    <line x1="510" y1="92" x2="532" y2="92" stroke="#c62828" stroke-width="2.4"/>
+    <text x="538.0" y="96.0" font-size="9.8" fill="#c62828" text-anchor="start" font-weight="800">wrong hits</text>
+    <text x="538.0" y="109.0" font-size="8.8" fill="#5b6577" text-anchor="start">(answer to a different</text>
+    <text x="538.0" y="121.0" font-size="8.8" fill="#5b6577" text-anchor="start">question served)</text>
+    <text x="510.0" y="150.0" font-size="8.8" fill="#5b6577" text-anchor="start">Illustrative curves: measure</text>
+    <text x="510.0" y="162.0" font-size="8.8" fill="#5b6577" text-anchor="start">them on your own traffic.</text>
+  </svg>
+  <figcaption><b>Figure 2.8</b> · Hit rate and wrong-hit rate as the threshold changes. At 0.85 the cache answers 50% of cacheable questions but 8.8% are wrong hits; at 0.97 it is safe but answers only 13%.</figcaption>
+</figure>
+
+<p>At Bancora's chosen threshold of <strong>0.92</strong>, the cache answers about 41% of cacheable questions, with about 0.6% wrong hits. Since 60% of traffic is cacheable, the cache saves about 25% of all model calls, bringing the routed bill from $4,403 to about <strong>$3,323</strong> a month.</p>
+
+<p>But look at the wrong hits as people, not percentages: 0.6% of 1.08 million cacheable questions is about <strong>7,017 wrong answers a month</strong>. That is why Bancora adds two safeguards. First, the cache only stores answers for intents on an approved FAQ list, written or reviewed by the bank, so even a wrong hit returns an accurate, approved text. Second, near-opposites ("block" and "unblock") are added to the evaluation set that is run whenever the threshold changes.</p>
+
+<div class="box pitfall">
+  <div class="label">Pitfall: never cache personal answers</div>
+  <p>"What is my balance?" asked by Alice and by Bob have a similarity of 1.0, and completely different answers. Serving Alice's cached balance to Bob would be a data breach. Anything that depends on <em>who</em> is asking must either bypass the cache (Bancora's choice) or include the user in the cache key.</p>
+</div>
+
+<div class="box key">
+  <div class="label">Also know: provider prompt caching</div>
+  <p>Several providers also offer <strong>prompt caching</strong>: if many requests start with the same long prefix (system instructions, a policy document), the provider stores it and charges much less for those input tokens on later calls. It never changes the answer, so it is safe everywhere. Put the stable parts of your prompt first and the changing parts (the question) last to benefit from it.</p>
+</div>
+
+<!-- ================= 2.6 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 2.6</div>
+  <h1>Pattern: Structured Output</h1>
+  <div class="time">About 35 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Ask a model for data in a fixed schema.</li>
+    <li>Design the parse, validate and repair loop.</li>
+  </ul>
+</div>
+
+<p>Nova does more than chat. When a customer writes <em>"I was charged 89.90 euros twice by CityFit gym on 3 March, I only went once"</em>, Nova must fill in a <strong>dispute form</strong> that the bank's systems can process. Those systems need fields, not prose. The <strong>structured output</strong> pattern makes the model return data in a schema that your code defines.</p>
+
+<figure>
+  <svg viewBox="0 0 680 220" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker><marker id="mb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#1e3a8a"/></marker><marker id="mr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#c62828"/></marker><marker id="mp" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9"/></marker></defs>
+    <rect x="6.0" y="40.0" width="120.0" height="54.0" rx="7" fill="#f6f8fb" stroke="#1b2333" stroke-width="1.4"/>
+    <text x="66.0" y="60.0" font-size="10.2" fill="#1b2333" text-anchor="middle" font-weight="800">Prompt</text>
+    <text x="66.0" y="76.0" font-size="8.6" fill="#5b6577" text-anchor="middle">instructions +</text>
+    <text x="66.0" y="87.0" font-size="8.6" fill="#5b6577" text-anchor="middle">JSON schema</text>
+    <rect x="136.0" y="40.0" width="120.0" height="54.0" rx="7" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.4"/>
+    <text x="196.0" y="60.0" font-size="10.2" fill="#1e3a8a" text-anchor="middle" font-weight="800">Model</text>
+    <text x="196.0" y="76.0" font-size="8.6" fill="#5b6577" text-anchor="middle">generates</text>
+    <text x="196.0" y="87.0" font-size="8.6" fill="#5b6577" text-anchor="middle">JSON text</text>
+    <rect x="266.0" y="40.0" width="120.0" height="54.0" rx="7" fill="#e3f5f2" stroke="#0f766e" stroke-width="1.4"/>
+    <text x="326.0" y="60.0" font-size="10.2" fill="#0f766e" text-anchor="middle" font-weight="800">Parse</text>
+    <text x="326.0" y="76.0" font-size="8.6" fill="#5b6577" text-anchor="middle">text → JSON</text>
+    <text x="326.0" y="87.0" font-size="8.6" fill="#5b6577" text-anchor="middle">object</text>
+    <rect x="396.0" y="40.0" width="120.0" height="54.0" rx="7" fill="#e3f5f2" stroke="#0f766e" stroke-width="1.4"/>
+    <text x="456.0" y="60.0" font-size="10.2" fill="#0f766e" text-anchor="middle" font-weight="800">Validate</text>
+    <text x="456.0" y="76.0" font-size="8.6" fill="#5b6577" text-anchor="middle">schema + business</text>
+    <text x="456.0" y="87.0" font-size="8.6" fill="#5b6577" text-anchor="middle">rules</text>
+    <rect x="552.0" y="40.0" width="122.0" height="54.0" rx="7" fill="#e7f6ec" stroke="#15803d" stroke-width="1.4"/>
+    <text x="613.0" y="60.0" font-size="10.2" fill="#15803d" text-anchor="middle" font-weight="800">Typed object</text>
+    <text x="613.0" y="76.0" font-size="8.6" fill="#5b6577" text-anchor="middle">e.g. a Java record</text>
+    <text x="613.0" y="87.0" font-size="8.6" fill="#5b6577" text-anchor="middle">for the app</text>
+    <line x1="127.0" y1="67.0" x2="134.0" y2="67.0" stroke="#5b6577" stroke-width="1.3" marker-end="url(#ma)"/>
+    <line x1="257.0" y1="67.0" x2="264.0" y2="67.0" stroke="#5b6577" stroke-width="1.3" marker-end="url(#ma)"/>
+    <line x1="387.0" y1="67.0" x2="394.0" y2="67.0" stroke="#5b6577" stroke-width="1.3" marker-end="url(#ma)"/>
+    <line x1="517.0" y1="67.0" x2="550.0" y2="67.0" stroke="#15803d" stroke-width="1.5" marker-end="url(#mt)"/>
+    <text x="533.0" y="60.0" font-size="8.8" fill="#15803d" text-anchor="middle" font-weight="700">ok</text>
+    <path d="M326,95 L326,140 L196,140 L196,97" fill="none" stroke="#c62828" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#mr)"/>
+    <path d="M456,95 L456,140 L326,140" fill="none" stroke="#c62828" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <rect x="206.0" y="126.0" width="112.0" height="28.0" rx="6" fill="#fdecec" stroke="#c62828" stroke-width="1.1"/>
+    <text x="262.0" y="144.0" font-size="8.6" fill="#c62828" text-anchor="middle" font-weight="700">repair: send error back</text>
+    <text x="400.0" y="156.0" font-size="8.8" fill="#c62828" text-anchor="start" font-weight="700">invalid? at most 2 repair attempts</text>
+    <line x1="456.0" y1="160.0" x2="456.0" y2="182.0" stroke="#c62828" stroke-width="1.3" marker-end="url(#mr)"/>
+    <rect x="370.0" y="184.0" width="172.0" height="30.0" rx="6" fill="#fdecec" stroke="#c62828" stroke-width="1.1"/>
+    <text x="456.0" y="203.0" font-size="9" fill="#c62828" text-anchor="middle" font-weight="800">still invalid: safe fallback</text>
+    <text x="6.0" y="20.0" font-size="9.2" fill="#5b6577" text-anchor="start">Providers can enforce the schema while generating ("structured outputs"); validation is still your job.</text>
+  </svg>
+  <figcaption><b>Figure 2.9</b> · The structured-output loop. The schema goes into the prompt (or into the provider's structured-output setting); the result is parsed and validated, and the validation error is sent back for a repair if needed.</figcaption>
+</figure>
+
+<p>The schema is usually a <strong>JSON Schema</strong>, generated from a type in your code. In Part 2 we write the type as a Java record, and Spring AI generates the schema and parses the answer for us:</p>
+
+<pre class="code"><span class="c">// The type the bank's dispute system needs (Module 10 builds this)</span>
+public record CardDispute(
+        String merchant,          <span class="c">// "CityFit"</span>
+        BigDecimal amount,        <span class="c">// 89.90</span>
+        String currency,          <span class="c">// "EUR" (ISO 4217)</span>
+        LocalDate transactionDate, <span class="c">// 2026-03-03</span>
+        Reason reason) {          <span class="c">// DUPLICATE_CHARGE</span>
+
+    enum Reason { DUPLICATE_CHARGE, NOT_RECEIVED, FRAUD, WRONG_AMOUNT, OTHER }
+}</pre>
+
+<p>Validation has two layers. The <strong>schema</strong> checks shape: all fields present, the amount is a number, the reason is one of five values. <strong>Business rules</strong> check meaning: the amount is positive, the date is not in the future, the currency is a real ISO code, and the transaction actually exists on the customer's account. Only code can check the last one: the model cannot see the bank's database.</p>
+
+<div class="box pitfall">
+  <div class="label">Pitfall</div>
+  <p>A valid structure is not a true statement. The model can fill every field with plausible values it invented, for example a date the customer never mentioned. For anything with legal or financial effect, show the extracted fields to the user to confirm ("Dispute €89.90 from CityFit on 3 March: correct?") before acting.</p>
+</div>
+
+<!-- ================= 2.7 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 2.7</div>
+  <h1>Pattern: Versioned Prompts and Pinned Models</h1>
+  <div class="time">About 20 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Treat prompts and model versions as part of the release.</li>
+    <li>Explain why "the same model name" can mean different behaviour.</li>
+  </ul>
+</div>
+
+<p>A prompt is code. Changing "Answer briefly" to "Answer in at most three sentences" can change thousands of answers, just like changing an <code>if</code> statement. And a model is a dependency: if your configuration says "the latest large model", the provider can change what that means overnight.</p>
+
+<div class="pattern">
+  <div class="ph">Versioned Prompts and Pinned Models <span>family: model integration</span></div>
+  <dl>
+    <dt>Problem</dt><dd>Answers change in production and nobody knows why: a prompt was edited, or the provider updated the model behind an alias.</dd>
+    <dt>Solution</dt><dd>Keep prompts as files in version control (or a prompt registry), reviewed like code. Reference models by an exact, dated version, never by a moving alias. Change either one only through a release that runs the evaluation set.</dd>
+    <dt>Consequences</dt><dd>+ Every answer can be traced to a prompt version and a model version (log both). + Upgrades become planned, tested events. − You must actively plan upgrades before old versions are retired.</dd>
+  </dl>
+</div>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>Log, for every call: the prompt template's version, the exact model version, the input and output token counts, and the latency. With these four facts, most "why did the bot say that?" investigations take minutes instead of days.</p>
+</div>
+
+<!-- ================= 2.8 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 2.8</div>
+  <h1>Case study: Bancora's model layer, end to end</h1>
+  <div class="time">About 40 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Combine the patterns of this module into one design.</li>
+    <li>Check a design against its requirements, number by number.</li>
+  </ul>
+</div>
+
+<p>Here is Nova's model layer with all six patterns in place. Read it from left to right, following one customer question.</p>
+
+<figure>
+  <svg viewBox="0 0 680 262" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    <defs><marker id="ma" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b6577"/></marker><marker id="mo" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ea580c"/></marker><marker id="mt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0f766e"/></marker><marker id="mb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#1e3a8a"/></marker><marker id="mr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#c62828"/></marker><marker id="mp" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9"/></marker></defs>
+    <rect x="4.0" y="8.0" width="120.0" height="34.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="64.0" y="29.0" font-size="9.4" fill="#1b2333" text-anchor="middle" font-weight="700">Nova in the app</text>
+    <rect x="4.0" y="52.0" width="120.0" height="34.0" rx="6" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1"/>
+    <text x="64.0" y="73.0" font-size="9.4" fill="#1b2333" text-anchor="middle" font-weight="700">Web and advisors</text>
+    <line x1="125.0" y1="25.0" x2="148.0" y2="46.0" stroke="#5b6577" stroke-width="1.2" marker-end="url(#ma)"/>
+    <line x1="125.0" y1="69.0" x2="148.0" y2="52.0" stroke="#5b6577" stroke-width="1.2" marker-end="url(#ma)"/>
+    <rect x="150.0" y="26.0" width="112.0" height="44.0" rx="7" fill="#e3f5f2" stroke="#0f766e" stroke-width="1.4"/>
+    <text x="206.0" y="44.0" font-size="9.4" fill="#0f766e" text-anchor="middle" font-weight="800">Chat service</text>
+    <text x="206.0" y="56.0" font-size="9.4" fill="#0f766e" text-anchor="middle" font-weight="800">(orchestration)</text>
+    <line x1="263.0" y1="48.0" x2="284.0" y2="48.0" stroke="#0f766e" stroke-width="1.4" marker-end="url(#mt)"/>
+    <rect x="286.0" y="8.0" width="248.0" height="246.0" rx="10" fill="white" stroke="#0f766e" stroke-width="1.8"/>
+    <text x="410.0" y="26.0" font-size="10.5" fill="#0f766e" text-anchor="middle" font-weight="800">Bancora model gateway</text>
+    <rect x="298.0" y="36.0" width="224.0" height="30.0" rx="6" fill="white" stroke="#c62828" stroke-width="1.1"/>
+    <text x="308.0" y="49.0" font-size="9.4" fill="#c62828" text-anchor="start" font-weight="800">Scope guard</text>
+    <text x="308.0" y="61.0" font-size="8.4" fill="#5b6577" text-anchor="start">personal data? skip the cache</text>
+    <rect x="298.0" y="72.0" width="224.0" height="30.0" rx="6" fill="white" stroke="#6d28d9" stroke-width="1.1"/>
+    <text x="308.0" y="85.0" font-size="9.4" fill="#6d28d9" text-anchor="start" font-weight="800">Semantic cache</text>
+    <text x="308.0" y="97.0" font-size="8.4" fill="#5b6577" text-anchor="start">Redis, threshold 0.92, TTL 24 h</text>
+    <rect x="298.0" y="108.0" width="224.0" height="30.0" rx="6" fill="white" stroke="#ea580c" stroke-width="1.1"/>
+    <text x="308.0" y="121.0" font-size="9.4" fill="#ea580c" text-anchor="start" font-weight="800">Router</text>
+    <text x="308.0" y="133.0" font-size="8.4" fill="#5b6577" text-anchor="start">small model labels the intent</text>
+    <rect x="298.0" y="144.0" width="224.0" height="30.0" rx="6" fill="white" stroke="#c62828" stroke-width="1.1"/>
+    <text x="308.0" y="157.0" font-size="9.4" fill="#c62828" text-anchor="start" font-weight="800">Resilience</text>
+    <text x="308.0" y="169.0" font-size="8.4" fill="#5b6577" text-anchor="start">2 s TTFT timeout, 1 retry, breaker</text>
+    <rect x="298.0" y="180.0" width="224.0" height="30.0" rx="6" fill="white" stroke="#0f766e" stroke-width="1.1"/>
+    <text x="308.0" y="193.0" font-size="9.4" fill="#0f766e" text-anchor="start" font-weight="800">Structured output</text>
+    <text x="308.0" y="205.0" font-size="8.4" fill="#5b6577" text-anchor="start">schema check + 2 repairs</text>
+    <rect x="298.0" y="216.0" width="224.0" height="30.0" rx="6" fill="white" stroke="#1e3a8a" stroke-width="1.1"/>
+    <text x="308.0" y="229.0" font-size="9.4" fill="#1e3a8a" text-anchor="start" font-weight="800">Adapters + metering</text>
+    <text x="308.0" y="241.0" font-size="8.4" fill="#5b6577" text-anchor="start">tokens and $ per team</text>
+    <rect x="552.0" y="14.0" width="124.0" height="56.0" rx="7" fill="#eef2ff" stroke="#1e3a8a" stroke-width="1.3"/>
+    <text x="614.0" y="36.0" font-size="9.6" fill="#1e3a8a" text-anchor="middle" font-weight="800">Provider A</text>
+    <text x="614.0" y="49.0" font-size="8.6" fill="#1e3a8a" text-anchor="middle" font-weight="700">EU region</text>
+    <text x="614.0" y="62.0" font-size="8.4" fill="#5b6577" text-anchor="middle">large + small models</text>
+    <line x1="535.0" y1="131.0" x2="549.0" y2="42.0" stroke="#1e3a8a" stroke-width="1.2" marker-end="url(#ma)"/>
+    <rect x="552.0" y="90.0" width="124.0" height="56.0" rx="7" fill="#f1ebfd" stroke="#6d28d9" stroke-width="1.3"/>
+    <text x="614.0" y="112.0" font-size="9.6" fill="#6d28d9" text-anchor="middle" font-weight="800">Provider B</text>
+    <text x="614.0" y="125.0" font-size="8.6" fill="#6d28d9" text-anchor="middle" font-weight="700">EU region</text>
+    <text x="614.0" y="138.0" font-size="8.4" fill="#5b6577" text-anchor="middle">large model (fallback)</text>
+    <line x1="535.0" y1="131.0" x2="549.0" y2="118.0" stroke="#6d28d9" stroke-width="1.2" marker-end="url(#ma)"/>
+    <rect x="552.0" y="166.0" width="124.0" height="56.0" rx="7" fill="#fff1e6" stroke="#ea580c" stroke-width="1.3"/>
+    <text x="614.0" y="188.0" font-size="9.6" fill="#ea580c" text-anchor="middle" font-weight="800">Self-hosted</text>
+    <text x="614.0" y="201.0" font-size="8.6" fill="#ea580c" text-anchor="middle" font-weight="700">Bancora DC</text>
+    <text x="614.0" y="214.0" font-size="8.4" fill="#5b6577" text-anchor="middle">small open model</text>
+    <line x1="535.0" y1="131.0" x2="549.0" y2="194.0" stroke="#ea580c" stroke-width="1.2" marker-end="url(#ma)"/>
+    <rect x="4.0" y="120.0" width="258.0" height="134.0" rx="8" fill="#f6f8fb" stroke="#5b6577" stroke-width="1.1" stroke-dasharray="4 3"/>
+    <text x="14.0" y="140.0" font-size="9.6" fill="#1b2333" text-anchor="start" font-weight="800">Targets (from the requirements)</text>
+    <text x="14.0" y="158.0" font-size="8.9" fill="#1b2333" text-anchor="start">✓ availability of answers ≥ 99.9% a month</text>
+    <text x="14.0" y="173.0" font-size="8.9" fill="#1b2333" text-anchor="start">✓ first token < 1.5 s (p95)</text>
+    <text x="14.0" y="188.0" font-size="8.9" fill="#1b2333" text-anchor="start">✓ model spend < $6,000 a month</text>
+    <text x="14.0" y="203.0" font-size="8.9" fill="#1b2333" text-anchor="start">✓ customer data processed in the EU only</text>
+    <text x="14.0" y="218.0" font-size="8.9" fill="#1b2333" text-anchor="start">✓ every answer card is valid JSON</text>
+    <text x="14.0" y="233.0" font-size="8.9" fill="#1b2333" text-anchor="start">✓ no cached answer contains personal data</text>
+  </svg>
+  <figcaption><b>Figure 2.10</b> · Bancora's model layer. The chat service talks only to the gateway; the gateway applies the policies in order and spreads traffic over two EU-hosted providers and one model in the bank's own data centre.</figcaption>
+</figure>
+
+<h3>Checking the design against the requirements</h3>
+<table>
+  <tr><th style="width:28%">Requirement</th><th style="width:38%">Design element</th><th>Evidence</th></tr>
+  <tr><td><b>Available ≥ 99.9%</b></td><td>Two providers + circuit breaker + degraded mode</td><td>1.1 min/month theoretical model downtime vs a 43 min budget</td></tr>
+  <tr><td><b>First token &lt; 1.5 s</b></td><td>Router (no cascade), streaming, cache hits in ~40 ms</td><td>Load test before launch; p95 on the dashboard</td></tr>
+  <tr><td><b>Spend &lt; $6,000/month</b></td><td>Router + semantic cache</td><td>$3,323 estimated (vs $11,880 with the large model only)</td></tr>
+  <tr><td><b>EU data only</b></td><td>EU regions in provider contracts; self-hosted model for the most sensitive tasks</td><td>Contracts, data-flow diagram</td></tr>
+  <tr><td><b>Valid answer cards</b></td><td>Structured output with validation and repair</td><td>Invalid-JSON rate on the dashboard</td></tr>
+  <tr><td><b>No personal data in cache</b></td><td>Scope guard before the cache; approved FAQ intents only</td><td>Test cases; cache audit</td></tr>
+</table>
+
+<div class="adr">
+  <h4>ADR-007 · Limit the semantic cache to approved FAQ intents</h4>
+  <p><b>Status:</b> accepted</p>
+  <p><b>Context.</b> A semantic cache saves about a quarter of model calls, but at a threshold of 0.92 roughly 0.6% of hits answer a slightly different question. At Bancora's volume that would be thousands of wrong answers a month. Personal questions must never be served from a cache.</p>
+  <p><b>Decision.</b> Cache only answers to intents on the approved FAQ list, whose answer texts are reviewed by the content team. A scope guard (the router's intent label plus a rule list) bypasses the cache for anything about the customer's own accounts, cards or transactions. Entries expire after 24 hours.</p>
+  <p><b>Alternatives.</b> (a) Cache everything above 0.97: safe but saves almost nothing. (b) No cache: simplest, about $1,000 more per month.</p>
+  <p><b>Consequences.</b> + A wrong hit still returns an approved, accurate text. − The FAQ list must be maintained; new popular questions are not cached until added.</p>
+</div>
+
+<!-- ================= 2.9 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 2.9</div>
+  <h1>The same patterns in Spring AI: a preview of Part 2</h1>
+  <div class="time">About 15 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Name the Spring AI feature behind each pattern of this module.</li>
+  </ul>
+</div>
+
+<p>Each pattern has a counterpart in Spring AI 2.1 or the Spring ecosystem. You build them in Modules 10 and 15.</p>
+
+<table style="font-size:9pt">
+  <tr><th style="width:28%">Pattern</th><th>In Spring AI and Spring</th></tr>
+  <tr><td><b>Model gateway</b></td><td><code>ChatModel</code> implementations for each provider behind the neutral <code>ChatClient</code>; provider chosen by dependency and configuration</td></tr>
+  <tr><td><b>Model router</b></td><td>Several <code>ChatClient</code> beans (one per model); a small one classifies with <code>.entity(Route.class)</code></td></tr>
+  <tr><td><b>Retries</b></td><td>Built-in retry with <code>spring.ai.retry.max-attempts</code>, <code>backoff.initial-interval</code>, <code>backoff.multiplier</code>, <code>on-http-codes</code></td></tr>
+  <tr><td><b>Circuit breaker, fallback</b></td><td>Resilience4j <code>@CircuitBreaker(fallbackMethod = ...)</code> around the model call</td></tr>
+  <tr><td><b>Semantic cache</b></td><td><code>SemanticCacheAdvisor</code> with a Redis-backed <code>SemanticCache</code> (module <code>spring-ai-redis-semantic-cache</code>)</td></tr>
+  <tr><td><b>Structured output</b></td><td><code>.call().entity(CardDispute.class)</code>: a <code>BeanOutputConverter</code> generates the JSON schema from the record and parses the answer</td></tr>
+  <tr><td><b>Versioned prompts, metering</b></td><td>Prompt templates as <code>.st</code> files in Git; exact model versions in <code>application.yml</code>; Micrometer observations for tokens and latency per model</td></tr>
+</table>
+
+<p>For example, Nova's retry policy from Lesson 2.4 (one retry after 0.5 s, only for retryable errors) is pure configuration in <code>application.yml</code>:</p>
+<pre class="code">spring:
+  ai:
+    retry:
+      max-attempts: 2              <span class="c"># the first try + one retry</span>
+      backoff:
+        initial-interval: 500ms
+        multiplier: 2
+      on-http-codes: 429,500,502,503,504</pre>
+
+<!-- ================= SUMMARY ================= -->
+<header class="lesson-head">
+  <div class="num">Module 2</div>
+  <h1>Summary</h1>
+</header>
+<ul>
+  <li>The model layer faces six forces: <strong>outages, rate limits, change, cost, unstructured output and data rules</strong>. Direct calls from every service multiply the work.</li>
+  <li>A <strong>model gateway</strong> is a pipeline of policies (access, cache, router, resilience, adapter) plus metering. It can be a library, a central service, or both.</li>
+  <li>A <strong>router</strong> picks the cheapest adequate model up front; a <strong>cascade</strong> tries the small model first and escalates. Both cut cost by about two thirds in our example; measure the quality cost too.</li>
+  <li>Set <strong>timeouts</strong> on the first token, <strong>retry</strong> only retryable errors with backoff and jitter, and make retries fit the latency budget.</li>
+  <li>A <strong>circuit breaker</strong> (closed, open, half-open) stops calling a failing provider; a <strong>fallback chain</strong> ends in a mode that needs no model. Two independent 99.5% providers give about 99.997% in theory.</li>
+  <li>A <strong>semantic cache</strong> matches questions by meaning. The threshold trades hit rate against wrong hits. <strong>Never cache personal answers.</strong></li>
+  <li><strong>Structured output</strong> = schema in the prompt + parse + validate (schema and business rules) + bounded repair + safe fallback. Valid is not the same as true.</li>
+  <li><strong>Prompts are code and models are dependencies</strong>: version prompts, pin model versions, log both with every call.</li>
+</ul>
+
+<h2>Glossary</h2>
+<dl class="glossary">
+  <dt>AI gateway (LLM proxy)</dt><dd>A central network service through which all model calls of an organisation pass.</dd>
+  <dt>Backoff with jitter</dt><dd>Waiting longer before each retry, plus a random amount, so clients do not retry in sync.</dd>
+  <dt>Cascade</dt><dd>Trying a cheap model first and escalating to a stronger one only when a check on the answer fails.</dd>
+  <dt>Circuit breaker</dt><dd>A component that stops calls to a failing dependency for a while (open), then tests it (half-open) before resuming (closed).</dd>
+  <dt>Degraded mode</dt><dd>A reduced service that works without the failing dependency, such as help links and a hand-over to a person.</dd>
+  <dt>Fallback chain</dt><dd>An ordered list of alternatives to try when the preferred model fails.</dd>
+  <dt>JSON Schema</dt><dd>A standard way to describe the allowed shape of a JSON document: fields, types, allowed values.</dd>
+  <dt>Misroute rate</dt><dd>The share of requests a router sends to a model that cannot handle them well.</dd>
+  <dt>Model pinning</dt><dd>Referencing an exact, dated model version instead of an alias that the provider may change.</dd>
+  <dt>Prompt caching</dt><dd>A provider feature that stores a repeated prompt prefix and charges less for it on later calls.</dd>
+  <dt>Rate limit (429)</dt><dd>A provider's cap on requests or tokens per minute; requests above it are refused.</dd>
+  <dt>Semantic cache</dt><dd>A cache that returns a stored answer when a new question is similar in meaning (by embedding similarity) to a stored one.</dd>
+  <dt>Similarity threshold</dt><dd>The minimum similarity at which a semantic cache treats two questions as the same.</dd>
+  <dt>Structured output</dt><dd>Model output constrained to a schema so that code can parse and validate it.</dd>
+</dl>
+
+<!-- ================= QUIZ ================= -->
+<header class="lesson-head">
+  <div class="num">Module 2</div>
+  <h1>Quiz</h1>
+</header>
+<div class="quiz">
+<ol>
+  <li>Which stage of a model gateway decides which model receives a request?
+    <ol class="opts"><li>Adapter</li><li>Router</li><li>Access</li><li>Cache</li></ol></li>
+  <li>Which error should <em>not</em> be retried?
+    <ol class="opts"><li>429 Too Many Requests</li><li>503 Service Unavailable</li><li>400 Bad Request</li><li>A timeout</li></ol></li>
+  <li>A circuit breaker is open. What happens to a new request?
+    <ol class="opts"><li>It waits for the timeout, then fails</li><li>It goes straight to the fallback</li><li>It is retried three times</li><li>It is queued until the breaker closes</li></ol></li>
+  <li>Two independent providers are each available 99% of the time. What is the theoretical availability of the pair?
+    <ol class="opts"><li>98%</li><li>99.5%</li><li>99.99%</li><li>100%</li></ol></li>
+  <li>Why does a cascade hurt latency for some users?
+    <ol class="opts"><li>The small model is slow</li><li>Escalated requests wait for two model calls</li><li>The router adds a network hop</li><li>Caches expire</li></ol></li>
+  <li>What happens if you lower a semantic cache's similarity threshold?
+    <ol class="opts"><li>Fewer hits, fewer wrong hits</li><li>More hits, more wrong hits</li><li>More hits, fewer wrong hits</li><li>No change</li></ol></li>
+  <li>Which question must never be answered from a shared semantic cache?
+    <ol class="opts"><li>"What are your opening hours?"</li><li>"How do I change my PIN?"</li><li>"What is my current balance?"</li><li>"What is a credit card?"</li></ol></li>
+  <li>The model returned a perfectly valid <code>CardDispute</code> JSON. What is still missing?
+    <ol class="opts"><li>Nothing</li><li>Checking business rules and confirming the facts with the customer</li><li>Converting it to XML</li><li>Sending it to a larger model</li></ol></li>
+  <li>Why pin an exact model version?
+    <ol class="opts"><li>It is cheaper</li><li>So behaviour only changes in a planned, tested release</li><li>Aliases are slower</li><li>Providers require it</li></ol></li>
+  <li>Retries with a 3 s timeout, two retries, and waits of 1 s and 2 s: what is the worst-case time before failing?
+    <ol class="opts"><li>3 s</li><li>9 s</li><li>12 s</li><li>15 s</li></ol></li>
+</ol>
+</div>
+
+<h2>Design exercises</h2>
+<ol>
+  <li><strong>Choose a design.</strong> An insurance company summarises 20,000 claim files a night for its staff. Nobody waits for the result in real time. Router or cascade? Justify with latency and cost.</li>
+  <li><strong>Fallback chain.</strong> Design the fallback chain for a hospital triage assistant that suggests urgency levels to nurses. What is the safe last step, and why must it never be "guess"?</li>
+  <li><strong>Cache scope.</strong> For a university course assistant, list three questions that are safe to cache, three that must bypass the cache, and one that could be cached per course but not globally.</li>
+  <li><strong>Structured output.</strong> Define a Java record for a "lost card report" (card, when, where, whether stolen) and list three business rules you would validate in code.</li>
+</ol>
+
+<h2>Answers</h2>
+<ol class="answers">
+  <li><b>B.</b> The router chooses the model; the adapter only translates formats.</li>
+  <li><b>C.</b> A 400 means the request itself is wrong; repeating it fails again and costs money.</li>
+  <li><b>B.</b> An open breaker fails fast, so the request goes to the fallback without waiting.</li>
+  <li><b>C.</b> Both down: 0.01 × 0.01 = 0.0001, so 99.99%.</li>
+  <li><b>B.</b> They pay for the small model's attempt and then wait for the large model.</li>
+  <li><b>B.</b> A looser match catches more questions, including some with a different meaning.</li>
+  <li><b>C.</b> The answer depends on who is asking; a shared cache could leak one customer's data to another.</li>
+  <li><b>B.</b> Valid structure is not truth: check business rules and let the customer confirm.</li>
+  <li><b>B.</b> Behaviour changes become deliberate, evaluated events.</li>
+  <li><b>C.</b> Three attempts of 3 s (9 s) plus 1 s and 2 s of backoff: 12 s before the user sees a failure.</li>
+</ol>
+
+<div class="box key">
+  <div class="label">Coming next · Module 3</div>
+  <p><strong>Knowledge Patterns: RAG and Beyond.</strong> How to give a model your organisation's knowledge: ingestion pipelines, chunking, hybrid search, re-ranking, query rewriting, citations and GraphRAG. The case study is a legal document assistant for a law firm, where a wrong citation is not an option.</p>
+</div>
+
+</body>
+</html>

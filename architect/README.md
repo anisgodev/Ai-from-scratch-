@@ -8,6 +8,7 @@ The second course of this repository. It teaches AI architecture in two parts, o
 | # | Module | PDF |
 |---|--------|-----|
 | 1 | The AI Architect and the Anatomy of an AI System | [dist/Architect-Module-01-The-AI-Architect.pdf](dist/Architect-Module-01-The-AI-Architect.pdf) |
+| 2 | Model Integration Patterns | [dist/Architect-Module-02-Model-Integration-Patterns.pdf](dist/Architect-Module-02-Model-Integration-Patterns.pdf) |
 
 ## Layout
 
