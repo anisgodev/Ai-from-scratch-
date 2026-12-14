@@ -18,7 +18,7 @@
     {{COVERART}}
   </svg>
 
-  <div class="meta"><span>Part 1 · Architecture and design patterns</span><span>Estimated study time: 4 hours</span></div>
+  <div class="meta"><span>Part 1 · Architecture and design patterns</span><span>Estimated study time: 6 hours</span></div>
 </section>
 
 <!-- ================= INTRO ================= -->
@@ -51,33 +51,47 @@
 </section>
 
 <section>
-  <h3>The running project</h3>
-  <p>Throughout the course we design and then build the <strong>HelpDesk Copilot</strong> for <strong>Orbitel</strong>, a fictional telecom company with 8,000 employees. Every day its IT team answers the same questions: "my VPN keeps disconnecting", "how do I set up my new laptop?", "I am locked out of my account". The copilot answers these questions, then learns to use Orbitel's own documentation, and finally takes actions such as opening tickets. It is small enough to understand and real enough to show every pattern. Along the way we also look at other real systems: a bank's customer chatbot, a legal document assistant and an incident-response agent.</p>
-
-  <h3>What you need</h3>
-  <ul>
-    <li>For Part 1: the ideas from <em>AI from Scratch</em>, especially tokens, embeddings and language models (Modules 9 and 10) and agents (Module 11). No code is required.</li>
-    <li>For Part 2: basic Java (classes, records, interfaces) and a computer that can run Java 21. We install everything else together in Module 9.</li>
-  </ul>
-
   <h3>Contents of Module 1</h3>
   <ul class="toc">
     <li><span class="n">1.1</span><span>What an AI architect does</span></li>
-    <li><span class="n">1.2</span><span>The model is a strange component</span></li>
-    <li><span class="n">1.3</span><span>The anatomy of an AI system: seven building blocks</span></li>
-    <li><span class="n">1.4</span><span>Following one request: the latency budget</span></li>
-    <li><span class="n">1.5</span><span>Quality attributes, trade-offs and cost</span></li>
-    <li><span class="n">1.6</span><span>The language of AI design patterns</span></li>
-    <li><span class="n">1.7</span><span>Case study: designing the Orbitel HelpDesk Copilot</span></li>
-    <li><span class="n">1.8</span><span>From patterns to Spring AI: a preview of Part 2</span></li>
-    <li><span class="n">✓</span><span>Summary, glossary, quiz, answers and design exercises</span></li>
+    <li><span class="n">1.2</span><span>Architecture foundations in one hour</span></li>
+    <li><span class="n">1.3</span><span>Language models: a refresher for architects</span></li>
+    <li><span class="n">1.4</span><span>The model is a strange component</span></li>
+    <li><span class="n">1.5</span><span>The anatomy of an AI system: seven building blocks</span></li>
+    <li><span class="n">1.6</span><span>Following one request: the latency budget</span></li>
+    <li><span class="n">1.7</span><span>Quality attributes, trade-offs and cost</span></li>
+    <li><span class="n">1.8</span><span>The language of AI design patterns</span></li>
+    <li><span class="n">1.9</span><span>A real case: Klarna's AI assistant</span></li>
+    <li><span class="n">1.10</span><span>Case study: designing the Orbitel HelpDesk Copilot</span></li>
+    <li><span class="n">1.11</span><span>From patterns to Spring AI: a preview of Part 2</span></li>
+    <li><span class="n">1.12</span><span>The architect's toolkit: review checklist and anti-patterns</span></li>
+    <li><span class="n">✓</span><span>Summary, glossary, quiz, answers and worked solutions</span></li>
   </ul>
+
+  <h3>The running project</h3>
+  <p>Throughout the course we design and then build the <strong>HelpDesk Copilot</strong> for <strong>Orbitel</strong>, a fictional telecom company with 8,000 employees. Every day its IT team answers the same questions: "my VPN keeps disconnecting", "how do I set up my new laptop?", "I am locked out of my account". The copilot answers these questions, then learns to use Orbitel's own documentation, and finally takes actions such as opening tickets. It is small enough to understand and real enough to show every pattern. Along the way we also look at other real systems: a bank's customer chatbot, a legal document assistant and an incident-response agent.</p>
+
+  <h3>How to read this course</h3>
+  <p>Every lesson carries a level tag, so you always know where you are on the road from zero to hero:</p>
+  <div class="levels">
+    <div><span class="lvl f">Foundation</span><br>New ideas explained from zero, with no prior knowledge assumed. Read everything.</div>
+    <div><span class="lvl p">Practitioner</span><br>Applying the ideas: numbers, trade-offs, case studies. Work through the calculations.</div>
+    <div><span class="lvl e">Expert</span><br>What senior architects do: reviews, anti-patterns, edge cases. Come back to these as you grow.</div>
+  </div>
+
+  <h3>What you need</h3>
+  <ul>
+    <li>For Part 1: no programming and no architecture experience. Lessons 1.2 and 1.3 give you the software-architecture and language-model basics. If you have followed <em>AI from Scratch</em>, you already know how models work inside.</li>
+    <li>For Part 2: basic Java (classes, records, interfaces) and a computer that can run Java 21. We install everything else together in Module 9.</li>
+  </ul>
+
+
 
 </section>
 
 <!-- ================= 1.1 ================= -->
 <header class="lesson-head">
-  <div class="num">Lesson 1.1</div>
+  <div class="num">Lesson 1.1 <span class="lvl f">Foundation</span></div>
   <h1>What an AI architect does</h1>
   <div class="time">About 30 minutes</div>
 </header>
@@ -130,9 +144,161 @@
   <p>A building architect does not lay bricks or design the boiler. But they know what bricks and boilers can do, where each one goes, how they connect, and what happens when one fails. An AI architect does the same with models, data, tools and services. Part 1 is the architecture school; Part 2 is the building site.</p>
 </div>
 
-<!-- ================= 1.2 ================= -->
+<!-- ================= 1.2 (new) ================= -->
 <header class="lesson-head">
-  <div class="num">Lesson 1.2</div>
+  <div class="num">Lesson 1.2 <span class="lvl f">Foundation</span></div>
+  <h1>Architecture foundations in one hour</h1>
+  <div class="time">About 60 minutes · skip the parts you already know</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Explain what software architecture is, and what an API is.</li>
+    <li>Tell synchronous from asynchronous communication, and stateless from stateful services.</li>
+    <li>Read availability in "nines" and latency in percentiles (p50, p95).</li>
+    <li>Explain caching and five classic patterns that AI systems reuse.</li>
+  </ul>
+</div>
+
+<p>AI architecture is software architecture with a new, strange component in the middle. Before we look at that component, this lesson gives you the vocabulary every architect uses. If you are already a software developer, skim it; if not, take your time, because every later module builds on it.</p>
+
+<h3>What is software architecture?</h3>
+<p>A software system is made of <strong>components</strong> (programs, services, databases) connected by <strong>connectors</strong> (network calls, messages, shared files). Each component offers an <strong>interface</strong>: the list of things other components may ask it to do, and how. The <strong>architecture</strong> is the set of decisions about which components exist, how they talk to each other, and which qualities (speed, safety, cost) the whole must have. A useful definition: architecture is <em>the decisions that are expensive to change later</em>. Choosing a variable name is not architecture; choosing to send all customer data to an external AI provider is.</p>
+
+<h3>APIs and HTTP</h3>
+<p>An <strong>API</strong> (application programming interface) is an interface meant for programs. Most APIs between services today are <strong>web APIs</strong>: the caller sends an <strong>HTTP request</strong> to an address (a URL), usually with a body in <strong>JSON</strong> format, and receives an <strong>HTTP response</strong> with a <strong>status code</strong> and a body. Calling a language model is exactly this. The status codes you will meet most often:</p>
+
+<table>
+  <tr><th style="width:14%">Code</th><th style="width:30%">Meaning</th><th>What the caller should do</th></tr>
+  <tr><td><b>200</b></td><td>OK</td><td>Use the response.</td></tr>
+  <tr><td><b>400</b></td><td>Bad request</td><td>Fix the request; sending it again will fail again.</td></tr>
+  <tr><td><b>401 / 403</b></td><td>Not authenticated / not allowed</td><td>Check credentials and permissions.</td></tr>
+  <tr><td><b>429</b></td><td>Too many requests (rate limit)</td><td>Wait, then retry; send less traffic.</td></tr>
+  <tr><td><b>500 / 503</b></td><td>Server error / unavailable</td><td>Retry later or use another server ("5xx" means any 500-code).</td></tr>
+</table>
+
+<h3>Synchronous and asynchronous</h3>
+<p>In a <strong>synchronous</strong> call, the caller waits for the answer, like a phone call. In <strong>asynchronous</strong> communication, the caller drops a message in a <strong>queue</strong> and carries on; a worker picks it up later and the result arrives separately, like a letter. Chat needs synchronous calls (a person is waiting). Summarising 20,000 documents overnight should be asynchronous: the queue absorbs bursts, failed jobs can be retried, and the work runs at a steady pace.</p>
+
+<figure>
+  <svg viewBox="0 0 680 170" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{SYNCASYNC}}
+  </svg>
+  <figcaption><b>Figure 1.2</b> · Synchronous (top): the caller waits for the model. Asynchronous (bottom): requests wait in a queue and workers process them at their own pace; the caller is told when the result is ready.</figcaption>
+</figure>
+
+<h3>Stateless services and scaling</h3>
+<p>A <strong>stateless</strong> service keeps nothing in its own memory between requests: everything it needs comes with the request or from a database. That makes it easy to <strong>scale horizontally</strong>: run ten copies behind a <strong>load balancer</strong> and any copy can serve any request. A model call is stateless too, which is why conversation memory must live in a store (Module 4).</p>
+
+<figure>
+  <svg viewBox="0 0 680 160" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{SCALE}}
+  </svg>
+  <figcaption><b>Figure 1.3</b> · Horizontal scaling. Because the service copies are stateless, the load balancer can send each request to any of them; shared state lives in the database.</figcaption>
+</figure>
+
+<h3>Availability and the "nines"</h3>
+<p><strong>Availability</strong> is the share of time a system works. Architects speak in "nines":</p>
+<table>
+  <tr><th style="width:26%">Availability</th><th style="width:30%">Nickname</th><th>Allowed downtime in a 30-day month</th></tr>
+  <tr><td>99%</td><td>two nines</td><td>{{N99}}</td></tr>
+  <tr><td>99.5%</td><td></td><td>{{N995}}</td></tr>
+  <tr><td>99.9%</td><td>three nines</td><td>{{N999}}</td></tr>
+  <tr><td>99.99%</td><td>four nines</td><td>{{N9999}}</td></tr>
+</table>
+<p>When a request needs <em>several</em> components in a chain, their availabilities multiply. Three components at 99.9% each give 0.999 × 0.999 × 0.999 = <strong>{{SERIAL}}</strong>, about {{SERIALMIN}} minutes of downtime a month. Every component you add to the chain lowers availability, unless you add redundancy (Module 2).</p>
+
+<p>A promise about a quality is called an <strong>SLO</strong> (service level objective, an internal target such as "99.9% a month") or, when it is in a contract with penalties, an <strong>SLA</strong> (service level agreement).</p>
+
+<h3>Latency and percentiles</h3>
+<p><strong>Latency</strong> is how long a request takes. Averages hide the slow requests that users remember, so architects use <strong>percentiles</strong>. The <strong>p95</strong> is the time that 95% of requests stay under; 1 request in 20 is slower. Here are 20 measured response times of an AI assistant, in seconds, sorted:</p>
+
+<div class="calc">{{PCTLIST}}
+
+average = {{PMEAN}} s    p50 (median) = {{P50}} s    p95 = {{P95}} s    slowest = {{PMAX}} s</div>
+
+<figure>
+  <svg viewBox="0 0 680 170" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{PCTFIG}}
+  </svg>
+  <figcaption><b>Figure 1.4</b> · The same 20 response times as dots. Half the users wait less than {{P50}} s, but 1 in 20 waits {{P95}} s or more. A requirement such as "p95 below 3 s" fails here, although the average looks fine.</figcaption>
+</figure>
+
+<p>To find a percentile by the simple <em>nearest-rank</em> method: sort the values, multiply the percentile by the number of values and round up (0.95 × 20 = 19), and take that value (the 19th). Monitoring tools compute this for you, sometimes with slightly different methods.</p>
+
+<h3>Caching</h3>
+<p>A <strong>cache</strong> keeps copies of answers that are expensive to compute, so the next identical request is served instantly. In the common <strong>cache-aside</strong> design, the application first looks in the cache; on a <em>miss</em> it computes the answer and stores it, with a <strong>time to live</strong> (TTL) after which it expires. The <strong>hit rate</strong> is the share of requests served from the cache. Module 2 extends this idea to questions that are similar in meaning, not only identical.</p>
+
+<figure>
+  <svg viewBox="0 0 680 140" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{CACHEASIDE}}
+  </svg>
+  <figcaption><b>Figure 1.5</b> · Cache-aside: (1) look in the cache; on a hit, done. On a miss, (2) compute the answer, (3) store it with a TTL, and return it.</figcaption>
+</figure>
+
+<h3>Five classic patterns that AI systems reuse</h3>
+<table>
+  <tr><th style="width:20%">Pattern</th><th style="width:42%">Idea</th><th>Where it returns in AI systems</th></tr>
+  <tr><td><b>Facade</b></td><td>One simple interface in front of a complicated subsystem</td><td>The model gateway (Module 2)</td></tr>
+  <tr><td><b>Adapter</b></td><td>Translates one interface into another that a client expects</td><td>One adapter per model provider (Module 2)</td></tr>
+  <tr><td><b>Cache-aside</b></td><td>Look in a cache first, fill it on a miss</td><td>Semantic cache (Module 2), retrieval (Module 3)</td></tr>
+  <tr><td><b>Retry and circuit breaker</b></td><td>Try again after a pause; stop calling a dependency that keeps failing</td><td>Resilient model calls (Module 2)</td></tr>
+  <tr><td><b>Queue-based load levelling</b></td><td>Put work in a queue so a slow service is never overwhelmed</td><td>Batch jobs and agents (Modules 2 and 6)</td></tr>
+</table>
+
+<!-- ================= 1.3 (new) ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 1.3 <span class="lvl f">Foundation</span></div>
+  <h1>Language models: a refresher for architects</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Estimate token counts from text length.</li>
+    <li>Explain the context window and plan a context budget.</li>
+    <li>Name the settings and model types an architect chooses between.</li>
+  </ul>
+</div>
+
+<p>In <em>AI from Scratch</em> you learned how a language model works inside. An architect needs a different view: what goes in, what comes out, what it costs and where the limits are.</p>
+
+<h3>Tokens</h3>
+<p>Models read and write <strong>tokens</strong>: pieces of words. In English, a useful rule of thumb is <strong>1 token ≈ 4 characters ≈ ¾ of a word</strong>, so 1,000 words are about 1,300 tokens. Other languages, code and numbers often need more tokens per word. Providers count, limit and bill everything in tokens, separately for <strong>input</strong> (what you send) and <strong>output</strong> (what the model writes).</p>
+
+<h3>The context window</h3>
+<p>Each model has a <strong>context window</strong>: the maximum number of tokens it can handle in one call, input and output together. Everything the model should know for this answer must fit inside: the instructions, the conversation so far, retrieved documents, descriptions of tools, the question, and room for the answer. Planning this is called the <strong>context budget</strong>, and it is one of the architect's main design tasks.</p>
+
+<figure>
+  <svg viewBox="0 0 680 112" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{CTXBUDGET}}
+  </svg>
+  <figcaption><b>Figure 1.6</b> · A context budget for one HelpDesk Copilot request. It uses {{CTXUSED}} of a {{CTXWIN}}-token window. Every input token is paid for on every call, so a bigger budget means a bigger bill and a slower first token.</figcaption>
+</figure>
+
+<p>Modern context windows are large (often hundreds of thousands of tokens), so why not send everything? Three reasons. <strong>Cost</strong>: you pay for every input token on every call. <strong>Speed</strong>: time to first token grows with the prompt. <strong>Quality</strong>: models use information in very long contexts less reliably; researchers found that facts placed in the middle of a long context are used less well than facts at the start or end (Liu et al., <em>Lost in the Middle</em>, 2023). Sending the <em>right</em> few thousand tokens beats sending everything.</p>
+
+<h3>The settings and choices you control</h3>
+<table>
+  <tr><th style="width:24%">Choice</th><th>What it means for the architecture</th></tr>
+  <tr><td><b>Model size</b></td><td>Large models reason better; small models are faster and much cheaper. Many systems use both (Module 2).</td></tr>
+  <tr><td><b>Hosted or open</b></td><td>Hosted models are called over an API; open-weight models can run on your own servers, keeping data in-house but requiring GPUs and operations work.</td></tr>
+  <tr><td><b>Temperature</b></td><td>Controls randomness. Low (0 to 0.3) for factual and structured tasks, higher for creative ones.</td></tr>
+  <tr><td><b>Maximum output tokens</b></td><td>A hard cap on answer length: protects cost and latency.</td></tr>
+  <tr><td><b>Embedding model</b></td><td>A separate model that turns text into vectors for search (Module 3). Cheap, fast, and used at ingestion and question time.</td></tr>
+  <tr><td><b>Statelessness</b></td><td>The model remembers nothing between calls. Any memory is your system's job.</td></tr>
+</table>
+
+<div class="box key">
+  <div class="label">Key idea</div>
+  <p>For an architect, a model call is: <strong>tokens in → tokens out</strong>, limited by the context window, billed per token, timed by TTFT and generation speed, and stateless. Almost every design decision in this course is about choosing <em>which</em> tokens go in, and checking the tokens that come out.</p>
+</div>
+
+<!-- ================= 1.4 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 1.4 <span class="lvl f">Foundation</span></div>
   <h1>The model is a strange component</h1>
   <div class="time">About 30 minutes</div>
 </header>
@@ -162,7 +328,7 @@
   <svg viewBox="0 0 680 300" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
     {{ICEBERG}}
   </svg>
-  <figcaption><b>Figure 1.2</b> · The AI iceberg. Users see a model answering; most of the engineering is in the parts below the waterline. The percentages are a rule of thumb, not a measurement.</figcaption>
+  <figcaption><b>Figure 1.7</b> · The AI iceberg. Users see a model answering; most of the engineering is in the parts below the waterline. The percentages are a rule of thumb, not a measurement.</figcaption>
 </figure>
 
 <h3>A real case: the chatbot that invented a refund policy</h3>
@@ -175,9 +341,9 @@
   <p>"The model said it, not us" is not a defence. Legally and reputationally, the organisation owns every answer its AI system gives. Design as if each answer were written by an employee and published under the company's name.</p>
 </div>
 
-<!-- ================= 1.3 ================= -->
+<!-- ================= 1.5 ================= -->
 <header class="lesson-head">
-  <div class="num">Lesson 1.3</div>
+  <div class="num">Lesson 1.5 <span class="lvl f">Foundation</span></div>
   <h1>The anatomy of an AI system: seven building blocks</h1>
   <div class="time">About 45 minutes</div>
 </header>
@@ -197,7 +363,7 @@
   <svg viewBox="0 0 680 365" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
     {{REFARCH}}
   </svg>
-  <figcaption><b>Figure 1.3</b> · A reference architecture for LLM-based systems. Requests flow from clients through the gateway to the orchestration layer, which gathers memory, knowledge and tools, calls a model, and checks the answer. Block 7 applies everywhere.</figcaption>
+  <figcaption><b>Figure 1.8</b> · A reference architecture for LLM-based systems. Requests flow from clients through the gateway to the orchestration layer, which gathers memory, knowledge and tools, calls a model, and checks the answer. Block 7 applies everywhere.</figcaption>
 </figure>
 
 <ol>
@@ -220,9 +386,9 @@
   <p>Think of a hospital doctor. The <strong>model</strong> is the doctor's trained mind. <strong>Memory</strong> is the patient's file. <strong>Knowledge</strong> is the medical library. <strong>Tools</strong> are the lab tests and prescriptions. <strong>Orchestration</strong> is the consultation routine. The <strong>gateway</strong> is reception, and the <strong>cross-cutting</strong> block is hospital rules, audits and second opinions. A brilliant doctor without the rest is not a hospital.</p>
 </div>
 
-<!-- ================= 1.4 ================= -->
+<!-- ================= 1.6 ================= -->
 <header class="lesson-head">
-  <div class="num">Lesson 1.4</div>
+  <div class="num">Lesson 1.6 <span class="lvl p">Practitioner</span></div>
   <h1>Following one request: the latency budget</h1>
   <div class="time">About 30 minutes · calculator recommended</div>
 </header>
@@ -248,7 +414,7 @@
   <svg viewBox="0 0 680 240" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
     {{LATENCY}}
   </svg>
-  <figcaption><b>Figure 1.4</b> · The latency budget of one HelpDesk Copilot request (typical values for a hosted model). Generating the answer takes {{LAT_GENPCT}} of the total time. Logging happens afterwards, in the background.</figcaption>
+  <figcaption><b>Figure 1.9</b> · The latency budget of one HelpDesk Copilot request (typical values for a hosted model). Generating the answer takes {{LAT_GENPCT}} of the total time. Logging happens afterwards, in the background.</figcaption>
 </figure>
 
 <p>Three lessons follow from this picture:</p>
@@ -263,9 +429,9 @@
   <p>A legal assistant must answer in under 3 seconds, with no streaming, and its answers are about 400 tokens long. TTFT is 0.5 s. How many tokens per second does the model need? <em>(Answer at the end of the module.)</em></p>
 </div>
 
-<!-- ================= 1.5 ================= -->
+<!-- ================= 1.7 ================= -->
 <header class="lesson-head">
-  <div class="num">Lesson 1.5</div>
+  <div class="num">Lesson 1.7 <span class="lvl p">Practitioner</span></div>
   <h1>Quality attributes, trade-offs and cost</h1>
   <div class="time">About 45 minutes · calculator recommended</div>
 </header>
@@ -298,7 +464,7 @@
   <svg viewBox="0 0 680 300" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
     {{RADAR}}
   </svg>
-  <figcaption><b>Figure 1.5</b> · Three typical options. A large hosted model wins on quality; a small one on speed and price; a self-hosted open model on data control, at the cost of running GPUs yourself.</figcaption>
+  <figcaption><b>Figure 1.10</b> · Three typical options. A large hosted model wins on quality; a small one on speed and price; a self-hosted open model on data control, at the cost of running GPUs yourself.</figcaption>
 </figure>
 
 <h3>A worked cost example</h3>
@@ -325,7 +491,7 @@ Per month (600,000 requests):
   <svg viewBox="0 0 680 250" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
     {{COST}}
   </svg>
-  <figcaption><b>Figure 1.6</b> · Monthly cost grows linearly with traffic, so the slope is what matters. Routing easy questions to a small model and caching repeated ones cuts the bill by about {{SAVE}} compared with sending everything to the large model.</figcaption>
+  <figcaption><b>Figure 1.11</b> · Monthly cost grows linearly with traffic, so the slope is what matters. Routing easy questions to a small model and caching repeated ones cuts the bill by about {{SAVE}} compared with sending everything to the large model.</figcaption>
 </figure>
 
 <p>The <strong>router</strong> and the <strong>cache</strong> are two of the design patterns in Module 2. Notice what the architect did: instead of choosing between "smart but expensive" and "cheap but weaker", they combined both and let a small component decide per request. Many AI patterns work this way.</p>
@@ -335,9 +501,9 @@ Per month (600,000 requests):
   <p>Teams often estimate cost from the user's question alone ("20 words is nothing"). But the prompt also carries the instructions, the conversation history and the retrieved documents, which can be 10 to 50 times longer than the question. Always count the <strong>whole</strong> prompt.</p>
 </div>
 
-<!-- ================= 1.6 ================= -->
+<!-- ================= 1.8 ================= -->
 <header class="lesson-head">
-  <div class="num">Lesson 1.6</div>
+  <div class="num">Lesson 1.8 <span class="lvl p">Practitioner</span></div>
   <h1>The language of AI design patterns</h1>
   <div class="time">About 30 minutes</div>
 </header>
@@ -373,7 +539,7 @@ Per month (600,000 requests):
   <svg viewBox="0 0 680 236" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
     {{PATTERNMAP}}
   </svg>
-  <figcaption><b>Figure 1.7</b> · The pattern catalogue of Part 1, grouped into six families. Each family has its own module; Module 8 combines them into complete reference architectures.</figcaption>
+  <figcaption><b>Figure 1.12</b> · The pattern catalogue of Part 1, grouped into six families. Each family has its own module; Module 8 combines them into complete reference architectures.</figcaption>
 </figure>
 
 <div class="box key">
@@ -381,9 +547,52 @@ Per month (600,000 requests):
   <p>Many AI patterns are old software patterns in new clothes. A model gateway is a <em>facade</em> plus an <em>adapter</em>; a fallback chain is a <em>circuit breaker</em>; RAG is a <em>cache-aside</em> lookup feeding a template. If you know classic architecture, you already know half of AI architecture.</p>
 </div>
 
-<!-- ================= 1.7 ================= -->
+<!-- ================= 1.9 (new) ================= -->
 <header class="lesson-head">
-  <div class="num">Lesson 1.7</div>
+  <div class="num">Lesson 1.9 <span class="lvl p">Practitioner</span></div>
+  <h1>A real case: Klarna's AI assistant</h1>
+  <div class="time">About 25 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Read a public AI success story with an architect's eyes.</li>
+    <li>Explain why success metrics must include quality and a human path.</li>
+  </ul>
+</div>
+
+<p>Klarna, a Swedish payments company, launched an AI customer-service assistant built with OpenAI models in early 2024. Its press release of 27 February 2024 reported the first month's results. Fifteen months later the story had a second chapter. Both are public, and together they are one of the best lessons in AI architecture you can find.</p>
+
+<figure>
+  <svg viewBox="0 0 680 220" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+    {{KLARNA}}
+  </svg>
+  <figcaption><b>Figure 1.13</b> · Klarna's assistant in two chapters. Figures from Klarna's press release (February 2024) and the CEO's interview with Bloomberg (May 2025).</figcaption>
+</figure>
+
+<h3>Chapter 1: the numbers</h3>
+<p>In its first month the assistant held <strong>2.3 million conversations</strong>, two thirds of all customer-service chats, in more than 35 languages across 23 markets. Klarna said it did the work of about 700 full-time agents, cut the average time to resolve an errand from 11 minutes to under 2, reduced repeat inquiries by 25%, and would improve profit by an estimated $40 million in 2024.</p>
+
+<h3>Chapter 2: the correction</h3>
+<p>In May 2025, Klarna's CEO told Bloomberg that cost had been too dominant a factor in the company's approach, and that the result was lower quality. Klarna started recruiting human agents again, with the stated aim that customers should always be able to reach a real person.</p>
+
+<h3>What an architect reads in this story</h3>
+<ul>
+  <li><strong>The AI part worked at scale.</strong> Millions of conversations, dozens of languages: the model layer, integration and operations clearly held up.</li>
+  <li><strong>The first metrics measured efficiency.</strong> Volume, speed and cost are easy to count. Quality (was the customer's problem really solved? how did they feel?) is harder, and must be designed into the evaluation from day one (Module 7).</li>
+  <li><strong>The human path is part of the architecture.</strong> In Module 2 you will see the fallback chain, whose last step is "talk to a person". If that step is under-staffed, the whole system's quality depends on the AI alone.</li>
+  <li><strong>Architecture choices are business choices.</strong> How much to automate, when to hand over, and what to measure are decisions the architect must make visible to management, with numbers on both sides.</li>
+</ul>
+
+<div class="box real">
+  <div class="label">Why we study real cases</div>
+  <p>Public case studies are written to impress, and follow-up stories are often shorter than the launch. Read both, look for what was measured and what was not, and ask what the architecture would need to change. We do this in every module of Part 1.</p>
+</div>
+
+<!-- ================= 1.10 ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 1.10 <span class="lvl p">Practitioner</span></div>
   <h1>Case study: designing the Orbitel HelpDesk Copilot</h1>
   <div class="time">About 45 minutes</div>
 </header>
@@ -421,7 +630,7 @@ Per month (600,000 requests):
   <svg viewBox="0 0 680 290" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
     {{CONTEXT}}
   </svg>
-  <figcaption><b>Figure 1.8</b> · C4 system-context diagram of the HelpDesk Copilot. It depends on one external system (the LLM provider) and three existing Orbitel systems. Each arrow is a contract and a possible failure.</figcaption>
+  <figcaption><b>Figure 1.14</b> · C4 system-context diagram of the HelpDesk Copilot. It depends on one external system (the LLM provider) and three existing Orbitel systems. Each arrow is a contract and a possible failure.</figcaption>
 </figure>
 
 <h3>Step 4 · Plan the evolution</h3>
@@ -431,7 +640,7 @@ Per month (600,000 requests):
   <svg viewBox="0 0 680 320" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
     {{EVOLUTION}}
   </svg>
-  <figcaption><b>Figure 1.9</b> · Three releases of the HelpDesk Copilot. v1 proves the value; v2 makes answers trustworthy with Orbitel's own knowledge; v3 lets the copilot act, with approval and guardrails. In Part 2 you build each version in Java.</figcaption>
+  <figcaption><b>Figure 1.15</b> · Three releases of the HelpDesk Copilot. v1 proves the value; v2 makes answers trustworthy with Orbitel's own knowledge; v3 lets the copilot act, with approval and guardrails. In Part 2 you build each version in Java.</figcaption>
 </figure>
 
 <h3>Step 5 · Record the key decisions</h3>
@@ -451,9 +660,9 @@ Per month (600,000 requests):
   <p>Write ADR-002 for the copilot: "Which vector store do we use for the IT wiki?" Consider PostgreSQL with the pgvector extension (Orbitel already runs PostgreSQL) and a dedicated vector database. Keep it under 150 words.</p>
 </div>
 
-<!-- ================= 1.8 ================= -->
+<!-- ================= 1.11 ================= -->
 <header class="lesson-head">
-  <div class="num">Lesson 1.8</div>
+  <div class="num">Lesson 1.11 <span class="lvl f">Foundation</span></div>
   <h1>From patterns to Spring AI: a preview of Part 2</h1>
   <div class="time">About 15 minutes</div>
 </header>
@@ -498,6 +707,63 @@ public AskResponse ask(String question) {
 
 <p>Notice how the architecture shows through the code: the provider is hidden behind <code>ChatClient</code> (ADR-001), and token usage is returned so it can be metered (quality target Q3). Good architecture is visible in small code.</p>
 
+<!-- ================= 1.12 (new) ================= -->
+<header class="lesson-head">
+  <div class="num">Lesson 1.12 <span class="lvl e">Expert</span></div>
+  <h1>The architect's toolkit: review checklist and anti-patterns</h1>
+  <div class="time">About 30 minutes</div>
+</header>
+
+<div class="objectives">
+  <div class="label">By the end of this lesson you can</div>
+  <ul>
+    <li>Run a first design review of an AI system with a checklist.</li>
+    <li>Recognise seven common anti-patterns and their fixes.</li>
+  </ul>
+</div>
+
+<p>Experienced architects do not rely on memory in a design review: they use a checklist. Here is the first version of ours. Each later module adds the questions for its own patterns. Use it on the HelpDesk Copilot, then on your own project.</p>
+
+<div class="checkgroup">Problem and value</div>
+<ul class="check">
+  <li>Is there a measurable goal (time saved, tickets avoided, revenue) and a baseline to compare with?</li>
+  <li>Could a simpler, non-AI solution (a search box, a form, a rule) reach most of the value?</li>
+</ul>
+<div class="checkgroup">Data and knowledge</div>
+<ul class="check">
+  <li>Which data does the model see? Who owns it, how fresh is it, and is it allowed to leave the company?</li>
+  <li>What is in the context budget, and why?</li>
+</ul>
+<div class="checkgroup">Model layer</div>
+<ul class="check">
+  <li>Which model, why, and what happens when it is slow, rate-limited or down?</li>
+  <li>Are prompts versioned and model versions pinned?</li>
+</ul>
+<div class="checkgroup">Quality and safety</div>
+<ul class="check">
+  <li>Is there an evaluation set of real examples, with a pass mark, run before every release?</li>
+  <li>What must the system never do (reveal data, give legal advice, act without approval), and how is that enforced and tested?</li>
+  <li>How does a user reach a human, and is that path staffed?</li>
+</ul>
+<div class="checkgroup">Operations and cost</div>
+<ul class="check">
+  <li>Are latency targets written as percentiles (p95), and is cost per request known and monitored?</li>
+  <li>Is every call logged with prompt version, model version, tokens and latency?</li>
+</ul>
+
+<h3>Seven anti-patterns</h3>
+<p>An <strong>anti-pattern</strong> is a common solution that looks reasonable but causes more problems than it solves. Learn to spot these in design reviews:</p>
+<table>
+  <tr><th style="width:22%">Anti-pattern</th><th style="width:40%">Symptom</th><th>Fix</th></tr>
+  <tr><td><b>Demo-driven design</b></td><td>An impressive demo becomes the product; nobody measured it on real cases.</td><td>Build an evaluation set before scaling.</td></tr>
+  <tr><td><b>Model-first thinking</b></td><td>"We must use the newest model", before the problem is defined.</td><td>Start from the goal and requirements; choose the model last.</td></tr>
+  <tr><td><b>The god prompt</b></td><td>One huge prompt with every rule, example and document, growing every week.</td><td>Split into steps, retrieve what is needed, keep prompts small and versioned.</td></tr>
+  <tr><td><b>Vibe checks</b></td><td>Quality judged by trying a few questions by hand.</td><td>Automated evaluation with a pass mark (Module 7).</td></tr>
+  <tr><td><b>Big-bang agent</b></td><td>Version 1 can already act on real systems.</td><td>Release in stages: answer, then ground, then act (Lesson 1.10).</td></tr>
+  <tr><td><b>Invisible cost</b></td><td>The bill arrives before anyone measured tokens per request.</td><td>Meter every call; set budgets and alerts.</td></tr>
+  <tr><td><b>Nobody owns the answer</b></td><td>No human path, no named owner for wrong answers.</td><td>Design the hand-over and assign ownership, like for any product.</td></tr>
+</table>
+
 <!-- ================= SUMMARY ================= -->
 <header class="lesson-head">
   <div class="num">Module 1</div>
@@ -505,32 +771,49 @@ public AskResponse ask(String question) {
 </header>
 <ul>
   <li>An <strong>AI architect</strong> designs the whole system around AI models and owns its quality, cost, safety and evolution. The role combines software architecture, model knowledge, data, security, operations and business.</li>
+  <li><strong>Architecture</strong> is the set of decisions that are expensive to change. Its vocabulary: APIs and HTTP status codes, synchronous vs asynchronous (queues), stateless services that scale horizontally, availability in nines (chained components multiply), latency in percentiles (p95), and caching (cache-aside, TTL, hit rate).</li>
+  <li>For an architect, a model call is <strong>tokens in, tokens out</strong>: limited by the <strong>context window</strong>, billed per token, stateless. Plan the <strong>context budget</strong>: the right few thousand tokens beat everything.</li>
   <li>An LLM is a <strong>strange component</strong>: non-deterministic, sometimes confidently wrong, unstructured, frozen in time, slow, metered and open to prompt injection. Patterns exist to handle each of these.</li>
   <li>Every AI system is assembled from <strong>seven building blocks</strong>: gateway, orchestration, memory, tools, model layer, knowledge layer and cross-cutting concerns. Add blocks only when needed.</li>
   <li>Model time ≈ time to first token + output tokens ÷ speed. <strong>Output length</strong> dominates latency; <strong>streaming</strong> improves perceived speed.</li>
   <li>Cost per request = input tokens × input price + output tokens × output price. Count the <strong>whole prompt</strong>. Routing and caching can cut cost by more than 80%.</li>
   <li>A <strong>design pattern</strong> is a named solution to a recurring problem in a context. Pattern cards record context, problem, forces, solution and consequences.</li>
+  <li>The <strong>Klarna</strong> case shows that AI can work at huge scale, and that success metrics must include quality and a staffed <strong>human path</strong>, not only volume and cost.</li>
   <li>Real design starts with <strong>measurable requirements</strong>, a <strong>context diagram</strong>, a plan of <strong>small releases</strong> and <strong>ADRs</strong>.</li>
+  <li>A <strong>review checklist</strong> and a list of <strong>anti-patterns</strong> (demo-driven design, the god prompt, vibe checks, big-bang agents...) are the architect's everyday tools.</li>
   <li>In Part 2, each block maps to a <strong>Spring AI</strong> feature: <code>ChatClient</code>, advisors, <code>ChatMemory</code>, <code>VectorStore</code>, <code>@Tool</code>, MCP and observations.</li>
 </ul>
 
 <h2>Glossary</h2>
 <dl class="glossary">
   <dt>ADR (Architecture Decision Record)</dt><dd>A short document recording one architectural decision, its context, alternatives and consequences.</dd>
+  <dt>Anti-pattern</dt><dd>A common solution that looks reasonable but causes more problems than it solves.</dd>
+  <dt>API (application programming interface)</dt><dd>An interface through which programs ask another program or service to do something; on the web, usually HTTP requests with JSON bodies.</dd>
+  <dt>Asynchronous communication</dt><dd>The caller sends a message (often into a queue) and continues; the result arrives later.</dd>
+  <dt>Availability</dt><dd>The share of time a system works, often written in "nines" (99.9% = three nines).</dd>
   <dt>C4 model</dt><dd>A way to draw software architecture at four zoom levels: Context, Containers, Components and Code.</dd>
+  <dt>Cache-aside</dt><dd>Look in the cache first; on a miss, compute the answer, store it with a time to live, and return it.</dd>
   <dt>Context (of a model call)</dt><dd>Everything sent to the model in one call: instructions, history, retrieved documents, tool descriptions and the question.</dd>
+  <dt>Context window</dt><dd>The maximum number of tokens a model can handle in one call, input and output together.</dd>
   <dt>Design pattern</dt><dd>A named, reusable solution to a problem that recurs in a given context.</dd>
   <dt>Grounding</dt><dd>Making a model base its answer on supplied, trusted sources rather than on its training memory.</dd>
   <dt>Guardrail</dt><dd>A check on a model's input or output that blocks, fixes or flags unsafe or off-policy content.</dd>
   <dt>Hallucination</dt><dd>A fluent, confident model output that is false or unsupported.</dd>
+  <dt>HTTP status code</dt><dd>A three-digit code in every HTTP response: 200 OK, 400 bad request, 429 rate limit, 5xx server error.</dd>
   <dt>Latency budget</dt><dd>The total response time allowed for a request, divided among its steps.</dd>
+  <dt>Load balancer</dt><dd>A component that spreads incoming requests over several copies of a service.</dd>
   <dt>MCP (Model Context Protocol)</dt><dd>An open standard for offering tools and data sources to AI models.</dd>
   <dt>Model gateway</dt><dd>One internal interface through which all model calls pass, hiding providers and centralising policies.</dd>
   <dt>Orchestration</dt><dd>The application logic that turns a request into model calls, tool calls and a validated answer.</dd>
+  <dt>Percentile (p50, p95)</dt><dd>The value below which a given share of measurements fall; p95 latency is the time 95% of requests stay under.</dd>
   <dt>Quality attribute</dt><dd>A measurable property of how well a system works: latency, cost, availability, safety and so on.</dd>
   <dt>RAG (retrieval-augmented generation)</dt><dd>Retrieving relevant documents at question time and adding them to the prompt so the model can answer from them.</dd>
+  <dt>SLO / SLA</dt><dd>A service level objective is an internal quality target; a service level agreement is a contractual one.</dd>
+  <dt>Stateless service</dt><dd>A service that keeps no data between requests, so any copy can serve any request.</dd>
   <dt>Streaming</dt><dd>Sending the model's output to the user token by token, as it is generated.</dd>
+  <dt>Temperature</dt><dd>A model setting that controls randomness: low for factual tasks, higher for creative ones.</dd>
   <dt>Time to first token (TTFT)</dt><dd>The delay between sending a request to a model and receiving the first output token.</dd>
+  <dt>Token</dt><dd>A piece of text (about 4 characters of English) that models read, write and bill by.</dd>
   <dt>Vector store</dt><dd>A database that stores embeddings and finds the ones most similar to a query embedding.</dd>
 </dl>
 
@@ -561,13 +844,21 @@ public AskResponse ask(String question) {
     <ol class="opts"><li>Actions are not possible with LLMs</li><li>Risky capabilities should come after the team has learned from simpler, safer releases</li><li>v1 and v2 are cheaper to host</li><li>Spring AI does not support tools</li></ol></li>
   <li>In Spring AI, which feature wraps every model call, similar to a web filter?
     <ol class="opts"><li>Advisors</li><li>Records</li><li>Controllers</li><li>Embeddings</li></ol></li>
+  <li>Three components, each available 99.9% of the time, are called one after another for every request. What is the availability of the chain?
+    <ol class="opts"><li>99.9%</li><li>About 99.7%</li><li>99.97%</li><li>97%</li></ol></li>
+  <li>You have 20 sorted response times. By the nearest-rank method, which one is the p95?
+    <ol class="opts"><li>The 10th</li><li>The 19th</li><li>The 20th</li><li>The average of all 20</li></ol></li>
+  <li>What must fit inside a model's context window?
+    <ol class="opts"><li>Only the user's question</li><li>Only the input</li><li>The input and the output together</li><li>Only the retrieved documents</li></ol></li>
+  <li>Summarising 20,000 documents every night is best designed as:
+    <ol class="opts"><li>Synchronous calls from a web page</li><li>Asynchronous jobs in a queue processed by workers</li><li>A semantic cache</li><li>A single very long prompt</li></ol></li>
 </ol>
 </div>
 
 <h2>Design exercises</h2>
 <ol>
   <li><strong>Pick the blocks.</strong> For each product, list which of the seven building blocks it needs, with one sentence of reason: (a) a tool that summarises PDF meeting minutes; (b) a bank chatbot that shows a customer's last transactions; (c) an agent that triages incoming security alerts.</li>
-  <li><strong>Budget it.</strong> A university wants a course assistant for 15,000 students. Assume 3 questions per student per day during term, 1,200 input and 250 output tokens per question, and the prices of Lesson 1.5. Compute the monthly cost with the large model only and with an 80/20 router.</li>
+  <li><strong>Budget it.</strong> A university wants a course assistant for 15,000 students. Assume 3 questions per student per day during term, 1,200 input and 250 output tokens per question, and the prices of Lesson 1.7. Compute the monthly cost with the large model only and with an 80/20 router.</li>
   <li><strong>Pattern card.</strong> Write a pattern card for <em>Fallback Chain</em>: when the main model fails or is too slow, try a second one. Fill in all six lines.</li>
   <li><strong>Context diagram.</strong> Draw the C4 system-context diagram for a hospital's discharge-letter assistant that reads patient records and drafts letters for doctors to approve.</li>
 </ol>
@@ -584,8 +875,44 @@ public AskResponse ask(String question) {
   <li><b>B.</b> The forces describe the pressures that make the pattern worth its cost.</li>
   <li><b>B.</b> Plan releases so that the riskiest capabilities arrive last, with approval and guardrails.</li>
   <li><b>A.</b> Advisors intercept requests and responses around each model call.</li>
+  <li><b>B.</b> 0.999 × 0.999 × 0.999 ≈ 0.997: availabilities of chained components multiply.</li>
+  <li><b>B.</b> 0.95 × 20 = 19, so the 19th value.</li>
+  <li><b>C.</b> Instructions, history, documents, question and the answer must all fit.</li>
+  <li><b>B.</b> Nobody is waiting; a queue absorbs the load and failed jobs can be retried.</li>
 </ol>
-<p><strong>Lesson 1.4 "Try it yourself":</strong> 3 s − 0.5 s TTFT leaves 2.5 s for 400 tokens, so the model needs at least 400 ÷ 2.5 = <strong>160 tokens per second</strong>. Few large models are that fast, so the architect would either choose a smaller, faster model, shorten the answers, or negotiate to allow streaming.</p>
+<p><strong>Lesson 1.6 "Try it yourself":</strong> 3 s − 0.5 s TTFT leaves 2.5 s for 400 tokens, so the model needs at least 400 ÷ 2.5 = <strong>160 tokens per second</strong>. Few large models are that fast, so the architect would either choose a smaller, faster model, shorten the answers, or negotiate to allow streaming.</p>
+
+
+<h2>Worked solutions to the design exercises</h2>
+<p>There is rarely one right answer in architecture. These solutions show the reasoning an experienced architect would give; yours may differ and still be good if you can justify it.</p>
+
+<div class="solution">
+<p><b>1 · Pick the blocks.</b></p>
+<ul>
+  <li><b>(a) PDF meeting-minutes summariser:</b> gateway (who may use it), orchestration (prompt and splitting long PDFs), model layer, cross-cutting (logging, cost). No memory (each summary stands alone), no tools, no knowledge layer: the document itself is the context.</li>
+  <li><b>(b) Bank chatbot with transactions:</b> all seven. Gateway with strong authentication; orchestration; memory for the conversation; a <em>tool</em> that reads the customer's transactions (never put them in a shared knowledge base); knowledge layer for product FAQs; model layer; strict cross-cutting controls (personal data, audit, guardrails).</li>
+  <li><b>(c) Security-alert triage agent:</b> orchestration running an agent loop; tools to query logs and threat-intelligence services; a knowledge layer of runbooks; memory for the state of each case; model layer; cross-cutting with human approval before any action such as blocking an account. A gateway if other systems call it.</li>
+</ul>
+</div>
+
+<div class="solution">
+<p><b>2 · Budget it.</b> 15,000 students × 3 questions × 30 days = {{EXQ}} questions a month.</p>
+<div class="calc">Large: 1,200 × $3.00/1M + 250 × $15.00/1M = ${{EXCL}} per question
+Small: 1,200 × $0.25/1M + 250 × $1.25/1M = ${{EXCS}} per question
+Router: 0.8 × small + 0.2 × large       = ${{EXCR}} per question
+
+Large model only:  {{EXQ}} × ${{EXCL}} ≈ ${{EXML}} a month
+80/20 router:      {{EXQ}} × ${{EXCR}} ≈ ${{EXMR}} a month</div>
+<p>Remember that term time is not every month: budget per term, and check that the 80% "easy" share is real by labelling a sample of actual student questions.</p>
+</div>
+
+<div class="solution">
+<p><b>3 · Pattern card: Fallback Chain.</b> <i>Context:</i> a system depends on a remote model that can be slow, rate-limited or down. <i>Problem:</i> when the model fails, users get errors. <i>Forces:</i> availability targets; latency budget limits how long we can wait; alternatives differ in quality and cost; the fallback must be tested. <i>Solution:</i> an ordered list of alternatives (retry, second provider, smaller model, degraded mode without a model), each tried when the previous one fails or a circuit breaker is open. <i>Consequences:</i> + much higher availability; − more to configure and test, answers vary in quality, possible cost of a second contract. <i>Related:</i> retry, circuit breaker, model gateway.</p>
+</div>
+
+<div class="solution">
+<p><b>4 · Context diagram: discharge-letter assistant.</b> In the middle, one box: <i>Discharge Letter Assistant</i>. People: the <i>doctor</i> (requests and approves drafts) and the <i>patient</i> (receives the final letter, not a direct user). Existing systems: the <i>electronic health record</i> (reads diagnoses, medication, test results), the <i>hospital identity system</i> (sign-in and roles), the <i>document and dispatch system</i> (stores and sends approved letters), and an <i>audit log</i>. External: the <i>model provider</i>, under a health-data processing agreement, or a self-hosted model if patient data may not leave the hospital. Key note on the diagram: nothing is sent to the patient without a doctor's approval.</p>
+</div>
 
 <div class="box key">
   <div class="label">Coming next · Module 2</div>

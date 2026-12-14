@@ -329,6 +329,108 @@ for k, t in enumerate(tg):
     o.append(T(14, 158 + k * 15, "✓ " + t, 8.9, INK))
 R['BANCORA'] = "\n    ".join(o)
 
+
+# ================= v2 additions =================
+# ---------- capacity ----------
+PEAK = 0.12; TOK = IN + OUT
+peak_h = REQ_DAY * PEAK; rpm = peak_h / 60; tpm = rpm * TOK
+rpm_L = rpm * 0.30; tpm_L = rpm_L * TOK
+SPIKE = 5; LIMIT_L = 200000
+lam = rpm / 60; Wsys = 4.5
+R.update(dict(PEAKH=f"{peak_h:,.0f}", RPM=f"{rpm:,.0f}", TPM=f"{tpm:,.0f}", RPML=f"{rpm_L:,.0f}", TPML=f"{tpm_L:,.0f}",
+              SPIKETPM=f"{tpm_L * SPIKE:,.0f}", LIMITL=f"{LIMIT_L:,}", OVER=f"{tpm_L * SPIKE / LIMIT_L - 1:.0%}",
+              LAM=f"{lam:.0f}", LCONC=f"{lam * Wsys:.0f}", LSPIKE=f"{lam * Wsys * SPIKE:.0f}"))
+# ---------- batch ----------
+NB, BI, BO = 20000, 800, 50
+cb = BI * PL[0] / 1e6 + BO * PL[1] / 1e6
+R.update(dict(BN=f"{NB:,}", BCOST=f"{cb:.5f}", BNIGHT=f"{NB * cb:,.2f}", BBATCH=f"{NB * cb / 2:,.2f}",
+              BMONTH=f"{NB * cb * 30:,.0f}", BMONTHB=f"{NB * cb * 15:,.0f}"))
+
+# ---------- UBER (Fig 2.3) ----------
+o = [DEF]
+o.append(T(340, 14, "Based on Uber's engineering blog, July 2024", 9, MUT, "middle"))
+o.append(rbox(6, 60, 120, 76, BG, MUT, 7, 1.1)); lines(o, 66, 84, ["~30 teams,", "60+ use cases", "(Go, Java, Python)"], 9.2, INK, weight="700", lh=14)
+o.append(arrow(127, 98, 150, 98, "mt", TEAL, 1.4)); o.append(T(138, 90, "", 8))
+o.append(rbox(152, 26, 340, 150, "white", TEAL, 10, 1.8)); o.append(T(322, 44, "GenAI Gateway (one Go service, OpenAI-style API)", 10, TEAL, "middle", "800"))
+inner = [("Authentication + authorisation", BLUE, LBL), ("PII redactor (and un-redaction on return)", RED, "#fdecec"), ("Metrics, alerts, budgets", ORA, OSOFT), ("Audit logs: cost, security, quality", PUR, PSOFT)]
+for k, (n, c, fill) in enumerate(inner):
+    o.append(rbox(166, 54 + k * 29, 312, 24, fill, c, 6, 1.1)); o.append(T(322, 70 + k * 29, n, 9.4, c, "middle", "700"))
+for j, n in enumerate(("OpenAI", "Google Vertex AI", "Uber-hosted models")):
+    y = 34 + j * 50
+    o.append(rbox(530, y, 144, 34, LBL, BLUE, 6, 1.2)); o.append(T(602, y + 21, n, 9.6, BLUE, "middle", "700"))
+    o.append(arrow(493, 100, 527, y + 17, "mb", BLUE, 1.2))
+o.append(T(340, 196, "Reported scale: about 16 million queries a month, peaks of 25 queries per second", 9.6, INK, "middle", "800"))
+R['UBER'] = "\n    ".join(o)
+
+# ---------- ADMIT (Fig 2.8) ----------
+o = [DEF]
+o.append(rbox(4, 76, 84, 40, BG, MUT, 6, 1.1)); lines(o, 46, 92, ["incoming", "requests"], 9.2, INK, weight="700", lh=12)
+o.append(arrow(89, 96, 112, 96, "ma", MUT, 1.4))
+o.append(rbox(114, 70, 96, 52, OSOFT, ORA, 7, 1.3)); lines(o, 162, 90, ["classify", "priority"], 9.6, ORA, weight="800", lh=13)
+pr = [("critical", "blocked card, fraud", RED, "#fdecec", 14, "always admitted"), ("normal", "questions, forms", BLUE, LBL, 76, "if tokens are left"),
+      ("deferrable", "summaries, e-mails", TEAL, TSOFT, 138, "queued for later")]
+for n, sub, c, fill, y, rule in pr:
+    o.append(arrow(211, 96, 246, y + 22, "ma", c, 1.3))
+    o.append(rbox(248, y, 120, 44, fill, c, 6, 1.3)); o.append(T(308, y + 18, n, 9.8, c, "middle", "800")); o.append(T(308, y + 33, sub, 8.6, MUT, "middle"))
+    o.append(T(378, y + 26, rule, 8.8, c, "start", "700"))
+o.append(rbox(478, 56, 92, 80, "white", INK, 8, 1.4)); lines(o, 524, 82, ["token", "bucket", "(TPM limit)"], 9.4, INK, weight="800", lh=13)
+for y in (36, 98):
+    o.append(arrow(458, y, 476, 96, "ma", MUT, 1.2))
+o.append(f'<path d="M308,183 L308,196 L524,196 L524,139" fill="none" stroke="{TEAL}" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#mt)"/>')
+o.append(T(416, 208, "the queue drains when load drops", 8.6, TEAL, "middle", "700"))
+o.append(arrow(571, 96, 596, 96, "mb", BLUE, 1.4))
+o.append(rbox(598, 76, 78, 40, LBL, BLUE, 6, 1.2)); o.append(T(637, 100, "provider", 9.6, BLUE, "middle", "800"))
+o.append(T(637, 134, "over the limit:", 8.6, RED, "middle", "700")); o.append(T(637, 146, "serve from cache", 8.6, RED, "middle", "700")); o.append(T(637, 158, "or degraded mode", 8.6, RED, "middle", "700"))
+R['ADMIT'] = "\n    ".join(o)
+
+# ---------- MODES (Fig 2.9) ----------
+o = [DEF]
+ox, W = 150, 520; sc = W / 8.0
+for v in range(0, 9):
+    x = ox + v * sc; o.append(f'<line x1="{f(x)}" y1="16" x2="{f(x)}" y2="150" stroke="#eef0f4"/>'); o.append(T(x, 164, f"{v} s", 9, MUT, "middle"))
+rows = [("Blocking call", BLUE), ("Streaming", TEAL), ("Batch job", PUR)]
+for i, (n, c) in enumerate(rows):
+    y = 26 + i * 44
+    o.append(T(ox - 10, y + 15, n, 10, c, "end", "800"))
+# blocking: wait 0..4.7 then whole answer appears
+o.append(f'<rect x="{ox}" y="26" width="{f(4.7 * sc)}" height="20" rx="3" fill="{BLUE}" fill-opacity="0.18" stroke="{BLUE}"/>')
+o.append(T(ox + 2.35 * sc, 40, "user sees nothing", 9, BLUE, "middle", "700"))
+o.append(f'<rect x="{f(ox + 4.7 * sc)}" y="26" width="16" height="20" rx="3" fill="{BLUE}"/>'); o.append(T(ox + 4.7 * sc + 22, 40, "whole answer", 9, BLUE, "start", "700"))
+# streaming
+o.append(f'<rect x="{ox}" y="70" width="{f(0.62 * sc)}" height="20" rx="3" fill="{TEAL}" fill-opacity="0.18" stroke="{TEAL}"/>')
+for k in range(24):
+    x = ox + (0.62 + k * 0.17) * sc
+    o.append(f'<rect x="{f(x)}" y="70" width="{f(0.12 * sc)}" height="20" rx="1.5" fill="{TEAL}" fill-opacity="{0.5 + 0.02 * k:.2f}"/>')
+o.append(T(ox + 4.9 * sc, 84, "words appear as they are generated", 9, TEAL, "start", "700"))
+# batch
+o.append(f'<rect x="{ox}" y="114" width="{W}" height="20" rx="3" fill="{PUR}" fill-opacity="0.12" stroke="{PUR}" stroke-dasharray="4 3"/>')
+o.append(T(ox + W / 2, 128, "submitted now, results within hours (up to 24 h) · about half the price", 9.2, PUR, "middle", "700"))
+R['MODES'] = "\n    ".join(o)
+
+# ---------- BAKEOFF (Fig 2.13) ----------
+cands = [("A · large hosted", BLUE, 97.0, 2.4, 6.60), ("B · small hosted", ORA, 95.5, 0.9, 0.55), ("C · open, self-hosted", TEAL, 93.0, 1.3, 0.40)]
+R.update(dict(BA=f"{cands[0][2]:.1f}", BB=f"{cands[1][2]:.1f}", BC=f"{cands[2][2]:.1f}"))
+o = [DEF]
+panels = [("Field accuracy (%)", 2, 90, 100, 95, "gate ≥ 95%", lambda v: f"{v:.1f}%"), ("p95 latency (s)", 3, 0, 3, 2.0, "limit ≤ 2 s", lambda v: f"{v:.1f} s"), ("Cost per 1,000 forms ($)", 4, 0, 7, None, "", lambda v: f"${v:.2f}")]
+for pi, (title, idx, lo, hi, gate, glab, fmt) in enumerate(panels):
+    x0 = 10 + pi * 226; w = 206; y0, h = 30, 130
+    o.append(T(x0 + w / 2, 16, title, 10, INK, "middle", "800"))
+    o.append(f'<line x1="{x0}" y1="{y0 + h}" x2="{x0 + w}" y2="{y0 + h}" stroke="{INK}"/>')
+    for k, c in enumerate(cands):
+        v = c[idx]; bh = (v - lo) / (hi - lo) * h; bx = x0 + 18 + k * 62
+        o.append(f'<rect x="{f(bx)}" y="{f(y0 + h - bh)}" width="44" height="{f(bh)}" fill="{c[1]}" fill-opacity="0.85"/>')
+        o.append(T(bx + 22, y0 + h - bh - 5, fmt(v), 9.2, INK, "middle", "800"))
+        o.append(T(bx + 22, y0 + h + 14, c[0].split(" · ")[0], 10, c[1], "middle", "800"))
+    if gate is not None:
+        gy = y0 + h - (gate - lo) / (hi - lo) * h
+        o.append(f'<line x1="{x0}" y1="{f(gy)}" x2="{x0 + w}" y2="{f(gy)}" stroke="{RED}" stroke-width="1.4" stroke-dasharray="5 3"/>')
+        o.append(T(x0 + w, gy - 4, glab, 8.8, RED, "end", "700"))
+    if pi == 0:
+        o.append(T(x0, y0 + h + 30, "(axis starts at 90%)", 8.4, MUT))
+for k, c in enumerate(cands):
+    o.append(f'<rect x="{180 + k * 160}" y="196" width="12" height="12" fill="{c[1]}" fill-opacity="0.85"/>'); o.append(T(198 + k * 160, 206, c[0], 9.4, INK, "start", "700"))
+R['BAKEOFF'] = "\n    ".join(o)
+
 for k, v in R.items():
     s = s.replace("{{" + k + "}}", v)
 left = [p for p in s.split("{{")[1:]]

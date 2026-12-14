@@ -302,6 +302,131 @@ for n, k, use, y in ext:
     o.append(arrow(432, 145, 517, y + 30, "ma", INK, 1.2))
 R['CONTEXT'] = "\n    ".join(o)
 
+
+# ================= v2 additions: foundations =================
+# ---------- nines ----------
+MINS = 30 * 24 * 60
+def dur(m):
+    return f"{m / 60:.1f} hours ({m:,.0f} minutes)" if m >= 60 else f"{m:.1f} minutes"
+R.update(dict(N99=dur(0.01 * MINS), N995=dur(0.005 * MINS), N999=dur(0.001 * MINS), N9999=dur(0.0001 * MINS)))
+ser = 0.999 ** 3
+R['SERIAL'] = f"{ser * 100:.1f}%"; R['SERIALMIN'] = f"{(1 - ser) * MINS:.0f}"
+
+# ---------- percentiles ----------
+times = [1.1, 1.2, 1.2, 1.3, 1.3, 1.4, 1.4, 1.5, 1.5, 1.6, 1.6, 1.7, 1.8, 1.9, 2.0, 2.2, 2.5, 3.1, 4.8, 9.6]
+rank = lambda p: sorted(times)[math.ceil(p * len(times)) - 1]
+P50, P95 = rank(0.50), rank(0.95)
+R.update(dict(PCTLIST="  ".join(f"{t:.1f}" for t in times[:10]) + "\n" + "  ".join(f"{t:.1f}" for t in times[10:]),
+              PMEAN=f"{sum(times) / len(times):.1f}", P50=f"{P50:.1f}", P95=f"{P95:.1f}", PMAX=f"{max(times):.1f}"))
+o = [DEF]
+ox, W = 40, 600; xs = lambda v: ox + v / 10 * W
+o.append(f'<line x1="{ox}" y1="110" x2="{ox + W}" y2="110" stroke="{INK}"/>')
+for v in range(0, 11):
+    o.append(f'<line x1="{f(xs(v))}" y1="110" x2="{f(xs(v))}" y2="115" stroke="{INK}"/>'); o.append(T(xs(v), 128, f"{v} s", 9, MUT, "middle"))
+seen = {}
+for t in times:
+    b = round(t / 0.2) * 0.2
+    k = seen.get(b, 0); seen[b] = k + 1
+    col = RED if t >= P95 else (BLUE if t <= P50 else TEAL)
+    o.append(f'<circle cx="{f(xs(b))}" cy="{102 - k * 11}" r="5" fill="{col}" fill-opacity="0.85"/>')
+mean = sum(times) / len(times)
+for v, lab, col, y, anc in ((P50, f"p50 = {P50:.1f} s", BLUE, 24, "end"), (mean, f"average = {mean:.1f} s", MUT, 24, "start"), (P95, f"p95 = {P95:.1f} s", RED, 24, "start")):
+    o.append(f'<line x1="{f(xs(v))}" y1="{y + 4}" x2="{f(xs(v))}" y2="108" stroke="{col}" stroke-width="1.4" stroke-dasharray="4 3"/>')
+    o.append(T(xs(v) + (4 if anc == "start" else -4), y, lab, 9.6, col, anc, "800"))
+o.append(T(ox + W / 2, 150, "response time of 20 requests", 9.5, INK, "middle", "700"))
+o.append(T(xs(9.6), 84, "slow outlier", 8.8, RED, "middle", "700"))
+R['PCTFIG'] = "\n    ".join(o)
+
+# ---------- SYNCASYNC ----------
+o = [DEF]
+o.append(T(8, 16, "Synchronous", 10.5, BLUE, "start", "800"))
+o.append(rbox(8, 26, 96, 34, BG, MUT, 6, 1.1)); o.append(T(56, 47, "Caller", 9.6, INK, "middle", "700"))
+o.append(rbox(300, 26, 96, 34, LBL, BLUE, 6, 1.2)); o.append(T(348, 47, "Model API", 9.6, BLUE, "middle", "700"))
+o.append(arrow(105, 37, 298, 37, "mb", BLUE, 1.4)); o.append(T(200, 32, "request", 8.8, BLUE, "middle"))
+o.append(arrow(299, 52, 106, 52, "mb", BLUE, 1.4)); o.append(T(200, 66, "response (caller waits ~2–6 s)", 8.8, BLUE, "middle"))
+o.append(T(430, 40, "for: chat, anything a person", 9.2, INK)); o.append(T(430, 54, "is waiting for right now", 9.2, INK))
+o.append(f'<line x1="8" y1="82" x2="672" y2="82" stroke="{LBL}" stroke-width="2"/>')
+o.append(T(8, 100, "Asynchronous", 10.5, TEAL, "start", "800"))
+o.append(rbox(8, 112, 96, 34, BG, MUT, 6, 1.1)); o.append(T(56, 133, "Caller", 9.6, INK, "middle", "700"))
+o.append(arrow(105, 129, 140, 129, "mt", TEAL, 1.4))
+for k in range(5):
+    o.append(f'<rect x="{144 + k * 22}" y="117" width="18" height="24" rx="3" fill="{TSOFT}" stroke="{TEAL}"/>')
+o.append(T(198, 160, "queue", 9, TEAL, "middle", "700"))
+o.append(arrow(255, 129, 290, 129, "mt", TEAL, 1.4))
+for k in range(3):
+    o.append(rbox(292 + k * 40, 115, 34, 28, TSOFT, TEAL, 5, 1.1)); o.append(T(309 + k * 40, 133, "W", 9, TEAL, "middle", "800"))
+o.append(T(352, 160, "workers call the model", 9, TEAL, "middle", "700"))
+o.append(T(430, 124, "for: batches, documents, e-mails,", 9.2, INK)); o.append(T(430, 138, "anything that can wait minutes", 9.2, INK))
+R['SYNCASYNC'] = "\n    ".join(o)
+
+# ---------- SCALE ----------
+o = [DEF]
+for k in range(3):
+    o.append(rbox(8, 20 + k * 42, 80, 30, BG, MUT, 6, 1.1)); o.append(T(48, 39 + k * 42, f"user {k + 1}", 9.4, INK, "middle", "700"))
+    o.append(arrow(89, 35 + k * 42, 148, 77, "ma", MUT, 1.2))
+o.append(rbox(150, 56, 100, 42, OSOFT, ORA, 7, 1.3)); lines(o, 200, 74, ["load", "balancer"], 9.6, ORA, weight="800", lh=12)
+for k in range(4):
+    y = 8 + k * 36
+    o.append(rbox(310, y, 130, 28, TSOFT, TEAL, 6, 1.2)); o.append(T(375, y + 18, f"service copy {k + 1}", 9.4, TEAL, "middle", "700"))
+    o.append(arrow(251, 77, 308, y + 14, "mt", TEAL, 1.1))
+    o.append(arrow(441, y + 14, 498, 77, "mb", BLUE, 1.0))
+o.append(rbox(500, 56, 100, 42, LBL, BLUE, 7, 1.3)); lines(o, 550, 74, ["database", "(shared state)"], 9.2, BLUE, weight="800", lh=12)
+o.append(T(375, 156, "stateless: any copy can serve any request; add copies to handle more traffic", 9.2, INK, "middle", "700"))
+R['SCALE'] = "\n    ".join(o)
+
+# ---------- CACHEASIDE ----------
+o = [DEF]
+o.append(rbox(10, 50, 110, 40, TSOFT, TEAL, 7, 1.3)); o.append(T(65, 74, "Application", 9.8, TEAL, "middle", "800"))
+o.append(rbox(290, 8, 120, 40, PSOFT, PUR, 7, 1.3)); o.append(T(350, 32, "Cache", 9.8, PUR, "middle", "800"))
+o.append(rbox(290, 92, 160, 40, LBL, BLUE, 7, 1.3)); lines(o, 370, 108, ["Expensive work", "(model call, database)"], 9.2, BLUE, weight="800", lh=12)
+o.append(arrow(121, 60, 288, 28, "mp", PUR, 1.4)); o.append(T(200, 34, "1 · look up", 9.2, PUR, "middle", "700"))
+o.append(arrow(121, 80, 288, 112, "mb", BLUE, 1.4)); o.append(T(196, 116, "2 · on a miss: compute", 9.2, BLUE, "middle", "700"))
+o.append(f'<path d="M451,112 Q520,70 412,30" fill="none" stroke="{ORA}" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#mo)"/>')
+o.append(T(500, 66, "3 · store with a TTL", 9.2, ORA, "start", "700"))
+R['CACHEASIDE'] = "\n    ".join(o)
+
+# ---------- CTXBUDGET ----------
+parts = [("system instructions", 800, INK), ("tool descriptions", 1200, ORA), ("conversation history", 3000, PUR),
+         ("retrieved documents", 6000, TEAL), ("question", 200, BLUE), ("reserved for answer", 1000, RED)]
+WIN = 32000; used = sum(p for _, p, _ in parts)
+R['CTXUSED'] = f"{used:,}"; R['CTXWIN'] = f"{WIN:,}"
+o = [DEF]
+ox, W = 10, 660; sc = W / WIN
+o.append(T(ox, 14, f"context window: {WIN:,} tokens (input + output must fit)", 9.6, INK, "start", "800"))
+o.append(T(ox + W, 14, f"this request: {used - 1000:,} input + up to 1,000 output", 9.6, INK, "end", "800"))
+o.append(f'<rect x="{ox}" y="24" width="{W}" height="32" rx="4" fill="#f1f3f7" stroke="{MUT}" stroke-dasharray="4 3"/>')
+x = ox
+for i, (n, v, c) in enumerate(parts):
+    w = v * sc
+    o.append(f'<rect x="{f(x)}" y="24" width="{f(w)}" height="32" fill="{c}" fill-opacity="0.85"/>')
+    x += w
+o.append(T(x + 10, 45, f"unused: {WIN - used:,} tokens", 9.4, MUT, "start", "700"))
+for i, (n, v, c) in enumerate(parts):
+    lx = ox + (i % 3) * 225; ly = 82 + (i // 3) * 22
+    o.append(f'<rect x="{lx}" y="{ly - 10}" width="12" height="12" rx="2" fill="{c}" fill-opacity="0.85"/>')
+    o.append(T(lx + 18, ly, f"{n}: {v:,}", 9.6, INK, "start", "700"))
+R['CTXBUDGET'] = "\n    ".join(o)
+
+# ---------- KLARNA ----------
+o = [DEF]
+o.append(f'<line x1="30" y1="40" x2="650" y2="40" stroke="{INK}" stroke-width="1.6"/>')
+for x, d, t, c in ((70, "Feb 2024", "launch: first-month results", TEAL), (560, "May 2025", "course correction", ORA)):
+    o.append(f'<circle cx="{x}" cy="40" r="7" fill="{c}"/>'); o.append(T(x, 24, d, 10.5, c, "middle", "800")); o.append(T(x, 60, t, 9.2, INK, "middle", "700"))
+cards = [("2.3 million", "conversations, month 1", TEAL), ("2/3", "of all service chats", TEAL), ("≈ 700", "full-time agents' work", TEAL),
+         ("11 → <2 min", "time to resolve", TEAL), ("−25%", "repeat inquiries", TEAL), ("35+ / 23", "languages / markets", TEAL)]
+for i, (big, small, c) in enumerate(cards):
+    x = 10 + (i % 3) * 122; y = 76 + (i // 3) * 64
+    o.append(rbox(x, y, 114, 56, TSOFT, c, 7, 1.2)); o.append(T(x + 57, y + 24, big, 13, c, "middle", "800")); o.append(T(x + 57, y + 42, small, 8.6, MUT, "middle"))
+o.append(rbox(396, 76, 276, 120, OSOFT, ORA, 8, 1.4))
+lines(o, 534, 98, ["CEO to Bloomberg: cost had been too", "dominant a factor, and quality suffered.", "", "Klarna recruits human agents again,", "so customers can always reach a person."], 9.6, INK, weight="700", lh=15)
+R['KLARNA'] = "\n    ".join(o)
+
+# ---------- exercise solution numbers ----------
+qs = 15000 * 3 * 30
+cLe = 1200 * 3 / 1e6 + 250 * 15 / 1e6; cSe = 1200 * 0.25 / 1e6 + 250 * 1.25 / 1e6
+R.update(dict(EXQ=f"{qs:,}", EXCL=f"{cLe:.5f}", EXCS=f"{cSe:.7f}", EXCR=f"{0.8 * cSe + 0.2 * cLe:.5f}",
+              EXML=f"{qs * cLe:,.0f}", EXMR=f"{qs * (0.8 * cSe + 0.2 * cLe):,.0f}"))
+
 for k, v in R.items():
     s = s.replace("{{" + k + "}}", v)
 left = [p for p in s.split("{{")[1:]]
